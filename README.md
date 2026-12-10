@@ -3,7 +3,7 @@
 
 <h1 align="center">IEEE CS VIT Enrollments 2027</h1>
 
-<h4 align="center">Official society enrollment platform for IEEE Computer Society, VIT Vellore.</h4>
+<h4 align="center">The official student recruitment and enrollment portal for IEEE Computer Society VITV (2027).</h4>
 
 ---
 
