@@ -1,60 +1,74 @@
+
 ![ieeecs-template-header](https://github.com/user-attachments/assets/c3c40c85-51a2-4a5e-82a4-c32a0223e336)
 
-<h1 align="center">Project Name</h1>
+<h1 align="center">IEEE CS VIT Enrollments 2027</h1>
 
-<h4 align="center">One-line description of the project.</h4>
+<h4 align="center">Official society enrollment platform for IEEE Computer Society, VIT Vellore.</h4>
 
 ---
 
 ## Overview
 
-Provide a concise description of:
+IEEE CS VIT Enrollments 2027 is the official web platform for the annual society recruitment and enrollment process of the IEEE Computer Society Student Branch at VIT Vellore.
 
-- The problem being addressed  
-- Why it is relevant  
-- What this project aims to achieve  
+The platform aims to provide students with a centralized and accessible interface to explore the enrollment process and submit their applications for the 2027 recruitment cycle.
+
+Key objectives include:
+
+- Providing a streamlined enrollment experience for prospective members.
+- Presenting relevant information about the society and its recruitment process.
+- Simplifying the application submission process.
+- Offering a responsive and accessible interface across devices.
 
 ---
 
 ## Architecture Overview
 
-Provide a high-level explanation of the system design.
+The project is structured as a frontend application responsible for the user-facing enrollment experience.
 
-Include:
+The application is intended to handle:
 
-- Core components  
-- Data flow between components  
-- External integrations (if applicable)  
+- **User Interface:** Displays enrollment information and application-related pages.
+- **Application Flow:** Provides the interface for students to complete and submit their enrollment applications.
+- **Backend Integration:** Communicates with backend services for application processing and data management, wherever applicable.
 
-(Optional) Include an architecture diagram if available.
+The frontend is designed to integrate with the separate backend to support the overall enrollment workflow.
 
 ---
 
 ## Tech Stack
 
-| Layer        | Technology Used |
-|-------------|-----------------|
-| Frontend    |                 |
-| Backend     |                 |
-| Database    |                 |
-| DevOps      |                 |
-| Other Tools |                 |
+| Layer | Technology Used |
+|---|---|
+| Frontend | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS 4 |
+| Backend | Separate backend integration |
+| Database | Managed by the separate backend |
+| DevOps | GitHub |
 
 ---
 
 ## Project Structure
 
-Briefly describe the key directories and their purpose.
-
-Example:
+The repository contains the frontend implementation and its associated configuration files.
 
 ```bash
-src/
-├── components/
-├── services/
-├── utils/
-├── routes/
-└── main.js
+enrollments-2027-frontend/
+├── src/
+│   ├── app/          # Next.js app routes and layouts
+│   ├── components/   # Reusable UI components
+│   ├── hooks/        # Custom React hooks
+│   ├── lib/          # Shared libraries and configurations
+│   ├── services/     # API calls and service logic
+│   ├── types/        # TypeScript type definitions
+│   └── utils/        # Utility functions
+├── public/           # Static assets
+├── next.config.ts
+├── tsconfig.json
+├── tailwind.config.ts
+├── postcss.config.mjs
+├── package.json
+└── .env.example
 ```
 ---
 
@@ -63,13 +77,11 @@ src/
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd <project-folder>
+git clone https://github.com/OjalSingh/enrollments-2027-frontend.git
+cd enrollments-2027-frontend
 ```
 
 ### 2. Install Dependencies
-
-Example:
 
 ```bash
 npm install
@@ -77,89 +89,83 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Create a `.env` file in the root directory and define the required variables.
+Create a `.env` file in the root directory.
 
-Refer to `.env.example` for the list of required keys.
+Refer to `.env.example` for the environment variable configuration.
 
 ### 4. Run the Project
-
-Example:
 
 ```bash
 npm run dev
 ```
 
+The application will be available at `http://localhost:3000`.
+
 ---
 
 ## Docker Setup
 
-### Build Image
+Docker configuration and containerization instructions will be added once Docker support is implemented.
 
-```bash
-docker build -t <project-name> .
-```
-
-### Run Container
-
-```bash
-docker run -p <port>:<port> <project-name>
-```
 ---
 
 ## Git Hooks Setup
 
-This repository uses custom Git hooks to enforce commit standards and branch discipline.
+This repository includes a Makefile with a setup target for configuring Git hooks.
 
-After cloning the repository, run the following command once:
+Run the following command from the project root:
 
 ```bash
-git config core.hooksPath .hooks
+make setup
 ```
-This enables:
-- Commit message validation
-- Blocking direct pushes to `main`
+
+This configures the Git hooks path to `.githooks` and updates the executable permissions of the hook files.
 
 ---
 
 ## Environment Variables
 
-List all required environment variables and briefly explain their purpose.
+Refer to `.env.example` for the environment variable template.
 
 | Variable Name | Description |
-|--------------|------------|
-| DATABASE_URL | Database connection string |
-| API_KEY      | Third-party API key |
-| PORT         | Application port |
+|---|---|
+| PORT | Application port |
+| NODE_ENV | Application environment |
+| DATABASE_URL | Database connection string, if required |
+| API_KEY | External API key, if required |
+
+> Update this section as the actual application and backend integrations are finalized. Do not commit sensitive credentials or API keys.
 
 ---
 
 ## Deployment
 
-Describe:
+Deployment instructions will be updated as the production environment is finalized.
 
-- Deployment platform  
-- Build steps  
-- Production considerations  
+The production deployment process will include:
+
+- Configuring production environment variables.
+- Building and validating the frontend application.
+- Deploying the application to the designated hosting platform.
+- Verifying frontend and backend integration.
 
 ---
 
 ## Testing (If Applicable)
 
-Provide instructions to run tests.
-
-Example:
+Run the lint and production build checks with:
 
 ```bash
-npm test
+npm run lint
+npm run build
 ```
+
 ---
 
 ## Project Status
 
-- 🟢 In Development  
-- 🟡 Maintenance Mode  
-- 🔵 Completed  
-- 🔴 Archived  
+- 🟢 In Development
 
+---
 
-
+**IEEE Computer Society Student Branch, VIT Vellore**
