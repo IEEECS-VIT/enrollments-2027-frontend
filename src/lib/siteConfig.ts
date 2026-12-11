@@ -1,7 +1,15 @@
-import type { FolderHotspot, NavItem, StageDimensions } from "@/types/navigation";
+import type {
+  FolderHotspot,
+  NavItem,
+  PercentageRect,
+  StageDimensions,
+} from "@/types/navigation";
 import { toStagePercentages } from "@/utils/geometry";
 
-const ASSET_BASE_PATH = process.env.NEXT_PUBLIC_LANDING_ASSETS_PATH ?? "/landingPage";
+const LANDING_ASSET_BASE =
+  process.env.NEXT_PUBLIC_LANDING_ASSETS_PATH ?? "/landingPage";
+const LOGIN_ASSET_BASE =
+  process.env.NEXT_PUBLIC_LOGIN_ASSETS_PATH ?? "/login";
 
 export const ROUTES = {
   HOME: "/",
@@ -10,17 +18,20 @@ export const ROUTES = {
   ENROLL: "/enroll",
   CONTACT: "/contact",
   EVENTS: "/events",
+  LOGIN: "/login",
 } as const;
 
 export const ASSETS = {
-  LANDING_HERO: `${ASSET_BASE_PATH}/image 1.svg`,
-  BRAND_WORDMARK: `${ASSET_BASE_PATH}/IEEE-CS VIT VELLORE.svg`,
+  LANDING_HERO: `${LANDING_ASSET_BASE}/image 1.svg`,
+  LOGIN_HERO: `${LOGIN_ASSET_BASE}/login.svg`,
+  BRAND_WORDMARK: `${LANDING_ASSET_BASE}/IEEE-CS VIT VELLORE.svg`,
   SITE_ICON: "/apple-icon.png",
   APPLE_ICON: "/apple-icon.png",
 } as const;
 
 export const SITE_META = {
   TITLE: "IEEE CS VIT Enrollments 2027",
+  LOGIN_TITLE: "Login | IEEE CS VIT Enrollments 2027",
   DESCRIPTION:
     "Official society enrollment platform for IEEE Computer Society, VIT Vellore.",
   BRAND_NAME: "IEEE-CS VIT Vellore",
@@ -41,7 +52,7 @@ export const HERO_STAGE_DIMENSIONS: StageDimensions = {
   croppedHeight: 981,
 };
 
-export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
+const SHARED_UPPER_TABS: readonly FolderHotspot[] = [
   {
     id: "tab-contact",
     label: "CONTACT",
@@ -97,6 +108,10 @@ export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
       HERO_STAGE_DIMENSIONS
     ),
   },
+];
+
+export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
+  ...SHARED_UPPER_TABS,
   {
     id: "tab-home",
     label: "HOME",
@@ -111,8 +126,8 @@ export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
   {
     id: "card-cta",
     label: "Explore IEEE-CS VIT Vellore",
-    href: ROUTES.ABOUT,
-    ariaLabel: "Learn more about IEEE-CS VIT Vellore",
+    href: ROUTES.LOGIN,
+    ariaLabel: "Continue to enrollment login",
     variant: "cta",
     bounds: toStagePercentages(
       { x: 745, y: 825, width: 305, height: 83 },
@@ -120,3 +135,23 @@ export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
     ),
   },
 ];
+
+export const LOGIN_HOTSPOTS: readonly FolderHotspot[] = [
+  ...SHARED_UPPER_TABS,
+  {
+    id: "tab-login",
+    label: "LOGIN",
+    href: ROUTES.LOGIN,
+    ariaLabel: "Login section",
+    variant: "tab",
+    bounds: toStagePercentages(
+      { x: 395, y: 403, width: 225, height: 57 },
+      HERO_STAGE_DIMENSIONS
+    ),
+  },
+];
+
+export const LOGIN_CARD_BOUNDS: PercentageRect = toStagePercentages(
+  { x: 679, y: 531, width: 402, height: 381 },
+  HERO_STAGE_DIMENSIONS
+);
