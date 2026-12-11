@@ -6,17 +6,19 @@ interface FolderHotspotOverlayProps {
 }
 
 export function FolderHotspotOverlay({ hotspot }: FolderHotspotOverlayProps) {
-  const shapeClass = hotspot.variant === "tab" ? "rounded-t-2xl" : "rounded-sm";
-
   return (
     <Link
       href={hotspot.href}
       aria-label={hotspot.ariaLabel}
       title={hotspot.label}
       style={hotspot.bounds}
-      className={`group absolute block cursor-pointer transition-colors duration-150 hover:bg-[#F7DE55]/20 focus-visible:bg-[#F7DE55]/25 focus-visible:outline-2 focus-visible:outline-[#111111] ${shapeClass}`}
+      className="group absolute block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
     >
       <span className="sr-only">{hotspot.label}</span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full origin-left scale-x-0 bg-[#111111] transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100"
+      />
     </Link>
   );
 }

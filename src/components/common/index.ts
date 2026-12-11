@@ -7,7 +7,6 @@ export {
   EyeIcon,
   EyeOffIcon,
   GoogleGIcon,
-  IeeeDiamondIcon,
   LockOutlineIcon,
   UserOutlineIcon,
 } from "@/components/common/Icons";

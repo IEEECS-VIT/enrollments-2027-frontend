@@ -24,6 +24,7 @@ export const ROUTES = {
 export const ASSETS = {
   LANDING_HERO: `${LANDING_ASSET_BASE}/image 1.svg`,
   LOGIN_HERO: `${LOGIN_ASSET_BASE}/login.svg`,
+  BRAND_LOGO: `${LANDING_ASSET_BASE}/logo.png`,
   BRAND_WORDMARK: `${LANDING_ASSET_BASE}/IEEE-CS VIT VELLORE.svg`,
   SITE_ICON: "/apple-icon.png",
   APPLE_ICON: "/apple-icon.png",
@@ -60,7 +61,7 @@ const SHARED_UPPER_TABS: readonly FolderHotspot[] = [
     ariaLabel: "Open Contact section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 605, y: 140, width: 205, height: 46 },
+      { x: 657, y: 152, width: 101, height: 27 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -71,7 +72,7 @@ const SHARED_UPPER_TABS: readonly FolderHotspot[] = [
     ariaLabel: "Open Enroll section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 618, y: 193, width: 207, height: 46 },
+      { x: 676, y: 206, width: 88, height: 27 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -82,7 +83,7 @@ const SHARED_UPPER_TABS: readonly FolderHotspot[] = [
     ariaLabel: "Open Events section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 618, y: 248, width: 207, height: 46 },
+      { x: 670, y: 260, width: 89, height: 27 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -93,7 +94,7 @@ const SHARED_UPPER_TABS: readonly FolderHotspot[] = [
     ariaLabel: "Open Domains section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 625, y: 302, width: 213, height: 46 },
+      { x: 676, y: 315, width: 105, height: 28 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -104,7 +105,7 @@ const SHARED_UPPER_TABS: readonly FolderHotspot[] = [
     ariaLabel: "Open About section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 655, y: 358, width: 210, height: 46 },
+      { x: 708, y: 371, width: 85, height: 30 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -119,7 +120,7 @@ export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
     ariaLabel: "Home section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 395, y: 403, width: 225, height: 57 },
+      { x: 474, y: 420, width: 78, height: 33 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -130,7 +131,7 @@ export const FOLDER_HOTSPOTS: readonly FolderHotspot[] = [
     ariaLabel: "Continue to enrollment login",
     variant: "cta",
     bounds: toStagePercentages(
-      { x: 745, y: 825, width: 305, height: 83 },
+      { x: 745, y: 825, width: 305, height: 86 },
       HERO_STAGE_DIMENSIONS
     ),
   },
@@ -145,13 +146,13 @@ export const LOGIN_HOTSPOTS: readonly FolderHotspot[] = [
     ariaLabel: "Login section",
     variant: "tab",
     bounds: toStagePercentages(
-      { x: 395, y: 403, width: 225, height: 57 },
+      { x: 467, y: 418, width: 98, height: 36 },
       HERO_STAGE_DIMENSIONS
     ),
   },
 ];
 
 export const LOGIN_CARD_BOUNDS: PercentageRect = toStagePercentages(
-  { x: 679, y: 531, width: 402, height: 381 },
+  { x: 678, y: 530, width: 404, height: 383 },
   HERO_STAGE_DIMENSIONS
 );
