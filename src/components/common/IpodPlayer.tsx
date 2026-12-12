@@ -256,7 +256,7 @@ export function IpodPlayer() {
                     className="h-[72px] w-[72px] shrink-0 bg-cover bg-center shadow-[0_2px_4px_rgb(0_0_0/0.3)]"
                     style={{
                       backgroundImage: track.cover
-                        ? `url(${track.cover})`
+                        ? `url("${encodeURI(track.cover)}")`
                         : "linear-gradient(135deg, #FF4FA3, #7A5CFA 55%, #2FDB8F)",
                     }}
                   />

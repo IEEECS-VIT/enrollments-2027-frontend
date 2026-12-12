@@ -8,3 +8,6 @@ build/
 npm-debug.log*
 .DS_Store
 *.tsbuildinfo
+
+# Local music for the iPod player (copyrighted, not for the repo)
+/public/music/
