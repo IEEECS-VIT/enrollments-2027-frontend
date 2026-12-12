@@ -599,11 +599,72 @@ export function FolderCabinet() {
           className="pointer-events-none absolute bottom-0 left-0 z-[200] w-full"
           viewBox="0 0 1000 150"
         >
-          <path d="M8 20 H992 V40 H8 Z" fill="#F3EEE6" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-          <path d="M14 40 H986 L930 146 H70 Z" fill="#F3EEE6" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-          {[78, 92, 106].map((y) => (
-            <rect key={y} x="430" y={y} width="140" height="11" rx="5.5" fill="#FAF6F3" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-          ))}
+          <defs>
+            <linearGradient id="drawer-front" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#F6F1E8" />
+              <stop offset="1" stopColor="#D9D1C2" />
+            </linearGradient>
+            <linearGradient id="drawer-top" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#E7E0D3" />
+              <stop offset="1" stopColor="#FBF8F2" />
+            </linearGradient>
+            <linearGradient id="drawer-handle" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#1A1A1A" />
+              <stop offset="1" stopColor="#4A4642" />
+            </linearGradient>
+            <radialGradient id="drawer-shadow" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stopColor="#000000" stopOpacity="0.22" />
+              <stop offset="1" stopColor="#000000" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* Soft shadow on the floor. */}
+          <ellipse cx="500" cy="146" rx="470" ry="7" fill="url(#drawer-shadow)" />
+
+          {/* Top of the rim, seen from above. */}
+          <path
+            d="M24 12 H976 L992 24 H8 Z"
+            fill="url(#drawer-top)"
+            stroke="#111111"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          {/* Front edge of the rim. */}
+          <path
+            d="M8 24 H992 V40 H8 Z"
+            fill="#EDE6DA"
+            stroke="#111111"
+            strokeWidth="2.5"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path d="M12 27.5 H988" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+
+          {/* Front panel, lit from above. */}
+          <path
+            d="M14 40 H986 L930 144 H70 Z"
+            fill="url(#drawer-front)"
+            stroke="#111111"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          {/* Shadow cast by the rim onto the panel, and a bevel near the base. */}
+          <path d="M16 41 H984 L979 50 H21 Z" fill="#000000" fillOpacity="0.1" />
+          <path d="M76 136 H924" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+
+          {/* Label slot with a card in it. */}
+          <rect x="440" y="56" width="120" height="22" rx="2" fill="#B9B1A3" stroke="#111111" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <rect x="446" y="60" width="108" height="14" fill="#FDFBF6" />
+          <text x="500" y="70.5" textAnchor="middle" fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fontSize="9" fontWeight="700" letterSpacing="2" fill="#111111">
+            IEEE-CS · 2027
+          </text>
+
+          {/* Recessed pull handle: a dark cup with light catching its lower lip. */}
+          <rect x="420" y="90" width="160" height="28" rx="14" fill="#000000" fillOpacity="0.12" transform="translate(0 3)" />
+          <rect x="420" y="90" width="160" height="28" rx="14" fill="url(#drawer-handle)" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          <rect x="432" y="96" width="136" height="10" rx="5" fill="#000000" fillOpacity="0.55" />
+          <path d="M434 113 H566" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
       </div>
 
