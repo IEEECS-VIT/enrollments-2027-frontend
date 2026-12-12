@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import { DOMAINS, ROUTES } from "@/lib/siteConfig";
 import { getPaperSound } from "@/utils/paperSound";
 import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
-
-gsap.registerPlugin(useGSAP);
 
 // All disks are black plastic; each domain has its own marker ink and doodle.
 const LOOKS: Record<string, DiskLook & { name: string }> = {
@@ -18,159 +16,170 @@ const LOOKS: Record<string, DiskLook & { name: string }> = {
   pnm: { name: "PnM", body: "#1A1A1A", edge: "#000000", ink: "#D02A22", doodle: "star" },
 };
 
-// The cascade: the front disk sits bottom-left and each disk behind it steps
-// up, right and back, all turned to the same angle, like cards on a shelf.
-const STEP_X = 20; // % of stage width
-const STEP_Y = 9; // % of stage height
-const STEP_Z = 160; // px into the screen
-const TURN_Y = -32; // deg
-const TILT_X = 4; // deg
-const WHEEL_THRESHOLD = 25;
-const GESTURE_IDLE_MS = 140;
-// The stack shuffles by itself every few seconds unless you're using it.
-const AUTO_SHUFFLE_S = 2.8;
+// The domains are laid out twice round a loop, so a disk always leaves past
+// you and comes back in from far away, both off screen: nothing fades.
+const SLOTS = DOMAINS.length * 2;
+// Where on the loop the front (readable) disk sits.
+const FRONT = 2;
 
-function pose(depth: number) {
+// Each step along the diagonal: right, up and into the screen.
+const STEP_X = 16; // % of stage width
+const STEP_Y = 9; // % of stage height
+const STEP_Z = 150; // px
+const TURN_Y = -34; // deg
+const TILT_X = 5; // deg
+
+// Drift speed in disks per second, and how a scroll flick adds to it.
+const DRIFT = 0.42;
+const FLICK = 2.2;
+
+const DISK_WIDTH = "clamp(200px, 24vw, 340px)";
+const THICKNESS = `calc(${DISK_WIDTH} * 0.1)`;
+
+/** Where a disk `d` steps behind the front spot sits (negative is in front of it). */
+function poseAt(d: number) {
   return {
-    xPercent: -50 + 0,
-    left: `${22 + depth * STEP_X}%`,
-    top: `${58 - depth * STEP_Y}%`,
-    z: -depth * STEP_Z,
+    left: `${22 + d * STEP_X}%`,
+    top: `${58 - d * STEP_Y}%`,
+    z: -d * STEP_Z,
     rotateY: TURN_Y,
     rotateX: TILT_X,
-    autoAlpha: 1,
-    zIndex: 100 - depth,
+    rotate: 0,
+    zIndex: Math.round(500 - d * 10),
   };
+}
+
+function wrap(value: number) {
+  return ((value % SLOTS) + SLOTS) % SLOTS;
+}
+
+/** Steps behind the front spot for a slot, given how far the loop has turned. */
+function depthOf(slot: number, offset: number) {
+  return wrap(slot - offset - FRONT + SLOTS / 2) - SLOTS / 2;
 }
 
 export function DomainsStage() {
   const router = useRouter();
-  const count = DOMAINS.length;
   const rootRef = useRef<HTMLElement>(null);
   const diskRefs = useRef<(HTMLDivElement | null)[]>([]);
   const detailRef = useRef<HTMLDivElement>(null);
-  const firstRef = useRef(true);
-  const previousRef = useRef(0);
-  const activeRef = useRef(0);
-  const busyRef = useRef(false);
-  const openRef = useRef(false);
-  const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(false);
+  // Motion state lives in a ref: it changes every frame.
+  const motion = useRef({ offset: 0, speed: 0, boost: 0, hover: false, steering: false });
+  const openRef = useRef<number | null>(null);
+  const [front, setFront] = useState(0);
+  const [openSlot, setOpenSlot] = useState<number | null>(null);
 
-  const depthOf = (index: number, front: number) => (index - front + count) % count;
+  // Every frame, slide each disk along the loop.
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const m = motion.current;
+    const settle = gsap.parseEase("expo.out");
+    let lastFront = -1;
+    let entered = reduce ? 1 : 0;
 
-  const go = useCallback(
-    (step: number, quiet = false) => {
-      if (busyRef.current || openRef.current || step === 0) return;
-      busyRef.current = true;
-      const next = (activeRef.current + step + count) % count;
-      activeRef.current = next;
-      setActive(next);
-      if (!quiet) getPaperSound().flick();
-      gsap.delayedCall(0.45, () => {
-        busyRef.current = false;
+    const tick = (_time: number, deltaMs: number) => {
+      const dt = Math.min(deltaMs / 1000, 0.05);
+      entered = Math.min(1, entered + dt / 1.2);
+      if (!m.steering) {
+        const target = reduce || m.hover || openRef.current !== null ? 0 : DRIFT;
+        m.speed += (target - m.speed) * Math.min(1, dt * 3);
+        m.boost *= Math.exp(-dt * 2.5);
+        m.offset += (m.speed + m.boost) * dt;
+      }
+      // On arrival the disks slide in from the far end of the diagonal.
+      const intro = (1 - settle(entered)) * SLOTS * 0.6;
+
+      diskRefs.current.forEach((el, slot) => {
+        if (!el || openRef.current === slot) return;
+        gsap.set(el, poseAt(depthOf(slot, m.offset) + intro));
       });
-    },
-    [count],
-  );
 
-  // Lay the disks out along the diagonal whenever the front one changes.
-  useGSAP(
-    () => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const first = firstRef.current;
-      firstRef.current = false;
-      const previous = previousRef.current;
-      previousRef.current = active;
+      // The front disk is the one closest to the front spot; offset grows as
+      // the loop turns, so that is the slot FRONT steps ahead of it.
+      const nearest = wrap(Math.round(m.offset) + FRONT);
+      if (nearest !== lastFront) {
+        lastFront = nearest;
+        setFront(nearest);
+      }
+    };
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, []);
 
-      diskRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const target = pose(depthOf(i, active));
-        const before = depthOf(i, previous);
-        const after = depthOf(i, active);
+  const nudge = useCallback((direction: number) => {
+    if (openRef.current !== null) return;
+    const m = motion.current;
+    m.boost = gsap.utils.clamp(-6, 6, m.boost + direction * FLICK);
+    getPaperSound().flick();
+  }, []);
 
-        if (first) {
-          gsap.fromTo(
-            el,
-            { ...target, left: "-20%", top: "110%", autoAlpha: 0 },
-            { ...target, duration: reduce ? 0 : 0.9, delay: reduce ? 0 : 0.15 + (count - after) * 0.08, ease: "expo.out" },
-          );
-          return;
-        }
-        // The front disk leaves toward you and comes back in at the far end,
-        // so the stack loops like the reference.
-        if (before === 0 && after === count - 1) {
-          gsap
-            .timeline()
-            .to(el, { left: "8%", top: "85%", z: 220, autoAlpha: 0, duration: reduce ? 0 : 0.3, ease: "power2.in" })
-            .set(el, { ...pose(count), autoAlpha: 0 })
-            .to(el, { ...target, duration: reduce ? 0 : 0.45, ease: "power3.out" });
-          return;
-        }
-        if (before === count - 1 && after === 0) {
-          gsap
-            .timeline()
-            .to(el, { ...pose(count), autoAlpha: 0, duration: reduce ? 0 : 0.25, ease: "power2.in" })
-            .set(el, { left: "8%", top: "85%", z: 220, rotateY: TURN_Y, rotateX: TILT_X, zIndex: 100 })
-            .to(el, { ...target, duration: reduce ? 0 : 0.5, ease: "power3.out" });
-          return;
-        }
-        gsap.to(el, { ...target, duration: reduce ? 0 : 0.6, ease: "expo.out", overwrite: "auto" });
-      });
-    },
-    { scope: rootRef, dependencies: [active], revertOnUpdate: false },
-  );
+  /** Glide the loop so `slot` lands on the front spot. */
+  const bringToFront = useCallback((slot: number) => {
+    const m = motion.current;
+    m.steering = true;
+    m.boost = 0;
+    gsap.to(m, {
+      offset: m.offset + depthOf(slot, m.offset),
+      duration: 0.7,
+      ease: "power3.inOut",
+      onComplete: () => {
+        m.steering = false;
+      },
+    });
+    getPaperSound().flick();
+  }, []);
 
-  /** Pull the front disk out of the stack and show its details. */
-  const openDisk = useCallback(() => {
-    if (busyRef.current || openRef.current) return;
-    const el = diskRefs.current[activeRef.current];
-    if (!el) return;
-    openRef.current = true;
-    setOpen(true);
+  /** Pull a disk out of the stack towards you and show its details. */
+  const openDisk = useCallback((slot: number) => {
+    const el = diskRefs.current[slot];
+    if (!el || openRef.current !== null) return;
+    openRef.current = slot;
+    setOpenSlot(slot);
     getPaperSound().open();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const others = diskRefs.current.filter((d, i) => d && i !== activeRef.current);
-    gsap
-      .timeline()
-      .to(others, { autoAlpha: 0, z: "-=200", duration: reduce ? 0 : 0.3 }, 0)
-      .to(el, { left: "30%", top: "50%", z: 120, rotateY: 8, rotateX: 0, rotate: -4, duration: reduce ? 0 : 0.55, ease: "back.out(1.4)" }, 0)
-      .fromTo(
-        detailRef.current,
-        { autoAlpha: 0, x: 40, rotate: 4 },
-        { autoAlpha: 1, x: 0, rotate: 1.5, duration: reduce ? 0 : 0.45, ease: "power3.out" },
-        0.2,
-      );
+    gsap.to(el, {
+      left: "26%",
+      top: "52%",
+      z: 260,
+      rotateY: 18,
+      rotateX: 4,
+      rotate: -4,
+      zIndex: 900,
+      duration: reduce ? 0 : 0.7,
+      ease: "back.out(1.3)",
+    });
+    gsap.fromTo(
+      detailRef.current,
+      { autoAlpha: 0, x: 60, rotate: 5 },
+      { autoAlpha: 1, x: 0, rotate: 1.5, duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.15, ease: "power3.out" },
+    );
   }, []);
 
   const closeDisk = useCallback(() => {
-    if (!openRef.current) return;
-    openRef.current = false;
-    setOpen(false);
+    const slot = openRef.current;
+    if (slot === null) return;
+    const el = diskRefs.current[slot];
     getPaperSound().flick();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    gsap.to(detailRef.current, { autoAlpha: 0, x: 40, duration: reduce ? 0 : 0.25 });
-    diskRefs.current.forEach((el, i) => {
-      if (el) gsap.to(el, { ...pose(depthOf(i, activeRef.current)), rotate: 0, duration: reduce ? 0 : 0.5, ease: "expo.out" });
+    gsap.to(detailRef.current, { autoAlpha: 0, x: 60, duration: reduce ? 0 : 0.25 });
+    if (!el) {
+      openRef.current = null;
+      setOpenSlot(null);
+      return;
+    }
+    // Fly back into its place in the stack, then hand it back to the loop.
+    gsap.to(el, {
+      ...poseAt(depthOf(slot, motion.current.offset)),
+      duration: reduce ? 0 : 0.5,
+      ease: "power3.inOut",
+      onComplete: () => {
+        openRef.current = null;
+        setOpenSlot(null);
+      },
     });
-    // depthOf is stable for a given count.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep the stack moving on its own; hovering it or opening a disk pauses it.
-  const hoverRef = useRef(false);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const tick = gsap.delayedCall(AUTO_SHUFFLE_S, function loop() {
-      if (!hoverRef.current && !openRef.current && document.visibilityState === "visible") go(1, true);
-      tick.restart(true);
-    });
-    return () => {
-      tick.kill();
-    };
-  }, [go]);
-
-  // Scroll, swipe and keys move along the stack; Esc closes an open disk.
+  // Scroll, swipe and keys push the loop along; Esc closes an open disk.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -183,11 +192,11 @@ export function DomainsStage() {
       clearTimeout(idle);
       idle = setTimeout(() => {
         locked = false;
-      }, GESTURE_IDLE_MS);
-      if (locked || Math.abs(event.deltaY) < WHEEL_THRESHOLD) return;
+      }, 140);
+      if (locked || Math.abs(event.deltaY) < 25) return;
       locked = true;
-      if (openRef.current) closeDisk();
-      else go(Math.sign(event.deltaY));
+      if (openRef.current !== null) closeDisk();
+      else nudge(Math.sign(event.deltaY));
     };
     const onTouchStart = (event: TouchEvent) => {
       touchY = event.touches[0]?.clientY ?? null;
@@ -196,19 +205,19 @@ export function DomainsStage() {
       if (touchY === null) return;
       const dy = touchY - (event.changedTouches[0]?.clientY ?? touchY);
       touchY = null;
-      if (Math.abs(dy) > 40 && !openRef.current) go(Math.sign(dy));
+      if (Math.abs(dy) > 40) nudge(Math.sign(dy));
     };
     const onKey = (event: KeyboardEvent) => {
-      if (openRef.current) {
+      if (openRef.current !== null) {
         if (event.key === "Escape") closeDisk();
         return;
       }
       if (["ArrowDown", "ArrowRight", "PageDown"].includes(event.key)) {
         event.preventDefault();
-        go(1);
+        nudge(1);
       } else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(event.key)) {
         event.preventDefault();
-        go(-1);
+        nudge(-1);
       }
     };
     root.addEventListener("wheel", onWheel, { passive: false });
@@ -222,9 +231,10 @@ export function DomainsStage() {
       root.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("keydown", onKey);
     };
-  }, [go, closeDisk]);
+  }, [nudge, closeDisk]);
 
-  const domain = DOMAINS[active];
+  const shownSlot = openSlot ?? front;
+  const domain = DOMAINS[shownSlot % DOMAINS.length];
   const look = LOOKS[domain.id];
 
   return (
@@ -235,58 +245,64 @@ export function DomainsStage() {
       style={{ minHeight: "calc(100dvh - var(--navbar-height))" }}
     >
       <h1
-        className="absolute z-[300] leading-none font-bold tracking-tight"
+        className="absolute z-[1000] leading-none font-bold tracking-tight"
         style={{ top: "6%", left: "6%", fontSize: "clamp(28px, 4vw, 56px)" }}
       >
         Domains
       </h1>
       <p
-        className="absolute z-[300] text-[11px] tracking-[0.25em] text-[#111111]/70"
+        className="absolute z-[1000] text-[11px] tracking-[0.25em] text-[#111111]/70"
         style={{ top: "6%", right: "6%" }}
       >
-        SCROLL TO SHUFFLE · CLICK TO OPEN
+        SCROLL TO SPIN · CLICK A DISK
       </p>
 
-      {/* The stack. */}
-      <div
-        className="absolute inset-0"
-        style={{ perspective: "1400px", perspectiveOrigin: "40% 45%" }}
-      >
+      {/* The loop of disks, in one shared 3D space. */}
+      <div className="absolute inset-0" style={{ perspective: "1500px", perspectiveOrigin: "40% 45%" }}>
         <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
-          {DOMAINS.map((d, i) => {
-            const isFront = i === active;
+          {Array.from({ length: SLOTS }, (_, slot) => {
+            const d = DOMAINS[slot % DOMAINS.length];
             const l = LOOKS[d.id];
+            const primary = slot < DOMAINS.length;
             return (
               <div
-                key={d.id}
+                key={slot}
                 ref={(el) => {
-                  diskRefs.current[i] = el;
+                  diskRefs.current[slot] = el;
                 }}
-                role="button"
-                tabIndex={0}
+                role={primary ? "button" : undefined}
+                tabIndex={primary ? 0 : -1}
+                aria-hidden={primary ? undefined : true}
+                aria-label={primary ? `Open ${l.name}` : undefined}
                 onPointerEnter={() => {
-                  hoverRef.current = true;
+                  motion.current.hover = true;
                 }}
                 onPointerLeave={() => {
-                  hoverRef.current = false;
+                  motion.current.hover = false;
                 }}
-                aria-label={isFront ? `Open ${l.name}` : `Bring ${l.name} to the front`}
                 onClick={() => {
-                  if (openRef.current) return;
-                  if (isFront) openDisk();
-                  else go(depthOf(i, activeRef.current));
+                  if (openRef.current !== null) return;
+                  if (slot === front) openDisk(slot);
+                  else bringToFront(slot);
                 }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    if (isFront) openDisk();
-                    else go(depthOf(i, activeRef.current));
+                    bringToFront(slot);
+                    gsap.delayedCall(0.75, () => openDisk(slot));
                   }
                 }}
-                className="invisible absolute -translate-y-1/2 cursor-pointer outline-none focus-visible:[&_svg]:drop-shadow-[0_0_0_3px_#111]"
-                style={{ width: "clamp(200px, 24vw, 340px)", filter: "drop-shadow(0 18px 22px rgb(0 0 0 / 0.22))" }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer outline-none"
+                style={
+                  {
+                    width: DISK_WIDTH,
+                    aspectRatio: "300 / 310",
+                    transformStyle: "preserve-3d",
+                    "--t": THICKNESS,
+                  } as CSSProperties
+                }
               >
-                <FloppyDisk id={d.id} label={l.name} look={l} write={isFront} />
+                <SolidDisk id={`${d.id}-${slot}`} name={l.name} look={l} write={slot === front && openSlot === null} />
               </div>
             );
           })}
@@ -294,16 +310,16 @@ export function DomainsStage() {
       </div>
 
       {/* Click off an open disk to put it back. */}
-      {open && (
-        <button type="button" aria-label="Close" onClick={closeDisk} className="absolute inset-0 z-[400] cursor-default" />
+      {openSlot !== null && (
+        <button type="button" aria-label="Close" onClick={closeDisk} className="absolute inset-0 z-[950] cursor-default" />
       )}
 
       {/* Details for the open disk. */}
       <div
         ref={detailRef}
-        aria-hidden={!open}
-        style={{ right: "8%", width: "min(420px, 40vw)" }}
-        className="invisible absolute top-1/2 z-[500] -translate-y-1/2 border-2 border-[#111111] bg-[#FDFBF7] p-7 shadow-[8px_8px_0_#111111]"
+        aria-hidden={openSlot === null}
+        style={{ right: "7%", width: "min(420px, 40vw)" }}
+        className="invisible absolute top-1/2 z-[1000] -translate-y-1/2 border-2 border-[#111111] bg-[#FDFBF7] p-7 shadow-[8px_8px_0_#111111]"
       >
         <span className="text-[10px] tracking-[0.3em] text-[#111111]/60">DISK / {domain.label}</span>
         <h2 className="mt-2 text-4xl leading-none" style={{ fontFamily: "var(--font-marker)", color: look.ink }}>
@@ -314,14 +330,14 @@ export function DomainsStage() {
         <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
           {domain.areas.map((area) => (
             <li key={area} className="flex items-center gap-2">
-              <span aria-hidden className="inline-block size-2 rotate-45" style={{ background: look.body }} />
+              <span aria-hidden className="inline-block size-2 rotate-45" style={{ background: look.ink }} />
               {area}
             </li>
           ))}
         </ul>
         <button
           type="button"
-          tabIndex={open ? 0 : -1}
+          tabIndex={openSlot !== null ? 0 : -1}
           onClick={() => router.push(ROUTES.ENROLL)}
           className="mt-6 inline-block rotate-[-2deg] border-2 border-[#111111] bg-[#8EC5FF] px-4 py-2.5 text-left text-sm font-bold shadow-[0_6px_14px_rgb(0_0_0/0.18)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
         >
@@ -329,5 +345,38 @@ export function DomainsStage() {
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * A disk with real depth: the printed front, a plain back, and plastic edges
+ * folded round it in 3D, so turning it shows its sides.
+ */
+function SolidDisk({ id, name, look, write }: { id: string; name: string; look: DiskLook; write: boolean }) {
+  const side = "linear-gradient(90deg, #050505, #2A2A2A 50%, #050505)";
+  const face: CSSProperties = { position: "absolute", backfaceVisibility: "hidden" };
+  return (
+    <>
+      {/* Back. */}
+      <div
+        style={{
+          ...face,
+          inset: 0,
+          borderRadius: "5%",
+          background: "#0E0E0E",
+          border: "2px solid #111",
+          transform: "translateZ(calc(var(--t) / -2)) rotateY(180deg)",
+        }}
+      />
+      {/* Edges: right, left, top, bottom. */}
+      <div style={{ ...face, top: "2%", bottom: "2%", width: "var(--t)", left: "calc(100% - var(--t) / 2)", background: side, transform: "rotateY(90deg)" }} />
+      <div style={{ ...face, top: "2%", bottom: "2%", width: "var(--t)", left: "calc(var(--t) / -2)", background: side, transform: "rotateY(-90deg)" }} />
+      <div style={{ ...face, left: "2%", right: "10%", height: "var(--t)", top: "calc(var(--t) / -2)", background: "linear-gradient(#3A3A3A, #0A0A0A)", transform: "rotateX(90deg)" }} />
+      <div style={{ ...face, left: "2%", right: "2%", height: "var(--t)", top: "calc(100% - var(--t) / 2)", background: "#050505", transform: "rotateX(-90deg)" }} />
+      {/* Front, printed. */}
+      <div style={{ ...face, inset: 0, transform: "translateZ(calc(var(--t) / 2))" }}>
+        <FloppyDisk id={id} label={name} look={look} write={write} />
+      </div>
+    </>
   );
 }

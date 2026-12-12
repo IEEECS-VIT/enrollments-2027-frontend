@@ -107,7 +107,6 @@ export function FloppyDisk({ id, label, look, write }: FloppyDiskProps) {
       </defs>
 
       {/* Plastic shell with a visible thickness edge. */}
-      <path d={BODY} fill={look.edge} transform="translate(6 7)" />
       <path d={BODY} fill={look.body} stroke="#111111" strokeWidth="3" />
       <path d={BODY} fill={`url(#disk-sheen-${id})`} />
 
