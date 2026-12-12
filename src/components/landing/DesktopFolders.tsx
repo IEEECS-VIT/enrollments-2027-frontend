@@ -34,7 +34,7 @@ const FOLDERS: DeskFolder[] = [
 ];
 
 /** A chunky pixel-art folder: tab, body, bevel and a checkered fill. */
-function PixelFolder({ dark }: { dark?: boolean }) {
+export function PixelFolder({ dark }: { dark?: boolean }) {
   const id = dark ? "dither-dark" : "dither";
   const a = dark ? "#1a1a1a" : "#E9DD6A";
   const b = dark ? "#0d0d0d" : "#D2C440";

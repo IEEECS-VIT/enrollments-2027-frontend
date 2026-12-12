@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
+import { usePathname } from "next/navigation";
 import { PLAYLIST } from "@/lib/music";
+import { PixelFolder } from "@/components/landing/DesktopFolders";
 
 type Screen = "now" | "list";
 
@@ -47,6 +49,9 @@ export function IpodPlayer() {
   const drag = useRef<{ angle: number; travel: number } | null>(null);
 
   const [open, setOpen] = useState(false);
+  // Each page has its own look: on the folder-desk landing page the closed
+  // player is one more desktop folder; elsewhere it's an inked click wheel.
+  const onDesk = usePathname() === "/";
   const [screen, setScreen] = useState<Screen>("now");
   const [index, setIndex] = useState(0);
   const [cursor, setCursor] = useState(0);
@@ -155,8 +160,9 @@ export function IpodPlayer() {
   const progress = duration > 0 ? time / duration : 0;
 
   return (
-    <div className="fixed z-[5000] select-none" style={{ right: 28, bottom: 26 }}>
+    <div className="fixed z-[5000] select-none" style={{ right: 28, bottom: onDesk && !open ? 96 : 26 }}>
       <style>{`
+        @keyframes ipod-spin { to { transform: rotate(360deg); } }
         @keyframes ipod-note {
           0% { transform: translate(0, 0) rotate(-10deg); opacity: 0; }
           15% { opacity: 1; }
@@ -195,50 +201,55 @@ export function IpodPlayer() {
       />
 
       {!open ? (
-        // Pocket size: a tilted, taped-on iPod with a scribbled note beside it.
-        <div className="relative">
-          <p
-            aria-hidden="true"
-            className="pointer-events-none absolute right-full bottom-[38%] mr-3 flex -rotate-6 items-center gap-1 whitespace-nowrap text-[15px] leading-tight text-[#111]"
-            style={{ fontFamily: "var(--font-marker)" }}
-          >
-            <span className="text-right">
-              {empty ? "no songs yet" : playing ? "now playing" : "press play"}
-              {!empty && <span className="block max-w-[150px] truncate text-[#FF4FA3]">{track.title}</span>}
-            </span>
-            <svg viewBox="0 0 60 30" className="h-6 w-12 overflow-visible">
-              <path d="M2 18 C18 6 36 6 54 15 M44 6 L55 15 L43 22" fill="none" stroke="#111" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </p>
+        onDesk ? (
+          // Landing page: a little desktop folder called "music".
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Open music player"
-            className="relative block -rotate-6 rounded-[18px] p-2.5 transition-transform duration-150 hover:-translate-y-1 hover:rotate-[-2deg]"
-            style={{ width: 96, ...BODY_STYLE }}
+            className="flex flex-col items-center transition-transform duration-150 hover:-translate-y-1"
+            style={{ width: "clamp(64px, 6.5vw, 104px)" }}
           >
-            <span
-              aria-hidden="true"
-              className="absolute -top-3 left-1/2 h-5 w-14 -translate-x-1/2 rotate-[8deg] bg-[#F4EBC9]/85"
-            />
-            <span
-              className="block h-[58px] overflow-hidden rounded-[5px] bg-[#f4f9ff] px-1.5 pt-1 text-left text-[9px] leading-tight text-[#111]"
-              style={{ boxShadow: INK_RING }}
-            >
-              <span className="block truncate font-bold">{empty ? "iPod" : track.title}</span>
-              <span className="block truncate opacity-70">{playing ? "▶ Now Playing" : "Music"}</span>
-              <span className="mt-2 block h-[4px] rounded-sm bg-[#d7e3f3]" style={{ boxShadow: "0 0 0 1px #111" }}>
-                <span className="block h-full bg-[#FF4FA3]" style={{ width: `${progress * 100}%` }} />
-              </span>
-            </span>
-            <span
-              className="mx-auto mt-2.5 grid h-[52px] w-[52px] place-items-center rounded-full bg-[#efede6]"
-              style={{ boxShadow: INK_RING }}
-            >
-              <span className="h-[18px] w-[18px] rounded-full bg-white" style={{ boxShadow: INK_RING }} />
+            <PixelFolder />
+            <span className="mt-1 bg-white px-1 font-mono text-[clamp(10px,0.9vw,14px)] leading-tight whitespace-nowrap text-[#111111]">
+              {playing ? "♪ music" : "music"}
             </span>
           </button>
-        </div>
+        ) : (
+          // Other pages: just the click wheel, with a ring that fills as the song plays.
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open music player"
+            className="relative block h-[84px] w-[84px] transition-transform duration-150 hover:-translate-y-1 hover:rotate-6"
+          >
+            <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+              {/* Outer dashed marker ring, turning while music plays. */}
+              <g style={{ transformOrigin: "50px 50px", animation: playing ? "ipod-spin 6s linear infinite" : undefined }}>
+                <circle cx="50" cy="50" r="48" fill="none" stroke="#111" strokeWidth="2.5" strokeDasharray="9 6" strokeLinecap="round" />
+              </g>
+              {/* Song progress. */}
+              <circle
+                cx="50"
+                cy="50"
+                r="48"
+                fill="none"
+                stroke="#FF4FA3"
+                strokeWidth="5"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${progress * 100} 100`}
+                transform="rotate(-90 50 50)"
+              />
+            </svg>
+            <span
+              className="absolute inset-[9px] grid place-items-center rounded-full"
+              style={{ ...BODY_STYLE, boxShadow: `${INK_RING}, 4px 5px 0 #111111` }}
+            >
+              <span className="h-[30px] w-[30px] rounded-full bg-white" style={{ boxShadow: INK_RING }} />
+            </span>
+          </button>
+        )
       ) : (
         <div
           role="region"
