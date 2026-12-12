@@ -24,9 +24,13 @@ const STEP_SCALE = 0.03;
 // Files behind lean back a little, like the stack in a real drawer.
 const LEAN_BACK = 6;
 
-const FLIP_DURATION = 0.45;
-// One notch of a mouse wheel (or a light trackpad swipe) flips one file.
-const WHEEL_THRESHOLD = 12;
+const FLIP_DURATION = 0.6;
+// A scroll "gesture" is a burst of wheel events; each one flips one file.
+const WHEEL_THRESHOLD = 25;
+// The gesture ends after this long without wheel events...
+const GESTURE_IDLE_MS = 140;
+// ...or, while scrolling continuously, after this long (steady stepping).
+const GESTURE_REPEAT_MS = 650;
 const SOUND_KEY = "cabinet-sound";
 
 // The sound on/off choice lives in localStorage, read through a tiny store.
@@ -262,7 +266,7 @@ export function FolderCabinet() {
           gsap.to(el, {
             ...pose,
             duration: first || reduce ? 0 : FLIP_DURATION,
-            ease: "power3.inOut",
+            ease: k < 0 ? "power2.in" : "expo.out",
             overwrite: "auto",
           });
         }
@@ -286,13 +290,33 @@ export function FolderCabinet() {
     const root = rootRef.current;
     if (!root) return;
 
+    // Trackpads keep sending wheel events long after the fingers lift
+    // (momentum). Counting one flip per gesture stops one swipe from
+    // racing through several files.
+    let gestureLocked = false;
+    let lockedAt = 0;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      if (busyRef.current) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        gestureLocked = false;
+        wheelRef.current = 0;
+      }, GESTURE_IDLE_MS);
+
+      if (gestureLocked && performance.now() - lockedAt > GESTURE_REPEAT_MS) {
+        gestureLocked = false;
+        wheelRef.current = 0;
+      }
+      if (gestureLocked) return;
+
       wheelRef.current += event.deltaY;
       if (Math.abs(wheelRef.current) >= WHEEL_THRESHOLD) {
         go(activeRef.current + Math.sign(wheelRef.current));
         wheelRef.current = 0;
+        gestureLocked = true;
+        lockedAt = performance.now();
       }
     };
 
@@ -327,6 +351,7 @@ export function FolderCabinet() {
     root.addEventListener("touchend", onTouchEnd);
     window.addEventListener("keydown", onKey);
     return () => {
+      clearTimeout(idleTimer);
       root.removeEventListener("wheel", onWheel);
       root.removeEventListener("touchstart", onTouchStart);
       root.removeEventListener("touchmove", onTouchMove);
