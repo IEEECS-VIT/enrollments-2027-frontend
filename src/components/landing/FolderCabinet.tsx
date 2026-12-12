@@ -88,12 +88,31 @@ function folderFill(k: number) {
   return `rgb(${r} ${g} ${b})`;
 }
 
+/** A darker shade of the folder colour, for the visible thickness of the card. */
+function folderEdge(k: number) {
+  const t = Math.min(Math.max(k, 0), MAX_VISIBLE_BEHIND) / MAX_VISIBLE_BEHIND;
+  const [r, g, b] = MANILA_FRONT.map((front, c) =>
+    Math.round((front + (MANILA_BACK[c] - front) * t) * 0.72),
+  );
+  return `rgb(${r} ${g} ${b})`;
+}
+
+// How fallen files pile up on the drawer: each older one lies a little
+// lower and flatter, so the edges of the pile show like real card stock.
+const PILE_VISIBLE = 4;
+
 /** Where a folder sits, given its distance from the front (k). */
 function folderPose(k: number) {
   if (k < 0) {
-    // Flipped past: it has fallen forward on its bottom hinge and lies flat
-    // over the drawer, face down, on top of the files that fell before it.
-    return { yPercent: 0, scale: 0.9, rotateX: -90, autoAlpha: 1 };
+    // Flipped past: it has fallen forward on its bottom hinge and come to
+    // rest on the drawer, face down, on top of the files that fell before.
+    const layer = Math.min(-k, PILE_VISIBLE) - 1; // 0 = top of the pile
+    return {
+      yPercent: 4 + 2.6 * layer,
+      scale: 0.86 - 0.015 * layer,
+      rotateX: -75 - 3 * layer,
+      autoAlpha: -k > PILE_VISIBLE ? 0 : 1,
+    };
   }
   if (k === 0) return { yPercent: 0, scale: 1, rotateX: 0, autoAlpha: 1 };
   const depth = Math.min(k, MAX_VISIBLE_BEHIND);
@@ -290,9 +309,9 @@ export function FolderCabinet() {
           // Falling: speeds up like it has weight, slaps flat, settles.
           gsap
             .timeline({ overwrite: "auto" })
-            .to(el, { ...pose, rotateX: -94, duration: FLIP_DURATION * 0.8, ease: "power2.in" })
-            .to(el, { rotateX: -86, duration: 0.09, ease: "power1.out" })
-            .to(el, { rotateX: -90, duration: 0.14, ease: "power1.in" });
+            .to(el, { ...pose, rotateX: pose.rotateX - 5, duration: FLIP_DURATION * 0.8, ease: "power2.in" })
+            .to(el, { rotateX: pose.rotateX + 4, duration: 0.09, ease: "power1.out" })
+            .to(el, { rotateX: pose.rotateX, duration: 0.14, ease: "power1.in" });
         } else {
           gsap.to(el, {
             ...pose,
@@ -429,9 +448,12 @@ export function FolderCabinet() {
           preserveAspectRatio="none"
         >
           <defs>
-            <pattern id="paper-grain" patternUnits="userSpaceOnUse" width="140" height="140">
-              <image href="/textures/paper-grain.png" width="140" height="140" />
-            </pattern>
+            <linearGradient id="card-sheen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
+              <stop offset="0.18" stopColor="#ffffff" stopOpacity="0.08" />
+              <stop offset="0.7" stopColor="#000000" stopOpacity="0" />
+              <stop offset="1" stopColor="#000000" stopOpacity="0.12" />
+            </linearGradient>
           </defs>
           <path d="M80 700 L93 345 L101 345 L101 700 Z" fill="#111111" />
           <path d="M920 700 L907 345 L899 345 L899 700 Z" fill="#111111" />
@@ -462,9 +484,19 @@ export function FolderCabinet() {
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full overflow-visible"
                 // Soft shadow cast on the file behind, like stacked card stock.
-                style={{ filter: "drop-shadow(0 -2px 3px rgb(0 0 0 / 0.16))" }}
+                style={{ filter: "drop-shadow(0 -3px 5px rgb(0 0 0 / 0.2))" }}
                 viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
               >
+                {/* The card's thickness: a darker copy peeking out above. */}
+                <path
+                  d={folderPath(folder.tabX)}
+                  transform="translate(0 -7)"
+                  fill={folderEdge(i - active)}
+                  stroke="#111111"
+                  strokeWidth="2.5"
+                  vectorEffect="non-scaling-stroke"
+                  className="transition-[fill] duration-300"
+                />
                 <path
                   d={folderPath(folder.tabX)}
                   fill={folderFill(i - active)}
@@ -473,6 +505,8 @@ export function FolderCabinet() {
                   vectorEffect="non-scaling-stroke"
                   className="transition-[fill] duration-300"
                 />
+                {/* Smooth satin sheen: light catches the top, the bottom falls into shade. */}
+                <path d={folderPath(folder.tabX)} fill="url(#card-sheen)" />
                 {(isFront || i % 2 === 1) && (
                   <path
                     d={tabPath(folder.tabX)}
@@ -492,13 +526,19 @@ export function FolderCabinet() {
                     fill={ACTIVE_TAB}
                   />
                 )}
-                {/* Felt-paper grain over the whole folder, tab included. */}
+                {/* A crisp highlight just inside the top edge, like a pressed card. */}
                 <path
                   d={folderPath(folder.tabX)}
-                  fill="url(#paper-grain)"
-                  opacity="0.28"
-                  style={{ mixBlendMode: "multiply" }}
+                  transform="translate(0 5)"
+                  fill="none"
+                  stroke="rgb(255 255 255 / 0.55)"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                  clipPath={`url(#clip-${folder.id})`}
                 />
+                <clipPath id={`clip-${folder.id}`}>
+                  <path d={folderPath(folder.tabX)} />
+                </clipPath>
               </svg>
 
               {/* Tab label */}
