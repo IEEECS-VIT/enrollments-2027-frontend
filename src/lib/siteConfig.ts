@@ -209,3 +209,58 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     blurb: "Questions about enrollments? Reach the IEEE-CS VIT team.",
   },
 ];
+
+export const DOMAINS_ASSETS = {
+  FOLDER: "/domains/domains-folder.svg",
+} as const;
+
+/** Vihaan's "Desktop - 2" frame: 1440 × 1024, content card at (212, 311). */
+export const DOMAINS_STAGE = {
+  width: 1440,
+  height: 1024,
+  card: { x: 212, y: 311, width: 1024, height: 503 },
+  tab: { x: 562, y: 112, width: 324, height: 56 },
+} as const;
+
+export interface DomainInfo {
+  id: string;
+  label: string;
+  tagline: string;
+  description: string;
+  areas: readonly string[];
+}
+
+export const DOMAINS: readonly DomainInfo[] = [
+  {
+    id: "tech",
+    label: "TECH",
+    tagline: "Build what others use.",
+    description:
+      "Web, app, AI/ML and systems work. Ship real projects for the chapter and take part in hackathons.",
+    areas: ["Web development", "App development", "AI / ML", "Competitive coding"],
+  },
+  {
+    id: "design",
+    label: "DESIGN",
+    tagline: "Make it look and feel right.",
+    description:
+      "UI/UX, graphics and motion for every event, product and post the chapter puts out.",
+    areas: ["UI / UX", "Graphic design", "Motion & video", "Branding"],
+  },
+  {
+    id: "events",
+    label: "EVENTS",
+    tagline: "Run the show.",
+    description:
+      "Plan and run workshops, talks and hackathons, from first idea to the last chair stacked.",
+    areas: ["Planning", "Logistics", "Sponsorship", "Hosting"],
+  },
+  {
+    id: "pnm",
+    label: "PnM",
+    tagline: "Tell the story.",
+    description:
+      "Publicity and media: content, social channels and outreach that bring people to what we build.",
+    areas: ["Content writing", "Social media", "Photography", "Outreach"],
+  },
+];
