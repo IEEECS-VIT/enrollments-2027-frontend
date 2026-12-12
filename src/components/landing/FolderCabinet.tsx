@@ -57,9 +57,9 @@ function folderPath(tabX: number) {
     `M0 ${t + 18}`,
     `Q0 ${t} 18 ${t}`,
     `H${a}`,
-    `C${a + 28} ${t} ${a + 26} 2 ${a + 58} 2`,
-    `H${b - 58}`,
-    `C${b - 26} 2 ${b - 28} ${t} ${b} ${t}`,
+    `L${a + 42} 2`,
+    `H${b - 42}`,
+    `L${b} ${t}`,
     `H${VIEW_W - 18}`,
     `Q${VIEW_W} ${t} ${VIEW_W} ${t + 18}`,
     `V${VIEW_H}H0Z`,
@@ -71,7 +71,7 @@ function tabPath(tabX: number) {
   const a = tabX;
   const b = tabX + TAB_W;
   const t = TAB_H;
-  return `M${a} ${t}C${a + 28} ${t} ${a + 26} 2 ${a + 58} 2H${b - 58}C${b - 26} 2 ${b - 28} ${t} ${b} ${t}Z`;
+  return `M${a} ${t}L${a + 42} 2H${b - 42}L${b} ${t}Z`;
 }
 
 // Manila folder colours: the front file is warm, files further back fade
@@ -188,6 +188,8 @@ export function FolderCabinet() {
   const rootRef = useRef<HTMLDivElement>(null);
   const folderRefs = useRef<(HTMLDivElement | null)[]>([]);
   const sheetRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const keepsakeWellRef = useRef<HTMLDivElement>(null);
+  const keepsakeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const soundRef = useRef<PaperSound | null>(null);
   const busyRef = useRef(false);
   const wheelRef = useRef(0);
@@ -258,6 +260,23 @@ export function FolderCabinet() {
       if (soundStore.get()) soundRef.current?.open();
 
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const root = rootRef.current;
+      const well = keepsakeWellRef.current;
+      const items = keepsakeRefs.current.filter((item): item is HTMLDivElement => item !== null);
+
+      // The keepsakes start inside the file: the well is cut off at the top
+      // edge of the folder body, so they rise out of it like a pocket.
+      // Where each paper lands, as fractions of the file's width and height.
+      let land = { w: 0, h: 0 };
+      if (root && well) {
+        const rootBox = root.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        const bodyTop = box.top + box.height * ((TAB_H + 20) / VIEW_H) - rootBox.top;
+        land = { w: box.width, h: box.height };
+        gsap.set(well, { top: 0, height: bodyTop, left: box.left - rootBox.left, width: box.width, overflow: "hidden", autoAlpha: 1 });
+      }
+      gsap.set(items, { xPercent: -50, yPercent: 0, y: "110%", x: 0, rotate: 0, scale: 1 });
+
       gsap
         .timeline({
           onComplete: () => {
@@ -265,15 +284,28 @@ export function FolderCabinet() {
             router.push(folder.href);
           },
         })
-        // Pull the file up out of the drawer...
-        .to(el, { yPercent: -22, scale: 1.03, duration: reduce ? 0 : 0.35, ease: "power2.out" })
-        // ...then let it fill the view as the page changes.
-        .to(rootRef.current, {
-          scale: 1.08,
-          autoAlpha: 0,
-          duration: reduce ? 0.01 : 0.3,
-          ease: "power2.in",
-        });
+        // Lift the file a little out of the drawer...
+        .to(el, { yPercent: -6, duration: reduce ? 0 : 0.3, ease: "power2.out" })
+        // ...the papers inside peek over its edge...
+        .to(items, { y: "-28%", duration: reduce ? 0 : 0.45, ease: "back.out(1.6)", stagger: 0.06 }, "<0.1")
+        // ...then get pulled out and tossed on the desk, while the file drops away.
+        .set(well, { overflow: "visible" })
+        .to(el, { yPercent: 70, duration: reduce ? 0 : 0.55, ease: "power2.in" }, ">0.15")
+        .to(
+          items,
+          {
+            y: (i: number) => land.h * ([0.42, 0.52, 0.2][i] ?? 0.4),
+            x: (i: number) => land.w * ([-0.14, 0.22, 0.3][i] ?? 0),
+            rotate: (i: number) => [-12, 9, -4][i] ?? 0,
+            scale: 1.15,
+            duration: reduce ? 0 : 0.7,
+            ease: "power3.out",
+            stagger: 0.07,
+          },
+          "<",
+        )
+        // Hold for a beat so you can see them, then move to the page.
+        .to(root, { autoAlpha: 0, duration: reduce ? 0.01 : 0.35, ease: "power2.in" }, ">0.45");
     },
     [router],
   );
@@ -430,6 +462,11 @@ export function FolderCabinet() {
       className="relative flex flex-1 w-full items-center justify-center overflow-hidden bg-[#FAF6F3]"
     >
       <Decorations />
+
+      {/* Papers that come out of a file when it is opened. */}
+      <div ref={keepsakeWellRef} aria-hidden="true" className="pointer-events-none invisible absolute z-[400]">
+        <Keepsakes folder={CABINET_FOLDERS[active] ?? CABINET_FOLDERS[0]} refs={keepsakeRefs} />
+      </div>
 
       <div
         ref={rootRef}
@@ -693,6 +730,56 @@ export function FolderCabinet() {
         SOUND {soundOn ? "ON" : "OFF"}
       </button>
     </section>
+  );
+}
+
+/** A letter, a polaroid and a sticky note: what slides out of an opened file. */
+function Keepsakes({
+  folder,
+  refs,
+}: {
+  folder: CabinetFolder;
+  refs: React.RefObject<(HTMLDivElement | null)[]>;
+}) {
+  const set = (i: number) => (el: HTMLDivElement | null) => {
+    refs.current[i] = el;
+  };
+  return (
+    <>
+      {/* Letter with stamps. */}
+      <div
+        ref={set(0)}
+        className="absolute bottom-0 left-1/2 w-[46%] border-2 border-[#111111] bg-[#FDFBF7] p-[3%] shadow-[0_10px_24px_rgb(0_0_0/0.18)]"
+        style={{ aspectRatio: "1.6" }}
+      >
+        <div className="absolute top-[8%] right-[5%] flex gap-[4px]">
+          <span className="h-[18px] w-[15px] border border-[#111111] bg-[#F5C518]" />
+          <span className="h-[18px] w-[15px] border border-[#111111] bg-[#111111]" />
+        </div>
+        <span className="block text-[10px] tracking-[0.25em] text-[#111111]/60">FILE / {folder.label}</span>
+        <span className="mt-2 block text-lg leading-tight font-bold">{folder.title}</span>
+        <span className="absolute bottom-[10%] left-[6%] h-px w-[45%] bg-[#111111]/40" />
+        <span className="absolute bottom-[20%] left-[6%] h-px w-[60%] bg-[#111111]/40" />
+      </div>
+      {/* Polaroid. */}
+      <div
+        ref={set(1)}
+        className="absolute bottom-0 left-1/2 w-[24%] border-2 border-[#111111] bg-white p-[1.6%] pb-[5%] shadow-[0_10px_24px_rgb(0_0_0/0.2)]"
+      >
+        <div
+          className="aspect-square border border-[#111111]"
+          style={{ background: "linear-gradient(170deg, #9EC5E8 0%, #F2B880 55%, #3B3A4A 56%, #22212C 100%)" }}
+        />
+        <span className="mt-1 block text-center text-[11px] font-bold">{folder.label.toLowerCase()}</span>
+      </div>
+      {/* Sticky note. */}
+      <div
+        ref={set(2)}
+        className="absolute bottom-0 left-1/2 flex aspect-square w-[16%] items-center justify-center border-2 border-[#111111] bg-[#F5D33F] p-2 text-center text-[11px] leading-tight shadow-[0_8px_18px_rgb(0_0_0/0.18)]"
+      >
+        open me →
+      </div>
+    </>
   );
 }
 
