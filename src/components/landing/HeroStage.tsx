@@ -1,13 +1,5 @@
-import { FolderStage } from "@/components/common";
-import { ASSETS, FOLDER_HOTSPOTS, SITE_META } from "@/lib/siteConfig";
+import { FolderCabinet } from "@/components/landing/FolderCabinet";
 
 export function HeroStage() {
-  return (
-    <FolderStage
-      imageSrc={ASSETS.LANDING_HERO}
-      imageAlt={SITE_META.BRAND_NAME}
-      ariaLabel="IEEE-CS VIT Vellore Interactive Landing Stage"
-      hotspots={FOLDER_HOTSPOTS}
-    />
-  );
+  return <FolderCabinet />;
 }

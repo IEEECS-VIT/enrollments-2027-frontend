@@ -1,0 +1,117 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { DomainInfo } from "@/lib/siteConfig";
+import { MarkerCircle, type MarkerLook } from "@/components/landing/MarkerCircle";
+import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
+import { useFontCycle } from "@/components/domains/useFontCycle";
+
+/** Random choices for one opening of the sheet, so it's never quite the same. */
+export interface SheetVariant {
+  accent: string;
+  tilt: number;
+  highlightTilt: number;
+  bullet: DoodleKind;
+  circle: MarkerLook;
+}
+
+interface DomainSheetProps {
+  index: number;
+  domain: DomainInfo;
+  name: string;
+  ink: string;
+  variant: SheetVariant;
+  interactive: boolean;
+  onApply: () => void;
+}
+
+/** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
+export function DomainSheet({ index, domain, name, ink, variant, interactive, onApply }: DomainSheetProps) {
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [hovering, setHovering] = useState(false);
+  useFontCycle(titleRef, hovering, "var(--font-display)");
+
+  return (
+    <div
+      className="relative border-2 border-[#111111] bg-[#F7F3EA] px-8 pt-9 pb-8 shadow-[10px_12px_0_rgb(17_17_17/0.9)]"
+      style={{ transform: `rotate(${variant.tilt}deg)` }}
+    >
+      {/* Tape holding it down. */}
+      <span
+        aria-hidden="true"
+        className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 bg-[#F4EBC9]/80 shadow-sm"
+        style={{ transform: `translateX(-50%) rotate(${-variant.tilt * 2 - 3}deg)` }}
+      />
+
+      <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em]">
+        <span>DISK {String(index + 1).padStart(2, "0")}</span>
+        <MarkerDoodle kind="arrow" weight={3} className="h-5 w-10" />
+        <span>{domain.label}</span>
+      </div>
+
+      {/* Headline: heavy condensed letters over a highlighter swath, circled in marker. */}
+      {/* Fixed height: the lettering fonts all have different sizes, so the
+          title must not push the rest of the sheet around while it flicks. */}
+      <h2
+        className="relative mt-4 block w-fit whitespace-nowrap"
+        style={{ fontSize: "clamp(56px, 7vw, 104px)", height: "0.9em" }}
+        onPointerEnter={() => setHovering(true)}
+        onPointerLeave={() => setHovering(false)}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute -inset-x-3 top-[38%] h-[46%] mix-blend-multiply"
+          style={{ background: variant.accent, opacity: 0.85, transform: `rotate(${variant.highlightTilt}deg)` }}
+        />
+        <span
+          ref={titleRef}
+          className="relative block uppercase leading-[0.85] text-[#111111]"
+          style={{
+            fontFamily: "var(--font-display)",
+            fontWeight: 800,
+            fontVariationSettings: '"wdth" 75',
+            fontSize: "1em",
+            letterSpacing: "-0.02em",
+          }}
+        >
+          {name}
+        </span>
+        <MarkerCircle look={variant.circle} delay={0.35} />
+      </h2>
+
+      <p className="relative mt-5 inline-block text-xl font-bold">
+        {domain.tagline}
+        <svg aria-hidden="true" viewBox="0 0 200 14" preserveAspectRatio="none" className="absolute -bottom-3 left-0 h-3 w-full">
+          <path d="M2 8 C30 2 50 13 80 7 S140 2 198 8" fill="none" stroke={ink} strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      </p>
+      <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-[#111111]/85">{domain.description}</p>
+
+      <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-2 text-sm font-semibold">
+        {domain.areas.map((area, i) => (
+          <li key={area} className="flex items-center gap-2">
+            <MarkerDoodle
+              kind={variant.bullet}
+              color={i % 2 === 0 ? "#111111" : ink}
+              weight={3}
+              className="h-4 w-4 shrink-0"
+            />
+            {area}
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-7 flex items-center gap-3">
+        <button
+          type="button"
+          tabIndex={interactive ? 0 : -1}
+          onClick={onApply}
+          className="-rotate-2 bg-[#111111] px-5 py-3 text-sm font-extrabold tracking-[0.18em] text-[#F7F3EA] transition-transform hover:-translate-y-0.5 hover:-rotate-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
+        >
+          APPLY FOR {name.toUpperCase()}
+        </button>
+        <MarkerDoodle kind="arrow" color={ink} weight={4} className="h-8 w-14 -scale-x-100 -rotate-6" />
+      </div>
+    </div>
+  );
+}

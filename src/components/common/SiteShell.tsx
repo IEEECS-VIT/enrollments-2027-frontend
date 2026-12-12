@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/common/Navbar";
 import { PageTransition } from "@/components/common/PageTransition";
+import { PageWipe } from "@/components/common/PageWipe";
 
 interface SiteShellProps {
   children: ReactNode;
@@ -13,6 +14,7 @@ export function SiteShell({ children }: SiteShellProps) {
       <main className="flex flex-1 flex-col">
         <PageTransition>{children}</PageTransition>
       </main>
+      <PageWipe />
     </div>
   );
 }

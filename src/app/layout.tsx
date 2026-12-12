@@ -1,8 +1,30 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Bricolage_Grotesque, National_Park, Permanent_Marker } from "next/font/google";
 import { SiteShell } from "@/components/common";
 import { ASSETS, SITE_META } from "@/lib/siteConfig";
 import "./globals.css";
+
+// Candidate fonts, exposed as CSS variables for the font switcher.
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  // Width axis too, for the condensed display headlines.
+  axes: ["wdth"],
+  display: "swap",
+});
+// Hand-written marker, for labels scribbled on things (the domain disks).
+const marker = Permanent_Marker({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-marker-hand",
+  display: "swap",
+});
+const nationalPark = National_Park({
+  subsets: ["latin"],
+  variable: "--font-national-park",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: SITE_META.TITLE,
@@ -19,7 +41,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${bricolage.variable} ${nationalPark.variable} ${marker.variable}`}>
       <body>
         <SiteShell>{children}</SiteShell>
       </body>

@@ -1,4 +1,5 @@
 import type {
+  CabinetFolder,
   FolderHotspot,
   NavItem,
   PercentageRect,
@@ -156,3 +157,110 @@ export const LOGIN_CARD_BOUNDS: PercentageRect = toStagePercentages(
   { x: 678, y: 530, width: 404, height: 383 },
   HERO_STAGE_DIMENSIONS
 );
+
+/** Folders in the landing cabinet, front to back. */
+export const CABINET_FOLDERS: readonly CabinetFolder[] = [
+  {
+    id: "home",
+    label: "HOME",
+    href: ROUTES.LOGIN,
+    tabX: 60,
+    title: "IEEE-CS",
+    blurb: "A community of coders, designers, builders and innovators.",
+  },
+  {
+    id: "about",
+    label: "ABOUT",
+    href: ROUTES.ABOUT,
+    tabX: 640,
+    title: "Who we are",
+    blurb: "The IEEE Computer Society student chapter at VIT Vellore, building together since 2018.",
+  },
+  {
+    id: "domains",
+    label: "DOMAINS",
+    href: ROUTES.DOMAINS,
+    tabX: 110,
+    title: "Tech · Design · Events · PnM",
+    blurb: "Four domains, one chapter. Find the one that fits you.",
+  },
+  {
+    id: "events",
+    label: "EVENTS",
+    href: ROUTES.EVENTS,
+    tabX: 600,
+    title: "What we run",
+    blurb: "Workshops, hackathons and talks all through the year.",
+  },
+  {
+    id: "enroll",
+    label: "ENROLL",
+    href: ROUTES.ENROLL,
+    tabX: 160,
+    title: "Enrollments 2027",
+    blurb: "Pick your domains and send in your application.",
+  },
+  {
+    id: "contact",
+    label: "CONTACT",
+    href: ROUTES.CONTACT,
+    tabX: 560,
+    title: "Get in touch",
+    blurb: "Questions about enrollments? Reach the IEEE-CS VIT team.",
+  },
+];
+
+export const DOMAINS_ASSETS = {
+  FOLDER: "/domains/domains-folder.svg",
+} as const;
+
+/** Vihaan's "Desktop - 2" frame: 1440 × 1024, content card at (212, 311). */
+export const DOMAINS_STAGE = {
+  width: 1440,
+  height: 1024,
+  card: { x: 212, y: 311, width: 1024, height: 503 },
+  tab: { x: 562, y: 112, width: 324, height: 56 },
+} as const;
+
+export interface DomainInfo {
+  id: string;
+  label: string;
+  tagline: string;
+  description: string;
+  areas: readonly string[];
+}
+
+export const DOMAINS: readonly DomainInfo[] = [
+  {
+    id: "tech",
+    label: "TECH",
+    tagline: "Build what others use.",
+    description:
+      "Web, app, AI/ML and systems work. Ship real projects for the chapter and take part in hackathons.",
+    areas: ["Web development", "App development", "AI / ML", "Competitive coding"],
+  },
+  {
+    id: "design",
+    label: "DESIGN",
+    tagline: "Make it look and feel right.",
+    description:
+      "UI/UX, graphics and motion for every event, product and post the chapter puts out.",
+    areas: ["UI / UX", "Graphic design", "Motion & video", "Branding"],
+  },
+  {
+    id: "events",
+    label: "EVENTS",
+    tagline: "Run the show.",
+    description:
+      "Plan and run workshops, talks and hackathons, from first idea to the last chair stacked.",
+    areas: ["Planning", "Logistics", "Sponsorship", "Hosting"],
+  },
+  {
+    id: "pnm",
+    label: "PnM",
+    tagline: "Tell the story.",
+    description:
+      "Publicity and media: content, social channels and outreach that bring people to what we build.",
+    areas: ["Content writing", "Social media", "Photography", "Outreach"],
+  },
+];
