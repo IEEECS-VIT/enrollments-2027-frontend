@@ -9,6 +9,8 @@ import { CABINET_FOLDERS } from "@/lib/siteConfig";
 import { getPaperSound, type PaperSound } from "@/utils/paperSound";
 import type { CabinetFolder } from "@/types/navigation";
 import { MarkerCircle, randomMarkerLook, type MarkerLook } from "@/components/landing/MarkerCircle";
+import { DesktopFolders } from "@/components/landing/DesktopFolders";
+import { FlyingCat } from "@/components/landing/FlyingCat";
 
 gsap.registerPlugin(useGSAP);
 
@@ -510,6 +512,8 @@ export function FolderCabinet() {
       className="relative flex flex-1 w-full items-center justify-center overflow-hidden bg-[#FAF6F3]"
     >
       <Decorations />
+      <DesktopFolders />
+      <FlyingCat />
 
       {/* Clicking anywhere off the papers puts them away again. */}
       {isOpen && (
