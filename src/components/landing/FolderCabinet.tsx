@@ -279,6 +279,11 @@ export function FolderCabinet() {
         land = { w: box.width, h: box.height };
         gsap.set(well, { top: 0, height: bodyTop, left: box.left - rootBox.left, width: box.width, overflow: "hidden", autoAlpha: 1 });
       }
+      // A different spread each time, like the marker circle.
+      const layout = KEEPSAKE_LAYOUTS[Math.floor(Math.random() * KEEPSAKE_LAYOUTS.length)];
+      items.forEach((item, i) => {
+        item.style.zIndex = String(layout[i]?.z ?? i);
+      });
       gsap.set(items, { xPercent: -50, yPercent: 0, y: "110%", x: 0, rotate: 0, scale: 1 });
 
       openRef.current = true;
@@ -303,9 +308,9 @@ export function FolderCabinet() {
         .to(
           items,
           {
-            y: (i: number) => land.h * ([0.42, 0.55, 0.62][i] ?? 0.4),
-            x: (i: number) => land.w * ([-0.14, 0.24, -0.3][i] ?? 0),
-            rotate: (i: number) => [-8, 9, -6][i] ?? 0,
+            y: (i: number) => land.h * (layout[i]?.y ?? 0.4),
+            x: (i: number) => land.w * (layout[i]?.x ?? 0),
+            rotate: (i: number) => (layout[i]?.rotate ?? 0) + gsap.utils.random(-3, 3),
             scale: 1.15,
             duration: reduce ? 0 : 0.7,
             ease: "power3.out",
@@ -788,6 +793,36 @@ export function FolderCabinet() {
     </section>
   );
 }
+
+// Where the details sheet, photo and blue slip land when a file opens, as
+// fractions of the file's size from its centre-top. One is picked at random.
+type KeepsakeSpot = { x: number; y: number; rotate: number; z: number };
+const KEEPSAKE_LAYOUTS: KeepsakeSpot[][] = [
+  // Sheet left, photo right, slip tucked under the sheet.
+  [
+    { x: -0.14, y: 0.42, rotate: -8, z: 1 },
+    { x: 0.24, y: 0.55, rotate: 9, z: 2 },
+    { x: -0.3, y: 0.62, rotate: -6, z: 3 },
+  ],
+  // Photo left on top, sheet right, slip bottom right.
+  [
+    { x: 0.13, y: 0.4, rotate: 6, z: 1 },
+    { x: -0.27, y: 0.5, rotate: -10, z: 2 },
+    { x: 0.32, y: 0.66, rotate: 8, z: 3 },
+  ],
+  // Sheet centred, photo poking out top right, slip on the left.
+  [
+    { x: 0, y: 0.5, rotate: 3, z: 2 },
+    { x: 0.3, y: 0.26, rotate: 12, z: 1 },
+    { x: -0.3, y: 0.68, rotate: -9, z: 3 },
+  ],
+  // Photo bottom left, sheet top right, slip under the photo.
+  [
+    { x: 0.1, y: 0.32, rotate: -4, z: 1 },
+    { x: -0.25, y: 0.62, rotate: 7, z: 2 },
+    { x: 0.05, y: 0.74, rotate: -3, z: 3 },
+  ],
+];
 
 /**
  * What slides out of an opened file: a sheet with the details, a photo, and a
