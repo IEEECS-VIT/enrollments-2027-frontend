@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FontSwitcher } from "@/components/common/FontSwitcher";
 import { Navbar } from "@/components/common/Navbar";
 import { PageTransition } from "@/components/common/PageTransition";
 
@@ -13,6 +14,7 @@ export function SiteShell({ children }: SiteShellProps) {
       <main className="flex flex-1 flex-col">
         <PageTransition>{children}</PageTransition>
       </main>
+      <FontSwitcher />
     </div>
   );
 }
