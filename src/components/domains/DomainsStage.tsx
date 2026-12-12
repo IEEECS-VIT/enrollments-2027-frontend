@@ -291,8 +291,10 @@ export function DomainsStage() {
       </p>
 
       {/* The loop of disks, in one shared 3D space. */}
-      <div className="absolute inset-0" style={{ perspective: "1500px", perspectiveOrigin: "40% 45%" }}>
-        <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
+      {/* The holders let clicks through: disks deeper than the screen plane
+          sit behind them in 3D, and would otherwise be unclickable. */}
+      <div className="pointer-events-none absolute inset-0" style={{ perspective: "1500px", perspectiveOrigin: "40% 45%" }}>
+        <div className="pointer-events-none absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
           {Array.from({ length: SLOTS }, (_, slot) => {
             const d = DOMAINS[slot % DOMAINS.length];
             const l = LOOKS[d.id];
@@ -315,10 +317,17 @@ export function DomainsStage() {
                   motion.current.hover = false;
                   setHoverSlot(null);
                 }}
-                onClick={() => {
-                  if (openRef.current !== null) return;
+                // Open on press, not release: the stack keeps drifting, so by the
+                // time the button comes up another disk can be under the pointer
+                // and the browser would drop the click.
+                onPointerDown={(event) => {
+                  if (event.button !== 0 || openRef.current !== null) return;
+                  // Any disk opens in one click: glide it to the front first if needed.
                   if (slot === front) openDisk(slot);
-                  else bringToFront(slot);
+                  else {
+                    bringToFront(slot);
+                    gsap.delayedCall(0.72, () => openDisk(slot));
+                  }
                 }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
@@ -327,7 +336,7 @@ export function DomainsStage() {
                     gsap.delayedCall(0.75, () => openDisk(slot));
                   }
                 }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer outline-none"
+                className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer outline-none"
                 style={
                   {
                     width: DISK_WIDTH,

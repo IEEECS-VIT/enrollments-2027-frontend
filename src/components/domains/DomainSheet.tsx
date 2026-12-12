@@ -50,8 +50,11 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
       </div>
 
       {/* Headline: heavy condensed letters over a highlighter swath, circled in marker. */}
+      {/* Fixed height: the lettering fonts all have different sizes, so the
+          title must not push the rest of the sheet around while it flicks. */}
       <h2
-        className="relative mt-4 inline-block"
+        className="relative mt-4 block w-fit whitespace-nowrap"
+        style={{ fontSize: "clamp(56px, 7vw, 104px)", height: "0.9em" }}
         onPointerEnter={() => setHovering(true)}
         onPointerLeave={() => setHovering(false)}
       >
@@ -67,7 +70,7 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
             fontFamily: "var(--font-display)",
             fontWeight: 800,
             fontVariationSettings: '"wdth" 75',
-            fontSize: "clamp(56px, 7vw, 104px)",
+            fontSize: "1em",
             letterSpacing: "-0.02em",
           }}
         >
