@@ -403,6 +403,22 @@ function Tonearm({
         <circle r={3.5} fill="#2b2d31" />
       </svg>
 
+      {/* Soft pink glow on the headshell while it waits to be dropped */}
+      {canDrop && angle === 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-full"
+          style={{
+            left: HEAD.x - 26,
+            top: HEAD.y - 10,
+            width: 52,
+            height: 52,
+            background: "radial-gradient(circle, rgba(240,56,143,0.55), rgba(240,56,143,0) 70%)",
+            animation: "tt-glow 1.8s ease-in-out infinite",
+          }}
+        />
+      )}
+
       {/* Grab handle on the headshell */}
       <button
         type="button"
@@ -683,6 +699,7 @@ export function LoginStage() {
       <style>{`
         @keyframes tt-spin { to { transform: rotate(360deg); } }
         @keyframes tt-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 2px } 50% { translate: 5px -3px } 75% { translate: -3px 2px } }
+        @keyframes tt-glow { 0%,100% { opacity: .35; transform: scale(.85) } 50% { opacity: 1; transform: scale(1.15) } }
         @keyframes tt-hint { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-4px,2px) } }
         .tt-skip { animation: tt-shake .08s steps(2) 6; }
         .tt-glitch { animation: tt-shake .1s steps(2) 6; filter: drop-shadow(-6px 0 0 rgba(255,50,160,.7)) drop-shadow(6px 0 0 rgba(40,220,255,.7)); }
@@ -780,26 +797,10 @@ export function LoginStage() {
           </div>
           <Tonearm angle={angle} dragging={dragging} canDrop={canDrop} skip={skip} onPointerDown={onArmDown} />
 
-          {/* Hand-written hint: arrow from the note to the headshell */}
+          {/* Hand-written hint beside the glowing headshell */}
           {phase === "idle" && !dragging && (
             <div className="pointer-events-none absolute inset-0" style={{ zIndex: 25, animation: "tt-hint 1.6s ease-in-out infinite" }}>
-              <svg width={BOARD_W} height={BOARD_H} className="absolute left-0 top-0" aria-hidden="true">
-                <path
-                  d={`M 672 452 C 640 430, 600 440, ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4}`}
-                  fill="none"
-                  stroke={PINK}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-                <path
-                  d={`M ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4} l 14 -10 M ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4} l 16 6`}
-                  fill="none"
-                  stroke={PINK}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="absolute text-[24px]" style={{ ...MARKER, left: 680, top: 438, color: PINK }}>
+              <span className="absolute text-[24px]" style={{ ...MARKER, left: 676, top: 452, color: PINK }}>
                 drop the needle
               </span>
             </div>
