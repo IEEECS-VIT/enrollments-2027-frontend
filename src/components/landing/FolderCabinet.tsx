@@ -370,8 +370,8 @@ export function FolderCabinet() {
           viewBox="0 0 1000 860"
           preserveAspectRatio="none"
         >
-          <path d="M30 700 L62 330 L78 330 L58 700 Z" fill="#111111" />
-          <path d="M970 700 L938 330 L922 330 L942 700 Z" fill="#111111" />
+          <path d="M80 700 L93 345 L101 345 L101 700 Z" fill="#111111" />
+          <path d="M920 700 L907 345 L899 345 L899 700 Z" fill="#111111" />
         </svg>
 
         {CABINET_FOLDERS.map((folder, i) => {
@@ -408,21 +408,22 @@ export function FolderCabinet() {
                   vectorEffect="non-scaling-stroke"
                   className="transition-[fill] duration-300"
                 />
-                {!isFront && i % 2 === 1 && (
+                {(isFront || i % 2 === 1) && (
                   <path
                     d={tabPath(folder.tabX)}
-                    fill="#111111"
+                    fill={isFront ? "#F5D33F" : "#111111"}
                     stroke="#111111"
                     strokeWidth="2.5"
                     vectorEffect="non-scaling-stroke"
                   />
                 )}
                 {isFront && (
+                  // Yellow band running on from the tab, same colour, no gap.
                   <rect
-                    x={folder.tabX + 30}
-                    y={TAB_H - 4}
-                    width={VIEW_W - folder.tabX - 80}
-                    height="10"
+                    x={folder.tabX + 2}
+                    y={TAB_H}
+                    width={VIEW_W - 30 - folder.tabX}
+                    height="9"
                     fill="#F5D33F"
                   />
                 )}
@@ -444,12 +445,6 @@ export function FolderCabinet() {
                   height: `${(TAB_H / VIEW_H) * 100}%`,
                 }}
               >
-                {isFront && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-[-14%] inset-y-[8%] -z-10 rounded-t-[1.4cqw] bg-[#F5D33F]"
-                  />
-                )}
                 {folder.label}
               </span>
 
