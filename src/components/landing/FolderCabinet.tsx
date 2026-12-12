@@ -91,9 +91,9 @@ function folderFill(k: number) {
 /** Where a folder sits, given its distance from the front (k). */
 function folderPose(k: number) {
   if (k < 0) {
-    // Flipped past: it tips forward and slides down into the drawer, where
-    // the drawer front hides it. It never fades out.
-    return { yPercent: 90, scale: 0.96, rotateX: -50, autoAlpha: 1 };
+    // Flipped past: it has fallen forward on its bottom hinge and lies flat
+    // over the drawer, face down, on top of the files that fell before it.
+    return { yPercent: 0, scale: 0.9, rotateX: -90, autoAlpha: 1 };
   }
   if (k === 0) return { yPercent: 0, scale: 1, rotateX: 0, autoAlpha: 1 };
   const depth = Math.min(k, MAX_VISIBLE_BEHIND);
@@ -172,6 +172,7 @@ export function FolderCabinet() {
   const busyRef = useRef(false);
   const wheelRef = useRef(0);
   const firstLayoutRef = useRef(true);
+  const previousActiveRef = useRef(0);
 
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
@@ -263,12 +264,14 @@ export function FolderCabinet() {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const first = firstLayoutRef.current;
       firstLayoutRef.current = false;
+      const previous = previousActiveRef.current;
+      previousActiveRef.current = active;
 
       folderRefs.current.forEach((el, i) => {
         if (!el) return;
         const k = i - active;
-        // Files tipping forward stay above the stack but below the drawer front.
-        el.style.zIndex = String(k < 0 ? 150 + i : 100 - k);
+        // Fallen files lie over the drawer front (z 200), the newest on top.
+        el.style.zIndex = String(k < 0 ? 210 + i : 100 - k);
         const pose = folderPose(k);
 
         if (first && !reduce) {
@@ -283,14 +286,19 @@ export function FolderCabinet() {
               ease: "power3.out",
             },
           );
+        } else if (k < 0 && i >= previous && !first && !reduce) {
+          // Falling: speeds up like it has weight, slaps flat, settles.
+          gsap
+            .timeline({ overwrite: "auto" })
+            .to(el, { ...pose, rotateX: -94, duration: FLIP_DURATION * 0.8, ease: "power2.in" })
+            .to(el, { rotateX: -86, duration: 0.09, ease: "power1.out" })
+            .to(el, { rotateX: -90, duration: 0.14, ease: "power1.in" });
         } else {
           gsap.to(el, {
             ...pose,
             duration: first || reduce ? 0 : FLIP_DURATION,
-            ease: k < 0 ? "power2.in" : "expo.out",
+            ease: "expo.out",
             overwrite: "auto",
-            // Once it has sunk out of sight, tuck it behind the whole stack.
-            onComplete: k < 0 ? () => void (el.style.zIndex = String(10 + i)) : undefined,
           });
         }
 
@@ -408,9 +416,9 @@ export function FolderCabinet() {
         style={{
           width: "min(94vw, 980px, calc((100dvh - var(--navbar-height) - 1.5rem) * 1000 / 860))",
           aspectRatio: "1000 / 860",
-          perspective: "1400px",
-          // Files that sink into the drawer disappear at its bottom edge.
-          clipPath: "inset(-60% -30% 0 -30%)",
+          perspective: "2200px",
+          // View from slightly above, so fallen files read as lying flat.
+          perspectiveOrigin: "50% 35%",
         }}
       >
         {/* Dark inner walls of the drawer, behind the files. */}
