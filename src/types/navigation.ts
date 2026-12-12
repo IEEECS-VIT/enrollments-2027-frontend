@@ -33,3 +33,13 @@ export interface FolderHotspot {
   bounds: PercentageRect;
   variant: "tab" | "cta";
 }
+
+export interface CabinetFolder {
+  id: string;
+  label: string;
+  href: string;
+  /** Horizontal start of the tab, in folder SVG units (0–1000). */
+  tabX: number;
+  title: string;
+  blurb: string;
+}

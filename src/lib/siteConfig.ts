@@ -1,4 +1,5 @@
 import type {
+  CabinetFolder,
   FolderHotspot,
   NavItem,
   PercentageRect,
@@ -156,3 +157,55 @@ export const LOGIN_CARD_BOUNDS: PercentageRect = toStagePercentages(
   { x: 678, y: 530, width: 404, height: 383 },
   HERO_STAGE_DIMENSIONS
 );
+
+/** Folders in the landing cabinet, front to back. */
+export const CABINET_FOLDERS: readonly CabinetFolder[] = [
+  {
+    id: "home",
+    label: "HOME",
+    href: ROUTES.LOGIN,
+    tabX: 60,
+    title: "IEEE-CS",
+    blurb: "A community of coders, designers, builders and innovators.",
+  },
+  {
+    id: "about",
+    label: "ABOUT",
+    href: ROUTES.ABOUT,
+    tabX: 400,
+    title: "Who we are",
+    blurb: "The IEEE Computer Society student chapter at VIT Vellore, building together since 2018.",
+  },
+  {
+    id: "domains",
+    label: "DOMAINS",
+    href: ROUTES.DOMAINS,
+    tabX: 370,
+    title: "Tech · Design · Events · PnM",
+    blurb: "Four domains, one chapter. Find the one that fits you.",
+  },
+  {
+    id: "events",
+    label: "EVENTS",
+    href: ROUTES.EVENTS,
+    tabX: 390,
+    title: "What we run",
+    blurb: "Workshops, hackathons and talks all through the year.",
+  },
+  {
+    id: "enroll",
+    label: "ENROLL",
+    href: ROUTES.ENROLL,
+    tabX: 360,
+    title: "Enrollments 2027",
+    blurb: "Pick your domains and send in your application.",
+  },
+  {
+    id: "contact",
+    label: "CONTACT",
+    href: ROUTES.CONTACT,
+    tabX: 380,
+    title: "Get in touch",
+    blurb: "Questions about enrollments? Reach the IEEE-CS VIT team.",
+  },
+];
