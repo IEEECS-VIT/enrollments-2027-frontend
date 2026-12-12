@@ -1,0 +1,529 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { CABINET_FOLDERS } from "@/lib/siteConfig";
+import { createPaperSound, type PaperSound } from "@/utils/paperSound";
+import type { CabinetFolder } from "@/types/navigation";
+
+gsap.registerPlugin(useGSAP);
+
+// Folder artwork is drawn in a 1000 × 640 box; the tab sits on top.
+const VIEW_W = 1000;
+const VIEW_H = 640;
+const TAB_H = 56;
+const TAB_W = 250;
+
+// How the stack behind the front folder is laid out.
+const MAX_VISIBLE_BEHIND = 4;
+const STEP_Y_PERCENT = 12;
+const STEP_SCALE = 0.035;
+
+const FLIP_DURATION = 0.55;
+const WHEEL_THRESHOLD = 30;
+const SOUND_KEY = "cabinet-sound";
+
+// The sound on/off choice lives in localStorage, read through a tiny store.
+const soundListeners = new Set<() => void>();
+const soundStore = {
+  subscribe(listener: () => void) {
+    soundListeners.add(listener);
+    return () => soundListeners.delete(listener);
+  },
+  get: () => window.localStorage.getItem(SOUND_KEY) !== "off",
+  getServer: () => true,
+  set(on: boolean) {
+    window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+    soundListeners.forEach((listener) => listener());
+  },
+};
+
+function folderPath(tabX: number) {
+  const a = tabX;
+  const b = tabX + TAB_W;
+  const t = TAB_H;
+  return [
+    `M0 ${t + 18}`,
+    `Q0 ${t} 18 ${t}`,
+    `H${a}`,
+    `C${a + 28} ${t} ${a + 26} 2 ${a + 58} 2`,
+    `H${b - 58}`,
+    `C${b - 26} 2 ${b - 28} ${t} ${b} ${t}`,
+    `H${VIEW_W - 18}`,
+    `Q${VIEW_W} ${t} ${VIEW_W} ${t + 18}`,
+    `V${VIEW_H}H0Z`,
+  ].join("");
+}
+
+/** Where a folder sits, given its distance from the front (k). */
+function folderPose(k: number) {
+  if (k < 0) {
+    // Already flipped past: it has dropped forward into the drawer.
+    return { yPercent: 75, scale: 1, rotateX: -14, autoAlpha: 0 };
+  }
+  const depth = Math.min(k, MAX_VISIBLE_BEHIND);
+  return {
+    yPercent: -STEP_Y_PERCENT * depth,
+    scale: 1 - STEP_SCALE * depth,
+    rotateX: 0,
+    autoAlpha: k > MAX_VISIBLE_BEHIND ? 0 : 1,
+  };
+}
+
+function HomeSheet() {
+  return (
+    <div className="grid h-full grid-cols-[1.15fr_1fr] gap-[4cqw]">
+      <div className="flex flex-col">
+        <span className="self-start bg-[#111111] px-[1.6cqw] font-mono text-[6.4cqw] leading-[1.15] font-bold tracking-tight text-[#FAF6F3]">
+          IEEE-CS
+        </span>
+        <span className="mt-[0.6cqw] border-b-2 border-[#111111] pb-[0.4cqw] font-mono text-[2.3cqw] tracking-[0.55em]">
+          VIT VELLORE
+        </span>
+        <span className="relative mt-[2.4cqw] flex-1 border-2 border-[#111111]" aria-hidden="true">
+          <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
+            <line x1="0" y1="0" x2="100" y2="100" stroke="#111111" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <line x1="100" y1="0" x2="0" y2="100" stroke="#111111" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span className="absolute -left-[1.2cqw] bottom-[18%] h-[4.5cqw] w-[4.5cqw] border-2 border-[#F5D33F]" />
+        </span>
+      </div>
+      <div className="flex flex-col">
+        <span className="flex flex-col gap-[1cqw]" aria-hidden="true">
+          {[100, 100, 100, 85, 55].map((w, i) => (
+            <span key={i} className="block h-px bg-[#111111]" style={{ width: `${w}%` }} />
+          ))}
+        </span>
+        <span className="mt-auto flex flex-col items-start gap-[0.5cqw] font-mono text-[3.4cqw] leading-none font-bold tracking-[0.08em]">
+          <span className="bg-[#F5D33F] px-[1cqw] py-[0.4cqw]">COMPUTER</span>
+          <span className="bg-[#F5D33F] px-[1cqw] py-[0.4cqw]">SOCIETY</span>
+          <span className="bg-[#F5D33F] px-[1cqw] py-[0.4cqw]">CHAPTER</span>
+        </span>
+        <span className="mt-[1.6cqw] flex items-end justify-between gap-[1cqw] font-mono text-[1.6cqw] leading-snug">
+          <span>A community of coders, designers, builders and innovators.</span>
+          <span aria-hidden="true" className="text-[2.6cqw] leading-none">→</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function SectionSheet({ folder }: { folder: CabinetFolder }) {
+  return (
+    <div className="flex h-full flex-col">
+      <span className="font-mono text-[1.5cqw] tracking-[0.3em] text-[#111111]/60">
+        FILE / {folder.label}
+      </span>
+      <span className="mt-[1.6cqw] self-start bg-[#111111] px-[1.6cqw] py-[0.4cqw] font-mono text-[4.6cqw] leading-tight font-bold text-[#FAF6F3]">
+        {folder.title}
+      </span>
+      <span className="mt-[2cqw] max-w-[80%] font-mono text-[2cqw] leading-snug">
+        {folder.blurb}
+      </span>
+      <span className="mt-auto flex items-center justify-between border-t border-dashed border-[#111111] pt-[1.4cqw] font-mono text-[1.7cqw] tracking-[0.2em]">
+        <span>CLICK TO OPEN</span>
+        <span aria-hidden="true" className="bg-[#F5D33F] px-[1cqw] text-[2.4cqw] leading-tight">→</span>
+      </span>
+    </div>
+  );
+}
+
+export function FolderCabinet() {
+  const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const folderRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const sheetRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const soundRef = useRef<PaperSound | null>(null);
+  const busyRef = useRef(false);
+  const wheelRef = useRef(0);
+  const firstLayoutRef = useRef(true);
+
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  const soundOn = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.getServer);
+  const [touched, setTouched] = useState(false);
+
+  const count = CABINET_FOLDERS.length;
+
+  // Unlock audio on the first real click, tap or key press.
+  useEffect(() => {
+    soundRef.current = createPaperSound();
+    const unlock = () => soundRef.current?.unlock();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  const toggleSound = () => {
+    const next = !soundStore.get();
+    soundStore.set(next);
+    if (next) {
+      soundRef.current?.unlock();
+      soundRef.current?.flick();
+    }
+  };
+
+  const go = useCallback(
+    (target: number) => {
+      const next = Math.max(0, Math.min(count - 1, target));
+      const steps = Math.abs(next - activeRef.current);
+      if (steps === 0 || busyRef.current) return;
+
+      busyRef.current = true;
+      setTouched(true);
+      if (soundStore.get()) {
+        for (let i = 0; i < Math.min(steps, 3); i++) soundRef.current?.flick(i * 0.07);
+      }
+      activeRef.current = next;
+      setActive(next);
+      gsap.delayedCall(FLIP_DURATION * 0.8, () => {
+        busyRef.current = false;
+      });
+    },
+    [count],
+  );
+
+  const open = useCallback(
+    (index: number) => {
+      const folder = CABINET_FOLDERS[index];
+      const el = folderRefs.current[index];
+      if (!folder || !el || busyRef.current) return;
+
+      busyRef.current = true;
+      router.prefetch(folder.href);
+      if (soundStore.get()) soundRef.current?.open();
+
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      gsap
+        .timeline({
+          onComplete: () => {
+            busyRef.current = false;
+            router.push(folder.href);
+          },
+        })
+        // Pull the file up out of the drawer...
+        .to(el, { yPercent: -22, scale: 1.03, duration: reduce ? 0 : 0.35, ease: "power2.out" })
+        // ...then let it fill the view as the page changes.
+        .to(rootRef.current, {
+          scale: 1.08,
+          autoAlpha: 0,
+          duration: reduce ? 0.01 : 0.3,
+          ease: "power2.in",
+        });
+    },
+    [router],
+  );
+
+  // Move every folder to its place whenever the front folder changes.
+  useGSAP(
+    () => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const first = firstLayoutRef.current;
+      firstLayoutRef.current = false;
+
+      folderRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const k = i - active;
+        // Folders falling away stay above the stack until the drawer hides them.
+        el.style.zIndex = String(k < 0 ? 110 + i : 100 - k);
+        const pose = folderPose(k);
+
+        if (first && !reduce) {
+          // Opening shot: the stack rises out of the drawer, back to front.
+          gsap.fromTo(
+            el,
+            { yPercent: 60, autoAlpha: 0, scale: pose.scale, rotateX: 0 },
+            {
+              ...pose,
+              duration: 0.9,
+              delay: 0.15 + (count - i) * 0.07,
+              ease: "power3.out",
+            },
+          );
+        } else {
+          gsap.to(el, {
+            ...pose,
+            duration: first || reduce ? 0 : FLIP_DURATION,
+            ease: "power3.inOut",
+            overwrite: "auto",
+          });
+        }
+
+        const sheet = sheetRefs.current[i];
+        if (sheet) {
+          gsap.to(sheet, {
+            autoAlpha: k === 0 ? 1 : 0,
+            duration: reduce ? 0 : 0.25,
+            delay: k === 0 && !first ? FLIP_DURATION * 0.45 : 0,
+            overwrite: "auto",
+          });
+        }
+      });
+    },
+    { scope: rootRef, dependencies: [active], revertOnUpdate: false },
+  );
+
+  // Scroll, swipe and arrow keys flip through the files.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      if (busyRef.current) return;
+      wheelRef.current += event.deltaY;
+      if (Math.abs(wheelRef.current) >= WHEEL_THRESHOLD) {
+        go(activeRef.current + Math.sign(wheelRef.current));
+        wheelRef.current = 0;
+      }
+    };
+
+    let touchStartY: number | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      touchStartY = event.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (touchStartY !== null) event.preventDefault();
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (touchStartY === null) return;
+      const dy = touchStartY - (event.changedTouches[0]?.clientY ?? touchStartY);
+      touchStartY = null;
+      if (Math.abs(dy) > 40) go(activeRef.current + Math.sign(dy));
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) return;
+      if (event.key === "ArrowDown" || event.key === "PageDown") {
+        event.preventDefault();
+        go(activeRef.current + 1);
+      } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+        event.preventDefault();
+        go(activeRef.current - 1);
+      }
+    };
+
+    root.addEventListener("wheel", onWheel, { passive: false });
+    root.addEventListener("touchstart", onTouchStart, { passive: true });
+    root.addEventListener("touchmove", onTouchMove, { passive: false });
+    root.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      root.removeEventListener("wheel", onWheel);
+      root.removeEventListener("touchstart", onTouchStart);
+      root.removeEventListener("touchmove", onTouchMove);
+      root.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [go]);
+
+  const activate = (index: number) => {
+    if (index === activeRef.current) open(index);
+    else go(index);
+  };
+
+  const onFolderKey = (event: ReactKeyboardEvent, index: number) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      activate(index);
+    }
+  };
+
+  return (
+    <section
+      aria-label="IEEE-CS VIT Vellore file cabinet"
+      className="relative flex flex-1 w-full items-center justify-center overflow-hidden bg-[#FAF6F3]"
+    >
+      <Decorations />
+
+      <div
+        ref={rootRef}
+        className="@container relative select-none touch-none"
+        style={{
+          width: "min(94vw, 980px, calc((100dvh - var(--navbar-height) - 1.5rem) * 1000 / 860))",
+          aspectRatio: "1000 / 860",
+          perspective: "1400px",
+        }}
+      >
+        {/* Dark inner walls of the drawer, behind the files. */}
+        <svg
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full"
+          viewBox="0 0 1000 860"
+          preserveAspectRatio="none"
+        >
+          <path d="M30 700 L62 330 L78 330 L58 700 Z" fill="#111111" />
+          <path d="M970 700 L938 330 L922 330 L942 700 Z" fill="#111111" />
+        </svg>
+
+        {CABINET_FOLDERS.map((folder, i) => {
+          const isFront = i === active;
+          return (
+            <div
+              key={folder.id}
+              ref={(el) => {
+                folderRefs.current[i] = el;
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={isFront ? `Open ${folder.label}` : `Flip to ${folder.label}`}
+              aria-current={isFront ? "true" : undefined}
+              onClick={() => activate(i)}
+              onKeyDown={(event) => onFolderKey(event, i)}
+              className="group absolute left-[10%] bottom-[13%] w-[80%] cursor-pointer outline-none focus-visible:[&>svg>path]:stroke-[#F5D33F]"
+              style={{
+                aspectRatio: `${VIEW_W} / ${VIEW_H}`,
+                transformOrigin: "50% 100%",
+                visibility: "hidden",
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full overflow-visible"
+                viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+              >
+                <path
+                  d={folderPath(folder.tabX)}
+                  fill={isFront ? "#FBF8F3" : "#F3EEE6"}
+                  stroke="#111111"
+                  strokeWidth="2.5"
+                  vectorEffect="non-scaling-stroke"
+                  className="transition-[fill] duration-300"
+                />
+                {isFront && (
+                  <rect
+                    x={folder.tabX + 30}
+                    y={TAB_H - 4}
+                    width={VIEW_W - folder.tabX - 80}
+                    height="10"
+                    fill="#F5D33F"
+                  />
+                )}
+              </svg>
+
+              {/* Tab label */}
+              <span
+                className={`absolute isolate z-10 flex items-center justify-center font-mono text-[2.3cqw] font-bold tracking-[0.08em] transition-colors duration-300 ${
+                  isFront ? "text-[#111111]" : "text-[#111111] group-hover:text-[#8a7000]"
+                }`}
+                style={{
+                  left: `${((folder.tabX + 40) / VIEW_W) * 100}%`,
+                  width: `${((TAB_W - 80) / VIEW_W) * 100}%`,
+                  top: 0,
+                  height: `${(TAB_H / VIEW_H) * 100}%`,
+                }}
+              >
+                {isFront && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-[-14%] inset-y-[8%] -z-10 rounded-t-[1.4cqw] bg-[#F5D33F]"
+                  />
+                )}
+                {folder.label}
+              </span>
+
+              {/* The sheet inside: only visible on the front folder. */}
+              <div
+                ref={(el) => {
+                  sheetRefs.current[i] = el;
+                }}
+                className="absolute border-2 border-[#111111] bg-[#FDFBF7] p-[3cqw] shadow-[0.6cqw_0.6cqw_0_#111111]"
+                style={{
+                  left: "5%",
+                  right: "5%",
+                  top: `${((TAB_H + 34) / VIEW_H) * 100}%`,
+                  bottom: "0",
+                  visibility: "hidden",
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[1.4cqw] border border-dotted border-[#111111]/70"
+                />
+                <div className="relative h-full">
+                  {folder.id === "home" ? <HomeSheet /> : <SectionSheet folder={folder} />}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Drawer front: sits above the files and hides the ones flipped past. */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 z-[200] w-full"
+          viewBox="0 0 1000 150"
+        >
+          <path d="M8 20 H992 V40 H8 Z" fill="#F3EEE6" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          <path d="M14 40 H986 L930 146 H70 Z" fill="#F3EEE6" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          {[78, 92, 106].map((y) => (
+            <rect key={y} x="430" y={y} width="140" height="11" rx="5.5" fill="#FAF6F3" stroke="#111111" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+      </div>
+
+      {/* Position, hint and sound switch */}
+      <div className="pointer-events-none absolute bottom-[3%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 font-mono text-[11px] tracking-[0.25em] text-[#111111]/70">
+        <span className={`transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}>
+          SCROLL TO FLIP · CLICK TO OPEN
+        </span>
+        <span aria-live="polite">
+          {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")} · {CABINET_FOLDERS[active]?.label}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-pressed={soundOn}
+        className="absolute right-[3%] bottom-[3%] z-[300] flex items-center gap-2 border border-[#111111] bg-[#FAF6F3] px-2.5 py-1 font-mono text-[11px] tracking-[0.2em] hover:bg-[#F5D33F]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+      >
+        <span aria-hidden="true" className={`h-2 w-2 ${soundOn ? "bg-[#F5D33F] ring-1 ring-[#111111]" : "bg-[#111111]/30"}`} />
+        SOUND {soundOn ? "ON" : "OFF"}
+      </button>
+    </section>
+  );
+}
+
+/** Barcode, dot grids and corner marks from the design. */
+function Decorations() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
+      <div
+        className="absolute left-[12%] top-[12%] h-[16%] w-7"
+        style={{
+          background:
+            "repeating-linear-gradient(180deg, #111 0 3px, transparent 3px 6px, #111 6px 8px, transparent 8px 11px)",
+        }}
+      />
+      <div
+        className="absolute right-[12%] top-[12%] h-[20%] w-[10%]"
+        style={{ background: "radial-gradient(#111 1.2px, transparent 1.4px) 0 0 / 22px 22px" }}
+      />
+      <div className="absolute right-[13%] top-[34%] h-12 w-12 border-2 border-[#F5D33F]">
+        <span className="absolute left-1/2 -top-3 h-[calc(100%+24px)] w-px bg-[#111111]" />
+      </div>
+      <div
+        className="absolute bottom-[10%] left-[12%] h-[18%] w-[8%]"
+        style={{
+          background: "radial-gradient(#111 1.2px, transparent 1.4px) 0 0 / 18px 18px",
+          maskImage: "linear-gradient(225deg, transparent 35%, #000 36%)",
+        }}
+      />
+      <div className="absolute bottom-[3%] left-[12%] border-b border-dashed border-[#111111] pb-1 pr-16 font-mono text-sm tracking-[0.12em]">
+        EST. 2018
+      </div>
+      <div className="absolute bottom-[8%] right-[12%] flex gap-2">
+        <span className="h-3 w-3 bg-[#111111]" />
+        <span className="h-3 w-3 bg-[#111111]" />
+        <span className="h-3 w-3 bg-[#F5D33F]" />
+      </div>
+    </div>
+  );
+}
