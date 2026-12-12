@@ -160,6 +160,17 @@ export function IpodPlayer() {
   return (
     <div className="fixed z-[5000] select-none" style={{ right: 28, bottom: onDesk && !open ? 96 : 26 }}>
       <style>{`
+        /* Pulled up out of a pocket: rises from below the screen edge with a
+           slight tilt, overshoots a touch, then settles. */
+        @keyframes ipod-pull {
+          0% { transform: translateY(115%) rotate(7deg) scale(0.92); }
+          65% { transform: translateY(-5%) rotate(-1.5deg) scale(1.01); }
+          82% { transform: translateY(1.5%) rotate(0.5deg); }
+          100% { transform: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .ipod-pull { animation: none !important; }
+        }
         @keyframes ipod-spin { to { transform: rotate(360deg); } }
         @keyframes ipod-note {
           0% { transform: translate(0, 0) rotate(-10deg); opacity: 0; }
@@ -236,8 +247,8 @@ export function IpodPlayer() {
         <div
           role="region"
           aria-label="Music player"
-          className="relative -rotate-2 rounded-[30px] p-4"
-          style={{ width: 232, ...BODY_STYLE }}
+          className="ipod-pull relative -rotate-2 rounded-[30px] p-4"
+          style={{ width: 232, ...BODY_STYLE, animation: "ipod-pull 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both" }}
         >
           <span aria-hidden="true" className="absolute -top-3.5 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[6deg] bg-[#F4EBC9]/85" />
           <button
