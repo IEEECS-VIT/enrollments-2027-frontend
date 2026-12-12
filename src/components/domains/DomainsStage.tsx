@@ -353,7 +353,17 @@ export function DomainsStage() {
  * folded round it in 3D, so turning it shows its sides.
  */
 function SolidDisk({ id, name, look, write }: { id: string; name: string; look: DiskLook; write: boolean }) {
-  const side = "linear-gradient(90deg, #050505, #2A2A2A 50%, #050505)";
+  // Matte plastic edges: the seam where the two shell halves meet, and grip
+  // ribs moulded into the sides.
+  const side = [
+    "linear-gradient(90deg, transparent 47%, #000 47% 53%, transparent 53%)",
+    "repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 6px)",
+    "linear-gradient(90deg, #0A0A0A, #2C2C2C 25%, #1A1A1A 50%, #2C2C2C 75%, #0A0A0A)",
+  ].join(", ");
+  const rim = [
+    "linear-gradient(0deg, transparent 47%, #000 47% 53%, transparent 53%)",
+    "linear-gradient(0deg, #0A0A0A, #333 30%, #1A1A1A 50%, #2C2C2C 75%, #0A0A0A)",
+  ].join(", ");
   const face: CSSProperties = { position: "absolute", backfaceVisibility: "hidden" };
   return (
     <>
@@ -371,8 +381,8 @@ function SolidDisk({ id, name, look, write }: { id: string; name: string; look: 
       {/* Edges: right, left, top, bottom. */}
       <div style={{ ...face, top: "2%", bottom: "2%", width: "var(--t)", left: "calc(100% - var(--t) / 2)", background: side, transform: "rotateY(90deg)" }} />
       <div style={{ ...face, top: "2%", bottom: "2%", width: "var(--t)", left: "calc(var(--t) / -2)", background: side, transform: "rotateY(-90deg)" }} />
-      <div style={{ ...face, left: "2%", right: "10%", height: "var(--t)", top: "calc(var(--t) / -2)", background: "linear-gradient(#3A3A3A, #0A0A0A)", transform: "rotateX(90deg)" }} />
-      <div style={{ ...face, left: "2%", right: "2%", height: "var(--t)", top: "calc(100% - var(--t) / 2)", background: "#050505", transform: "rotateX(-90deg)" }} />
+      <div style={{ ...face, left: "2%", right: "10%", height: "var(--t)", top: "calc(var(--t) / -2)", background: rim, transform: "rotateX(90deg)" }} />
+      <div style={{ ...face, left: "2%", right: "2%", height: "var(--t)", top: "calc(100% - var(--t) / 2)", background: rim, transform: "rotateX(-90deg)" }} />
       {/* Front, printed. */}
       <div style={{ ...face, inset: 0, transform: "translateZ(calc(var(--t) / 2))" }}>
         <FloppyDisk id={id} label={name} look={look} write={write} />
