@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CABINET_FOLDERS } from "@/lib/siteConfig";
-import { createPaperSound, type PaperSound } from "@/utils/paperSound";
+import { getPaperSound, type PaperSound } from "@/utils/paperSound";
 import type { CabinetFolder } from "@/types/navigation";
 
 gsap.registerPlugin(useGSAP);
@@ -166,13 +166,15 @@ export function FolderCabinet() {
 
   // Unlock audio on the first real click, tap or key press.
   useEffect(() => {
-    soundRef.current = createPaperSound();
+    soundRef.current = getPaperSound();
     const unlock = () => soundRef.current?.unlock();
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
+    window.addEventListener("touchend", unlock);
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
+      window.removeEventListener("touchend", unlock);
     };
   }, []);
 

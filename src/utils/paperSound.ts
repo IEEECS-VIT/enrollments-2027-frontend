@@ -138,3 +138,12 @@ export function createPaperSound(): PaperSound {
     },
   };
 }
+
+// One shared instance for the whole visit. Moving between pages keeps the
+// same audio engine, so it stays unlocked after the first click or key press.
+let shared: PaperSound | null = null;
+
+export function getPaperSound(): PaperSound {
+  shared ??= createPaperSound();
+  return shared;
+}
