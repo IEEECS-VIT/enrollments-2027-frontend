@@ -428,6 +428,11 @@ export function FolderCabinet() {
           viewBox="0 0 1000 860"
           preserveAspectRatio="none"
         >
+          <defs>
+            <pattern id="paper-grain" patternUnits="userSpaceOnUse" width="140" height="140">
+              <image href="/textures/paper-grain.png" width="140" height="140" />
+            </pattern>
+          </defs>
           <path d="M80 700 L93 345 L101 345 L101 700 Z" fill="#111111" />
           <path d="M920 700 L907 345 L899 345 L899 700 Z" fill="#111111" />
         </svg>
@@ -456,6 +461,8 @@ export function FolderCabinet() {
               <svg
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full overflow-visible"
+                // Soft shadow cast on the file behind, like stacked card stock.
+                style={{ filter: "drop-shadow(0 -2px 3px rgb(0 0 0 / 0.16))" }}
                 viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
               >
                 <path
@@ -485,6 +492,13 @@ export function FolderCabinet() {
                     fill={ACTIVE_TAB}
                   />
                 )}
+                {/* Felt-paper grain over the whole folder, tab included. */}
+                <path
+                  d={folderPath(folder.tabX)}
+                  fill="url(#paper-grain)"
+                  opacity="0.28"
+                  style={{ mixBlendMode: "multiply" }}
+                />
               </svg>
 
               {/* Tab label */}
