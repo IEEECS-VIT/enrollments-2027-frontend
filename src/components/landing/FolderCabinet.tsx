@@ -105,10 +105,11 @@ const PILE_VISIBLE = 4;
 function folderPose(k: number) {
   if (k < 0) {
     // Flipped past: it has fallen forward on its bottom hinge and come to
-    // rest on the drawer, face down, on top of the files that fell before.
+    // rest inside the drawer, leaning on the drawer front, on top of the
+    // files that fell before. Only the top edges peek over the rim.
     const layer = Math.min(-k, PILE_VISIBLE) - 1; // 0 = top of the pile
     return {
-      yPercent: 4 + 2.6 * layer,
+      yPercent: -0.5 + 2.4 * layer,
       scale: 0.86 - 0.015 * layer,
       rotateX: -75 - 3 * layer,
       autoAlpha: -k > PILE_VISIBLE ? 0 : 1,
@@ -289,8 +290,9 @@ export function FolderCabinet() {
       folderRefs.current.forEach((el, i) => {
         if (!el) return;
         const k = i - active;
-        // Fallen files lie over the drawer front (z 200), the newest on top.
-        el.style.zIndex = String(k < 0 ? 210 + i : 100 - k);
+        // Fallen files sit inside the drawer: above the standing stack but
+        // behind the drawer front (z 200), the newest on top.
+        el.style.zIndex = String(k < 0 ? 150 + i : 100 - k);
         const pose = folderPose(k);
 
         if (first && !reduce) {
@@ -438,6 +440,8 @@ export function FolderCabinet() {
           perspective: "2200px",
           // View from slightly above, so fallen files read as lying flat.
           perspectiveOrigin: "50% 35%",
+          // Anything that would poke out below the drawer is cut off.
+          clipPath: "inset(-60% -30% 0 -30%)",
         }}
       >
         {/* Dark inner walls of the drawer, behind the files. */}
@@ -577,7 +581,7 @@ export function FolderCabinet() {
                   left: "5%",
                   right: "5%",
                   top: `${((TAB_H + 34) / VIEW_H) * 100}%`,
-                  bottom: "0",
+                  bottom: "7%",
                   visibility: "hidden",
                 }}
               >
