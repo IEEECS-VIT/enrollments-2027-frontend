@@ -190,6 +190,10 @@ export function FolderCabinet() {
   const sheetRefs = useRef<(HTMLDivElement | null)[]>([]);
   const keepsakeWellRef = useRef<HTMLDivElement>(null);
   const keepsakeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // The open-file animation, kept so closing can play it backwards.
+  const openTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const openRef = useRef(false);
+  const [isOpen, setIsOpen] = useState(false);
   const soundRef = useRef<PaperSound | null>(null);
   const busyRef = useRef(false);
   const wheelRef = useRef(0);
@@ -277,11 +281,16 @@ export function FolderCabinet() {
       }
       gsap.set(items, { xPercent: -50, yPercent: 0, y: "110%", x: 0, rotate: 0, scale: 1 });
 
-      gsap
+      openRef.current = true;
+      setIsOpen(true);
+      openTimelineRef.current?.kill();
+      openTimelineRef.current = gsap
         .timeline({
-          onComplete: () => {
+          // Closing plays this backwards; once it is back in the drawer the
+          // cabinet can be flipped again.
+          onReverseComplete: () => {
+            gsap.set(well, { autoAlpha: 0 });
             busyRef.current = false;
-            router.push(folder.href);
           },
         })
         // Lift the file a little out of the drawer...
@@ -294,21 +303,41 @@ export function FolderCabinet() {
         .to(
           items,
           {
-            y: (i: number) => land.h * ([0.42, 0.52, 0.2][i] ?? 0.4),
-            x: (i: number) => land.w * ([-0.14, 0.22, 0.3][i] ?? 0),
-            rotate: (i: number) => [-12, 9, -4][i] ?? 0,
+            y: (i: number) => land.h * ([0.42, 0.55, 0.62][i] ?? 0.4),
+            x: (i: number) => land.w * ([-0.14, 0.24, -0.3][i] ?? 0),
+            rotate: (i: number) => [-8, 9, -6][i] ?? 0,
             scale: 1.15,
             duration: reduce ? 0 : 0.7,
             ease: "power3.out",
             stagger: 0.07,
           },
           "<",
-        )
-        // Hold for a beat so you can see them, then move to the page.
-        .to(root, { autoAlpha: 0, duration: reduce ? 0.01 : 0.35, ease: "power2.in" }, ">0.45");
+        );
     },
     [router],
   );
+
+  /** Put the papers back in the file and the file back in the drawer. */
+  const close = useCallback(() => {
+    const timeline = openTimelineRef.current;
+    if (!openRef.current || !timeline) return;
+    openRef.current = false;
+    setIsOpen(false);
+    if (soundStore.get()) soundRef.current?.flick();
+    timeline.timeScale(1.6).reverse();
+  }, []);
+
+  /** The blue slip: go to the opened file's page. */
+  const follow = useCallback(() => {
+    const folder = CABINET_FOLDERS[activeRef.current];
+    if (!folder) return;
+    gsap.to(rootRef.current, {
+      autoAlpha: 0,
+      duration: 0.3,
+      ease: "power2.in",
+      onComplete: () => router.push(folder.href),
+    });
+  }, [router]);
 
   // Move every folder to its place whenever the front folder changes.
   useGSAP(
@@ -420,6 +449,10 @@ export function FolderCabinet() {
 
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) return;
+      if (openRef.current) {
+        if (event.key === "Escape") close();
+        return;
+      }
       if (event.key === "ArrowDown" || event.key === "PageDown") {
         event.preventDefault();
         go(activeRef.current + 1);
@@ -429,6 +462,13 @@ export function FolderCabinet() {
       }
     };
 
+    const onWheelWhileOpen = (event: WheelEvent) => {
+      if (!openRef.current) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      if (Math.abs(event.deltaY) > WHEEL_THRESHOLD) close();
+    };
+    root.addEventListener("wheel", onWheelWhileOpen, { passive: false });
     root.addEventListener("wheel", onWheel, { passive: false });
     root.addEventListener("touchstart", onTouchStart, { passive: true });
     root.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -436,13 +476,14 @@ export function FolderCabinet() {
     window.addEventListener("keydown", onKey);
     return () => {
       clearTimeout(idleTimer);
+      root.removeEventListener("wheel", onWheelWhileOpen);
       root.removeEventListener("wheel", onWheel);
       root.removeEventListener("touchstart", onTouchStart);
       root.removeEventListener("touchmove", onTouchMove);
       root.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("keydown", onKey);
     };
-  }, [go]);
+  }, [go, close]);
 
   const activate = (index: number) => {
     if (index === activeRef.current) open(index);
@@ -463,9 +504,24 @@ export function FolderCabinet() {
     >
       <Decorations />
 
+      {/* Clicking anywhere off the papers puts them away again. */}
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close file"
+          onClick={close}
+          className="absolute inset-0 z-[350] cursor-default"
+        />
+      )}
+
       {/* Papers that come out of a file when it is opened. */}
       <div ref={keepsakeWellRef} aria-hidden="true" className="pointer-events-none invisible absolute z-[400]">
-        <Keepsakes folder={CABINET_FOLDERS[active] ?? CABINET_FOLDERS[0]} refs={keepsakeRefs} />
+        <Keepsakes
+          folder={CABINET_FOLDERS[active] ?? CABINET_FOLDERS[0]}
+          refs={keepsakeRefs}
+          interactive={isOpen}
+          onFollow={follow}
+        />
       </div>
 
       <div
@@ -733,51 +789,66 @@ export function FolderCabinet() {
   );
 }
 
-/** A letter, a polaroid and a sticky note: what slides out of an opened file. */
+/**
+ * What slides out of an opened file: a sheet with the details, a photo, and a
+ * small blue slip that takes you to the page.
+ */
 function Keepsakes({
   folder,
   refs,
+  interactive,
+  onFollow,
 }: {
   folder: CabinetFolder;
   refs: React.RefObject<(HTMLDivElement | null)[]>;
+  interactive: boolean;
+  onFollow: () => void;
 }) {
   const set = (i: number) => (el: HTMLDivElement | null) => {
     refs.current[i] = el;
   };
   return (
     <>
-      {/* Letter with stamps. */}
+      {/* Details sheet. */}
       <div
         ref={set(0)}
-        className="absolute bottom-0 left-1/2 w-[46%] border-2 border-[#111111] bg-[#FDFBF7] p-[3%] shadow-[0_10px_24px_rgb(0_0_0/0.18)]"
-        style={{ aspectRatio: "1.6" }}
+        className="absolute bottom-0 left-1/2 w-[50%] border-2 border-[#111111] bg-[#FDFBF7] p-[3.5%] shadow-[0_10px_24px_rgb(0_0_0/0.18)]"
+        style={{ aspectRatio: "1.45" }}
       >
         <div className="absolute top-[8%] right-[5%] flex gap-[4px]">
           <span className="h-[18px] w-[15px] border border-[#111111] bg-[#F5C518]" />
           <span className="h-[18px] w-[15px] border border-[#111111] bg-[#111111]" />
         </div>
         <span className="block text-[10px] tracking-[0.25em] text-[#111111]/60">FILE / {folder.label}</span>
-        <span className="mt-2 block text-lg leading-tight font-bold">{folder.title}</span>
-        <span className="absolute bottom-[10%] left-[6%] h-px w-[45%] bg-[#111111]/40" />
-        <span className="absolute bottom-[20%] left-[6%] h-px w-[60%] bg-[#111111]/40" />
+        <span className="mt-2 block text-xl leading-tight font-bold">{folder.title}</span>
+        <span className="mt-2 block max-w-[85%] text-xs leading-snug text-[#111111]/80">{folder.blurb}</span>
       </div>
-      {/* Polaroid. */}
+      {/* Photo. */}
       <div
         ref={set(1)}
-        className="absolute bottom-0 left-1/2 w-[24%] border-2 border-[#111111] bg-white p-[1.6%] pb-[5%] shadow-[0_10px_24px_rgb(0_0_0/0.2)]"
+        className="absolute bottom-0 left-1/2 w-[26%] border-2 border-[#111111] bg-white p-[1.6%] pb-[5%] shadow-[0_10px_24px_rgb(0_0_0/0.2)]"
       >
         <div
-          className="aspect-square border border-[#111111]"
-          style={{ background: "linear-gradient(170deg, #9EC5E8 0%, #F2B880 55%, #3B3A4A 56%, #22212C 100%)" }}
+          className="aspect-square border border-[#111111] bg-cover bg-center"
+          style={{
+            backgroundImage: `url(/landingPage/photos/${folder.id}.jpg), linear-gradient(170deg, #9EC5E8 0%, #F2B880 55%, #3B3A4A 56%, #22212C 100%)`,
+          }}
         />
         <span className="mt-1 block text-center text-[11px] font-bold">{folder.label.toLowerCase()}</span>
       </div>
-      {/* Sticky note. */}
-      <div
-        ref={set(2)}
-        className="absolute bottom-0 left-1/2 flex aspect-square w-[16%] items-center justify-center border-2 border-[#111111] bg-[#F5D33F] p-2 text-center text-[11px] leading-tight shadow-[0_8px_18px_rgb(0_0_0/0.18)]"
-      >
-        open me →
+      {/* Blue slip: the way through to the page. */}
+      <div ref={set(2)} className="absolute bottom-0 left-1/2 w-[20%]">
+        <button
+          type="button"
+          onClick={onFollow}
+          tabIndex={interactive ? 0 : -1}
+          className={`${interactive ? "pointer-events-auto" : "pointer-events-none"} group block w-full border-2 border-[#111111] bg-[#8EC5FF] px-3 py-3 text-left text-sm leading-tight font-bold text-[#111111] shadow-[0_8px_18px_rgb(0_0_0/0.18)] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]`}
+        >
+          click here
+          <span className="mt-1 block text-[10px] font-normal tracking-[0.2em] text-[#111111]/70">
+            GO TO {folder.label} →
+          </span>
+        </button>
       </div>
     </>
   );
