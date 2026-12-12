@@ -86,3 +86,84 @@ export function DiskFx({ mode }: { mode: DiskFxMode }) {
     </svg>
   );
 }
+
+const GLITCH_CHECK_MS = 4000;
+const GLITCH_CHANCE = 0.03;
+const GLITCH_FRAMES = 7;
+
+/**
+ * Now and then (rarely) the disk glitches like Miles: it jumps sideways, splits
+ * into pink and cyan copies and gets torn by bars, for about half a second.
+ */
+export function DiskGlitch({ faceRef }: { faceRef: React.RefObject<HTMLDivElement | null> }) {
+  const pinkRef = useRef<HTMLDivElement>(null);
+  const cyanRef = useRef<HTMLDivElement>(null);
+  const barsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frameTimer = 0;
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const reset = () => {
+      if (faceRef.current) faceRef.current.style.transform = "";
+      for (const el of [pinkRef.current, cyanRef.current, barsRef.current]) if (el) el.style.opacity = "0";
+    };
+    const glitch = () => {
+      let n = 0;
+      frameTimer = window.setInterval(() => {
+        if (++n > GLITCH_FRAMES) {
+          window.clearInterval(frameTimer);
+          reset();
+          return;
+        }
+        const dx = rnd(-14, 14);
+        if (faceRef.current) faceRef.current.style.transform = `translateX(${dx}px) skewX(${rnd(-6, 6)}deg)`;
+        if (pinkRef.current) {
+          pinkRef.current.style.opacity = "0.75";
+          pinkRef.current.style.transform = `translate(${dx + rnd(6, 16)}px, ${rnd(-4, 4)}px)`;
+        }
+        if (cyanRef.current) {
+          cyanRef.current.style.opacity = "0.75";
+          cyanRef.current.style.transform = `translate(${dx - rnd(6, 16)}px, ${rnd(-4, 4)}px)`;
+        }
+        if (barsRef.current) {
+          barsRef.current.style.opacity = "1";
+          const colors = ["#111", "#FF4FA3", "#2BD9FF", "#E4F24A"];
+          barsRef.current.style.background = Array.from({ length: 3 }, () => {
+            const top = rnd(0, 92);
+            const h = rnd(2, 9);
+            const c = colors[Math.floor(Math.random() * colors.length)];
+            return `linear-gradient(${c}, ${c}) ${rnd(-20, 20)}% ${top}% / ${rnd(60, 120)}% ${h}% no-repeat`;
+          }).join(", ");
+        }
+      }, 70);
+    };
+    const check = window.setInterval(() => {
+      if (Math.random() < GLITCH_CHANCE) glitch();
+    }, GLITCH_CHECK_MS + Math.random() * 1500);
+    return () => {
+      window.clearInterval(check);
+      window.clearInterval(frameTimer);
+      reset();
+    };
+  }, [faceRef]);
+
+  const ghost = (color: string): React.CSSProperties => ({
+    position: "absolute",
+    inset: 0,
+    clipPath: GHOST_SHELL,
+    background: color,
+    mixBlendMode: "multiply",
+    opacity: 0,
+    pointerEvents: "none",
+  });
+  return (
+    <>
+      <div ref={cyanRef} aria-hidden="true" style={ghost("#2BD9FF")} />
+      <div ref={pinkRef} aria-hidden="true" style={ghost("#FF4FA3")} />
+      <div ref={barsRef} aria-hidden="true" style={{ ...ghost("transparent"), mixBlendMode: "normal" }} />
+    </>
+  );
+}
+
+const GHOST_SHELL = "polygon(3% 1.3%, 90% 1.3%, 98.7% 9.7%, 98.7% 97%, 97% 98.7%, 3% 98.7%, 1.3% 97%, 1.3% 3%)";

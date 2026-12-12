@@ -8,7 +8,7 @@ import gsap from "gsap";
 import { DOMAINS, ROUTES } from "@/lib/siteConfig";
 import { getPaperSound } from "@/utils/paperSound";
 import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
-import { DiskFx, type DiskFxMode } from "@/components/domains/DiskFx";
+import { DiskFx, DiskGlitch, type DiskFxMode } from "@/components/domains/DiskFx";
 import { ACCENTS } from "@/components/domains/DomainsBackdrop";
 import { DomainSheet, type SheetVariant } from "@/components/domains/DomainSheet";
 import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
@@ -312,7 +312,12 @@ export function DomainsStage() {
       {/* The loop of disks, in one shared 3D space. */}
       {/* The holders let clicks through: disks deeper than the screen plane
           sit behind them in 3D, and would otherwise be unclickable. */}
-      <div className="pointer-events-none absolute inset-0" style={{ perspective: "1500px", perspectiveOrigin: "40% 45%" }}>
+      <div
+        className="pointer-events-none absolute inset-0"
+        // While a disk is open, lift the stack over the click-to-close layer so
+        // the open disk still reacts to hover (its name keeps flicking fonts).
+        style={{ perspective: "1500px", perspectiveOrigin: "40% 45%", zIndex: openSlot !== null ? 960 : undefined }}
+      >
         <div className="pointer-events-none absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
           {Array.from({ length: SLOTS }, (_, slot) => {
             const d = DOMAINS[slot % DOMAINS.length];
@@ -340,7 +345,11 @@ export function DomainsStage() {
                 // time the button comes up another disk can be under the pointer
                 // and the browser would drop the click.
                 onPointerDown={(event) => {
-                  if (event.button !== 0 || openRef.current !== null) return;
+                  if (event.button !== 0) return;
+                  if (openRef.current !== null) {
+                    if (openRef.current !== slot) closeDisk();
+                    return;
+                  }
                   // Any disk opens in one click: glide it to the front first if needed.
                   if (slot === front) openDisk(slot);
                   else {
@@ -433,6 +442,7 @@ function SolidDisk({
   cycle: boolean;
   fx: DiskFxMode;
 }) {
+  const faceRef = useRef<HTMLDivElement>(null);
   return (
     <>
       {Array.from({ length: LAYERS }, (_, k) => {
@@ -464,8 +474,9 @@ function SolidDisk({
           transform: "translateZ(calc(var(--t) * -0.5)) scale(1.004)",
         }}
       />
-      <div style={{ position: "absolute", inset: 0 }}>
+      <div ref={faceRef} style={{ position: "absolute", inset: 0 }}>
         <FloppyDisk id={id} label={name} look={look} write={write} cycle={cycle} />
+        <DiskGlitch faceRef={faceRef} />
         <DiskFx mode={fx} />
       </div>
     </>
