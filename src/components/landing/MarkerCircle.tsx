@@ -22,6 +22,8 @@ const STYLES = [
 ] as const;
 
 
+const DRAW_LENGTH = 100;
+
 export interface MarkerLook {
   shape: number;
   style: number;
@@ -60,7 +62,9 @@ export function MarkerCircle({ look, delay = 0 }: { look: MarkerLook; delay?: nu
       paths.forEach((path, i) => {
         tl.fromTo(
           path,
-          { strokeDashoffset: 1 },
+          // Path length is normalised to 100 so GSAP's whole-pixel rounding
+          // gives 100 smooth steps instead of snapping from hidden to drawn.
+          { strokeDashoffset: DRAW_LENGTH },
           {
             strokeDashoffset: 0,
             duration: i === 0 ? 0.8 : 0.5,
@@ -113,9 +117,9 @@ export function MarkerCircle({ look, delay = 0 }: { look: MarkerLook; delay?: nu
           strokeLinejoin="round"
           opacity={i === 0 ? 0.92 : 0.7}
           filter={style.filter ? `url(#${style.filter})` : undefined}
-          pathLength={1}
-          strokeDasharray="1"
-          strokeDashoffset="1"
+          pathLength={DRAW_LENGTH}
+          strokeDasharray={DRAW_LENGTH}
+          strokeDashoffset={DRAW_LENGTH}
         />
       ))}
     </svg>
