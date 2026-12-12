@@ -73,6 +73,20 @@ function tabPath(tabX: number) {
   return `M${a} ${t}C${a + 28} ${t} ${a + 26} 2 ${a + 58} 2H${b - 58}C${b - 26} 2 ${b - 28} ${t} ${b} ${t}Z`;
 }
 
+// Manila folder colours: the front file is warm, files further back fade
+// toward grey, and the active tab gets a strong marker yellow.
+const MANILA_FRONT = [250, 236, 190];
+const MANILA_BACK = [214, 210, 200];
+const ACTIVE_TAB = "#F5C518";
+
+function folderFill(k: number) {
+  const t = Math.min(Math.max(k, 0), MAX_VISIBLE_BEHIND) / MAX_VISIBLE_BEHIND;
+  const [r, g, b] = MANILA_FRONT.map((front, c) =>
+    Math.round(front + (MANILA_BACK[c] - front) * t),
+  );
+  return `rgb(${r} ${g} ${b})`;
+}
+
 /** Where a folder sits, given its distance from the front (k). */
 function folderPose(k: number) {
   if (k < 0) {
@@ -434,7 +448,7 @@ export function FolderCabinet() {
               >
                 <path
                   d={folderPath(folder.tabX)}
-                  fill={isFront ? "#FBF8F3" : "#F3EEE6"}
+                  fill={folderFill(i - active)}
                   stroke="#111111"
                   strokeWidth="2.5"
                   vectorEffect="non-scaling-stroke"
@@ -443,7 +457,7 @@ export function FolderCabinet() {
                 {(isFront || i % 2 === 1) && (
                   <path
                     d={tabPath(folder.tabX)}
-                    fill={isFront ? "#F5D33F" : "#111111"}
+                    fill={isFront ? ACTIVE_TAB : "#111111"}
                     stroke="#111111"
                     strokeWidth="2.5"
                     vectorEffect="non-scaling-stroke"
@@ -456,7 +470,7 @@ export function FolderCabinet() {
                     y={TAB_H}
                     width={VIEW_W - 30 - folder.tabX}
                     height="9"
-                    fill="#F5D33F"
+                    fill={ACTIVE_TAB}
                   />
                 )}
               </svg>
