@@ -48,17 +48,27 @@ export function MarkerCircle({ look, delay = 0 }: { look: MarkerLook; delay?: nu
   useGSAP(
     () => {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      gsap.fromTo(
-        "path",
-        { strokeDashoffset: 1 },
-        {
-          strokeDashoffset: 0,
-          duration: reduce ? 0 : 0.55,
-          delay: reduce ? 0 : delay,
-          stagger: 0.12,
-          ease: "power2.out",
-        },
-      );
+      const paths = gsap.utils.toArray<SVGPathElement>("path");
+      if (reduce) {
+        gsap.set(paths, { strokeDashoffset: 0 });
+        return;
+      }
+      // Draw it the way a hand would: one continuous loop that starts slow,
+      // whips round the far side and eases off into the tail. Extra passes
+      // go round again only after the first one finishes.
+      const tl = gsap.timeline({ delay });
+      paths.forEach((path, i) => {
+        tl.fromTo(
+          path,
+          { strokeDashoffset: 1 },
+          {
+            strokeDashoffset: 0,
+            duration: i === 0 ? 0.8 : 0.5,
+            ease: i === 0 ? "power1.inOut" : "power2.out",
+          },
+          i === 0 ? 0 : ">-0.08",
+        );
+      });
     },
     { scope: ref },
   );
