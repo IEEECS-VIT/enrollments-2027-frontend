@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navbar } from "@/components/common/Navbar";
 import { PageTransition } from "@/components/common/PageTransition";
 import { PageWipe } from "@/components/common/PageWipe";
+import { IpodPlayer } from "@/components/common/IpodPlayer";
 
 interface SiteShellProps {
   children: ReactNode;
@@ -14,6 +15,8 @@ export function SiteShell({ children }: SiteShellProps) {
       <main className="flex flex-1 flex-col">
         <PageTransition>{children}</PageTransition>
       </main>
+      {/* In the shell, so music keeps playing across pages. */}
+      <IpodPlayer />
       <PageWipe />
     </div>
   );
