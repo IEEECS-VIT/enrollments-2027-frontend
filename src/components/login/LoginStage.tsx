@@ -309,14 +309,11 @@ function VinylRecord({ spinning, glitch, name }: { spinning: boolean; glitch: bo
         >
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }} />
           <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${INK}` }} />
-          <span className="absolute inset-x-0 top-[22px] text-center text-[8px] tracking-[0.15em]" style={{ fontFamily: MONO, color: INK }}>
-            IEEE CS · VIT
-          </span>
-          <span className="absolute inset-x-0 top-[33px] text-center text-[26px] leading-none" style={{ ...DISPLAY, color: INK }}>
+          <span className="absolute inset-x-0 top-[30px] text-center text-[26px] leading-none" style={{ ...DISPLAY, color: INK }}>
             ENROLL
           </span>
-          <span className="absolute inset-x-0 bottom-[22px] text-center text-[9px] tracking-[0.1em]" style={{ fontFamily: MONO, color: PINK }}>
-            {name ? name.toUpperCase() : "SIDE A · 33⅓"}
+          <span className="absolute inset-x-0 bottom-[26px] text-center text-[14px]" style={{ ...MARKER, color: PINK }}>
+            {name || "side a"}
           </span>
         </div>
       </div>
@@ -686,7 +683,7 @@ export function LoginStage() {
       <style>{`
         @keyframes tt-spin { to { transform: rotate(360deg); } }
         @keyframes tt-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 2px } 50% { translate: 5px -3px } 75% { translate: -3px 2px } }
-        @keyframes tt-hint { 0%,100% { transform: translate(0,0) rotate(-4deg) } 50% { transform: translate(-4px,4px) rotate(-4deg) } }
+        @keyframes tt-hint { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-4px,2px) } }
         .tt-skip { animation: tt-shake .08s steps(2) 6; }
         .tt-glitch { animation: tt-shake .1s steps(2) 6; filter: drop-shadow(-6px 0 0 rgba(255,50,160,.7)) drop-shadow(6px 0 0 rgba(40,220,255,.7)); }
         @media (prefers-reduced-motion: reduce) {
@@ -706,8 +703,8 @@ export function LoginStage() {
           style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})` }}
         >
           <div className="absolute" style={{ left: 690, top: 40, width: 360, color: INK }}>
-            <span className="text-[11px] tracking-[0.3em]" style={{ fontFamily: MONO }}>
-              IEEE CS · ENROLLMENTS 2027
+            <span className="text-[20px] -rotate-2 inline-block" style={{ ...MARKER, color: PINK }}>
+              enrollments &apos;27
             </span>
             <h1 className="text-[104px] leading-[0.85]" style={DISPLAY}>
               LOG IN
@@ -783,21 +780,26 @@ export function LoginStage() {
           </div>
           <Tonearm angle={angle} dragging={dragging} canDrop={canDrop} skip={skip} onPointerDown={onArmDown} />
 
+          {/* Hand-written hint: arrow from the note to the headshell */}
           {phase === "idle" && !dragging && (
-            <div
-              className="pointer-events-none absolute"
-              style={{ left: 556, top: 470, zIndex: 25, color: PINK, animation: "tt-hint 1.6s ease-in-out infinite" }}
-            >
-              <svg width="80" height="50" viewBox="0 0 80 50" aria-hidden="true" className="absolute -left-[64px] -top-[30px]">
+            <div className="pointer-events-none absolute inset-0" style={{ zIndex: 25, animation: "tt-hint 1.6s ease-in-out infinite" }}>
+              <svg width={BOARD_W} height={BOARD_H} className="absolute left-0 top-0" aria-hidden="true">
                 <path
-                  d="M74 40 C 50 44, 26 34, 12 12 M12 12 L 26 14 M12 12 L 14 26"
+                  d={`M 672 452 C 640 430, 600 440, ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4}`}
+                  fill="none"
+                  stroke={PINK}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                <path
+                  d={`M ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4} l 14 -10 M ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4} l 16 6`}
                   fill="none"
                   stroke={PINK}
                   strokeWidth="3"
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="text-[22px]" style={MARKER}>
+              <span className="absolute text-[24px]" style={{ ...MARKER, left: 680, top: 438, color: PINK }}>
                 drop the needle
               </span>
             </div>
