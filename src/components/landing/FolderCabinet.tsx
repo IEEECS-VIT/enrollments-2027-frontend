@@ -18,12 +18,15 @@ const TAB_H = 56;
 const TAB_W = 250;
 
 // How the stack behind the front folder is laid out.
-const MAX_VISIBLE_BEHIND = 4;
-const STEP_Y_PERCENT = 12;
-const STEP_SCALE = 0.035;
+const MAX_VISIBLE_BEHIND = 5;
+const STEP_Y_PERCENT = 10;
+const STEP_SCALE = 0.03;
+// Files behind lean back a little, like the stack in a real drawer.
+const LEAN_BACK = 6;
 
-const FLIP_DURATION = 0.55;
-const WHEEL_THRESHOLD = 30;
+const FLIP_DURATION = 0.45;
+// One notch of a mouse wheel (or a light trackpad swipe) flips one file.
+const WHEEL_THRESHOLD = 12;
 const SOUND_KEY = "cabinet-sound";
 
 // The sound on/off choice lives in localStorage, read through a tiny store.
@@ -58,17 +61,26 @@ function folderPath(tabX: number) {
   ].join("");
 }
 
+/** Tab outline on its own, so divider tabs can be filled black. */
+function tabPath(tabX: number) {
+  const a = tabX;
+  const b = tabX + TAB_W;
+  const t = TAB_H;
+  return `M${a} ${t}C${a + 28} ${t} ${a + 26} 2 ${a + 58} 2H${b - 58}C${b - 26} 2 ${b - 28} ${t} ${b} ${t}Z`;
+}
+
 /** Where a folder sits, given its distance from the front (k). */
 function folderPose(k: number) {
   if (k < 0) {
-    // Already flipped past: it has dropped forward into the drawer.
-    return { yPercent: 75, scale: 1, rotateX: -14, autoAlpha: 0 };
+    // Flipped past: it tips forward and sinks behind the drawer front.
+    return { yPercent: 45, scale: 0.94, rotateX: -55, autoAlpha: 0 };
   }
+  if (k === 0) return { yPercent: 0, scale: 1, rotateX: 0, autoAlpha: 1 };
   const depth = Math.min(k, MAX_VISIBLE_BEHIND);
   return {
     yPercent: -STEP_Y_PERCENT * depth,
     scale: 1 - STEP_SCALE * depth,
-    rotateX: 0,
+    rotateX: LEAN_BACK,
     autoAlpha: k > MAX_VISIBLE_BEHIND ? 0 : 1,
   };
 }
@@ -182,7 +194,7 @@ export function FolderCabinet() {
       }
       activeRef.current = next;
       setActive(next);
-      gsap.delayedCall(FLIP_DURATION * 0.8, () => {
+      gsap.delayedCall(FLIP_DURATION * 0.55, () => {
         busyRef.current = false;
       });
     },
@@ -230,8 +242,8 @@ export function FolderCabinet() {
       folderRefs.current.forEach((el, i) => {
         if (!el) return;
         const k = i - active;
-        // Folders falling away stay above the stack until the drawer hides them.
-        el.style.zIndex = String(k < 0 ? 110 + i : 100 - k);
+        // Files tipping forward stay above the stack but below the drawer front.
+        el.style.zIndex = String(k < 0 ? 150 + i : 100 - k);
         const pose = folderPose(k);
 
         if (first && !reduce) {
@@ -396,6 +408,15 @@ export function FolderCabinet() {
                   vectorEffect="non-scaling-stroke"
                   className="transition-[fill] duration-300"
                 />
+                {!isFront && i % 2 === 1 && (
+                  <path
+                    d={tabPath(folder.tabX)}
+                    fill="#111111"
+                    stroke="#111111"
+                    strokeWidth="2.5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )}
                 {isFront && (
                   <rect
                     x={folder.tabX + 30}
@@ -410,7 +431,11 @@ export function FolderCabinet() {
               {/* Tab label */}
               <span
                 className={`absolute isolate z-10 flex items-center justify-center font-mono text-[2.3cqw] font-bold tracking-[0.08em] transition-colors duration-300 ${
-                  isFront ? "text-[#111111]" : "text-[#111111] group-hover:text-[#8a7000]"
+                  isFront
+                    ? "text-[#111111]"
+                    : i % 2 === 1
+                      ? "text-[#FAF6F3] group-hover:text-[#F5D33F]"
+                      : "text-[#111111] group-hover:text-[#8a7000]"
                 }`}
                 style={{
                   left: `${((folder.tabX + 40) / VIEW_W) * 100}%`,
