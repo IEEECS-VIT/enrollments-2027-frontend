@@ -347,6 +347,8 @@ function VinylRecord({ spinning, glitch, name }: { spinning: boolean; glitch: bo
 
 // ── Tonearm ────────────────────────────────────────────────────────────
 const HEAD = { x: TIP.x + 6, y: TIP.y - 20 };
+// Where the hint arrow stops: just below-right of the resting headshell.
+const ARROW_END = { x: PIVOT.x + HEAD.x + 12, y: PIVOT.y + HEAD.y + 34 };
 const TUBE = `M0 0 L-1 44 C 2 90, 14 120, 14 168 C 14 205, 4 222, -12 240 L ${HEAD.x} ${HEAD.y}`;
 
 function Tonearm({
@@ -684,8 +686,8 @@ export function LoginStage() {
       <style>{`
         @keyframes tt-spin { to { transform: rotate(360deg); } }
         @keyframes tt-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 2px } 50% { translate: 5px -3px } 75% { translate: -3px 2px } }
-        @keyframes tt-glow { 0%,100% { fill: #1b1b1e } 50% { fill: #8a8d94 } }
-        .tt-head { animation: tt-glow 1.6s ease-in-out infinite; }
+        @keyframes tt-glow { 0%,100% { fill: #1b1b1e } 50% { fill: #3d3f45 } }
+        .tt-head { animation: tt-glow 4s ease-in-out infinite; }
         @keyframes tt-hint { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-4px,2px) } }
         .tt-skip { animation: tt-shake .08s steps(2) 6; }
         .tt-glitch { animation: tt-shake .1s steps(2) 6; filter: drop-shadow(-6px 0 0 rgba(255,50,160,.7)) drop-shadow(6px 0 0 rgba(40,220,255,.7)); }
@@ -787,20 +789,23 @@ export function LoginStage() {
           {phase === "idle" && !dragging && (
             <div className="pointer-events-none absolute inset-0" style={{ zIndex: 25, animation: "tt-hint 1.6s ease-in-out infinite" }}>
               <svg width={BOARD_W} height={BOARD_H} className="absolute left-0 top-0" aria-hidden="true">
-                <path
-                  d={`M 672 452 C 640 430, 600 440, ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4}`}
-                  fill="none"
-                  stroke={PINK}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-                <path
-                  d={`M ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4} l 14 -10 M ${PIVOT.x + HEAD.x + 22} ${PIVOT.y + HEAD.y + 4} l 16 6`}
-                  fill="none"
-                  stroke={PINK}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
+                <defs>
+                  {/* Rough marker edge, same trick as the Domains doodles */}
+                  <filter id="tt-marker" x="-10%" y="-10%" width="120%" height="120%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" />
+                    <feDisplacementMap in="SourceGraphic" scale="2.2" />
+                  </filter>
+                </defs>
+                {/* Loops under the pitch slider so it never crosses it */}
+                {[
+                  { stroke: "#ececef", width: 9 },
+                  { stroke: PINK, width: 3.5 },
+                ].map((s, i) => (
+                  <g key={i} filter={i ? "url(#tt-marker)" : undefined} fill="none" stroke={s.stroke} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round">
+                    <path d={`M 684 478 C 676 560, 640 600, 590 596 C 556 593, ${ARROW_END.x + 18} ${ARROW_END.y + 46}, ${ARROW_END.x} ${ARROW_END.y}`} />
+                    <path d={`M ${ARROW_END.x - 2} ${ARROW_END.y + 18} L ${ARROW_END.x} ${ARROW_END.y} L ${ARROW_END.x + 16} ${ARROW_END.y + 9}`} />
+                  </g>
+                ))}
               </svg>
               <span className="absolute text-[24px]" style={{ ...MARKER, left: 680, top: 438, color: PINK }}>
                 drop the needle
