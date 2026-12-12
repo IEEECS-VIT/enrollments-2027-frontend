@@ -8,3 +8,6 @@ build/
 npm-debug.log*
 .DS_Store
 *.tsbuildinfo
+
+# Local music files (copyrighted, never committed)
+/public/music/

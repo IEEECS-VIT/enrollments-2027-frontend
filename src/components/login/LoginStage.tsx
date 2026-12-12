@@ -1,12 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { useRouter } from "next/navigation";
-import { GoogleGIcon } from "@/components/common";
-import { CdDisc } from "@/components/login/CdDisc";
-import type { DiscLook } from "@/components/login/CdDisc";
-import { ALUMINIUM, BRUSHED, FILM_GRAIN, SPUN_METAL } from "@/components/login/textures";
+import { FILM_GRAIN } from "@/components/login/textures";
 import {
   mobileError,
   normaliseMobile,
@@ -16,432 +13,607 @@ import {
 } from "@/lib/auth";
 import { ROUTES } from "@/lib/siteConfig";
 
-// The scene is laid out on a fixed 1080×640 board and scaled to fit.
+// ── Layout ─────────────────────────────────────────────────────────────
+// The scene is a fixed 1080×640 board, scaled to fit the space.
 const BOARD_W = 1080;
 const BOARD_H = 640;
 
-// Jewel case and deck placement on the board.
-const CASE = { x: 50, y: 140, size: 410 };
-const DECK = { x: 540, y: 96, w: 510, h: 470 };
-const PLATTER = { cx: 205, cy: 212, size: 372 }; // relative to the deck
-const PIVOT = { x: 450, y: 74 }; // tonearm pivot, relative to the deck
+// The turntable photo (tonearm painted out) and where things sit on it,
+// in the photo's own pixels.
+const PHOTO = { src: "/login/turntable.webp", w: 556, h: 460 };
+const K = 1.1; // photo → board scale
+const DECK = { x: 40, y: 78 };
+const toBoard = (px: number, py: number) => ({ x: DECK.x + px * K, y: DECK.y + py * K });
 
-// Where the loose disc sits: centre x, centre y, size.
-const SPOTS = {
-  case: { x: CASE.x + CASE.size / 2, y: CASE.y + CASE.size / 2, size: 352 },
-  deck: { x: DECK.x + PLATTER.cx, y: DECK.y + PLATTER.cy, size: 336 },
-  desk: { x: 540, y: 318, size: 392 },
-} as const;
+const CENTER = toBoard(221, 239); // spindle
+const RECORD_R = 201; // covers the slipmat, leaves the strobe rim showing
+const LABEL_R = 66;
+const PIVOT = toBoard(467, 132); // tonearm pivot
+// Stylus position relative to the pivot with the arm at rest, in board px.
+const TIP = { x: -33, y: 276 };
+
+/** Angle (deg, clockwise) that puts the stylus on the lead-in groove. */
+const DROP_ANGLE = (() => {
+  const target = RECORD_R * 0.9;
+  let best = 0;
+  let bestErr = Infinity;
+  for (let a = 0; a <= 60; a += 0.1) {
+    const r = (a * Math.PI) / 180;
+    const x = PIVOT.x + TIP.x * Math.cos(r) - TIP.y * Math.sin(r);
+    const y = PIVOT.y + TIP.x * Math.sin(r) + TIP.y * Math.cos(r);
+    const err = Math.abs(Math.hypot(x - CENTER.x, y - CENTER.y) - target);
+    if (err < bestErr) {
+      bestErr = err;
+      best = a;
+    }
+  }
+  return best;
+})();
+
+const TRACK = "/music/Sunflower - Spider-Man Into the Spider-Verse.mp3";
 
 type Phase =
-  | "closed" // case shut
-  | "open" // case open, disc waiting with its Google sticker
-  | "toDeck" // disc travelling to the platter
-  | "reading" // tonearm down, verifying
-  | "rejected" // email not on the list
+  | "idle" // needle up, waiting
+  | "reading" // needle down, record spinning, verifying
+  | "rejected" // email not on the list: scratch
   | "welcome" // returning user
-  | "label" // first login: username + mobile on the disc
-  | "burning"
+  | "sleeve" // first login: fill in the sleeve
+  | "saving"
   | "done";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const INK = "#111111";
+const PINK = "#F0388F";
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 const MARKER: CSSProperties = { fontFamily: "var(--font-marker-hand)" };
-const ENGRAVED: CSSProperties = {
-  fontFamily: MONO,
-  letterSpacing: "0.18em",
-  color: "#4d525b",
-  textShadow: "0 1px 0 rgba(255,255,255,0.7)",
-};
-
-const CHROME_TEXT: CSSProperties = {
-  backgroundImage:
-    "linear-gradient(180deg, #ffffff 0%, #e4e8f0 40%, #6f7686 52%, #cfd5e0 62%, #ffffff 100%)",
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
+const DISPLAY: CSSProperties = {
   fontFamily: "var(--font-bricolage)",
   fontWeight: 800,
   fontVariationSettings: '"wdth" 75',
-  filter: "drop-shadow(0 0 22px rgba(170,140,255,0.35))",
 };
 
-function Glint({ size, style }: { size: number; style?: CSSProperties }) {
+// ── Sound ──────────────────────────────────────────────────────────────
+// Plays the track through an analyser so the waves can follow the beat.
+// If the file is missing, the waves fall back to a steady fake pulse.
+function useTurntableAudio() {
+  const ctxRef = useRef<AudioContext | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+
+  const ensure = useCallback(() => {
+    if (ctxRef.current) return ctxRef.current;
+    const ctx = new AudioContext();
+    const audio = new Audio(TRACK);
+    audio.loop = true;
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.75;
+    const src = ctx.createMediaElementSource(audio);
+    src.connect(analyser);
+    analyser.connect(ctx.destination);
+    ctxRef.current = ctx;
+    audioRef.current = audio;
+    analyserRef.current = analyser;
+    return ctx;
+  }, []);
+
+  const play = useCallback(async () => {
+    const ctx = ensure();
+    await ctx.resume();
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.playbackRate = 1;
+    audio.volume = 0.7;
+    try {
+      await audio.play();
+    } catch {
+      // No file or blocked: the fake pulse takes over.
+    }
+  }, [ensure]);
+
+  const fadeOut = useCallback(async (ms = 900) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const start = audio.volume;
+    const steps = 12;
+    for (let i = 1; i <= steps; i++) {
+      audio.volume = Math.max(0, start * (1 - i / steps));
+      await wait(ms / steps);
+    }
+    audio.pause();
+  }, []);
+
+  /** Record scratch: a noise burst swept through a band-pass, then stop. */
+  const scratch = useCallback(() => {
+    const ctx = ctxRef.current;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.playbackRate = 0.5;
+      setTimeout(() => audio.pause(), 220);
+    }
+    if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * 0.45);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.Q.value = 6;
+    const t = ctx.currentTime;
+    band.frequency.setValueAtTime(400, t);
+    band.frequency.exponentialRampToValueAtTime(2600, t + 0.12);
+    band.frequency.exponentialRampToValueAtTime(300, t + 0.3);
+    band.frequency.exponentialRampToValueAtTime(1800, t + 0.42);
+    const gain = ctx.createGain();
+    gain.gain.value = 0.9;
+    src.connect(band).connect(gain).connect(ctx.destination);
+    src.start();
+  }, []);
+
+  useEffect(
+    () => () => {
+      audioRef.current?.pause();
+      void ctxRef.current?.close();
+    },
+    [],
+  );
+
+  return { play, fadeOut, scratch, analyserRef, audioRef };
+}
+
+// ── Waves ──────────────────────────────────────────────────────────────
+/**
+ * A circular waveform hugging the record plus rings that ripple out on
+ * each beat, drawn on a canvas over the board.
+ */
+function Waves({
+  active,
+  glitch,
+  analyserRef,
+  audioRef,
+}: {
+  active: boolean;
+  glitch: boolean;
+  analyserRef: RefObject<AnalyserNode | null>;
+  audioRef: RefObject<HTMLAudioElement | null>;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stateRef = useRef({ active, glitch });
+  useEffect(() => {
+    stateRef.current = { active, glitch };
+  }, [active, glitch]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const g = canvas.getContext("2d");
+    if (!g) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = BOARD_W * dpr;
+    canvas.height = BOARD_H * dpr;
+    g.scale(dpr, dpr);
+
+    const time = new Uint8Array(1024);
+    const freq = new Uint8Array(512);
+    const rings: { r: number; a: number; w: number; pink: boolean }[] = [];
+    let energy = 0;
+    let avgBass = 0;
+    let lastBeat = 0;
+    let presence = 0;
+    let beats = 0;
+    let raf = 0;
+
+    const frame = (now: number) => {
+      const { active: on, glitch: bad } = stateRef.current;
+      presence += ((on || bad ? 1 : 0) - presence) * 0.06;
+
+      const analyser = analyserRef.current;
+      const playing = !!audioRef.current && !audioRef.current.paused;
+      let bass = 0;
+      let level = 0;
+      if (analyser && playing) {
+        analyser.getByteFrequencyData(freq);
+        analyser.getByteTimeDomainData(time);
+        for (let i = 1; i < 10; i++) bass += freq[i];
+        bass /= 9 * 255;
+        for (let i = 0; i < 200; i++) level += freq[i];
+        level /= 200 * 255;
+      } else {
+        // Fake 90 bpm pulse when there's no audio.
+        const beat = (now / (60000 / 90)) % 1;
+        bass = Math.exp(-beat * 6) * 0.9;
+        level = 0.35 + bass * 0.4;
+        for (let i = 0; i < time.length; i++) {
+          time[i] =
+            128 +
+            Math.sin(i * 0.11 + now * 0.004) * 40 * level +
+            Math.sin(i * 0.43 - now * 0.007) * 18 * bass;
+        }
+      }
+      energy += (level - energy) * 0.2;
+      avgBass += (bass - avgBass) * 0.05;
+
+      // A beat: bass jumps clearly above its running average.
+      if (on && !reduce && bass > avgBass * 1.18 + 0.04 && now - lastBeat > 260) {
+        lastBeat = now;
+        beats += 1;
+        rings.push({ r: RECORD_R + 30, a: 0.55, w: 1.5 + bass * 3, pink: beats % 3 === 0 });
+      }
+
+      g.clearRect(0, 0, BOARD_W, BOARD_H);
+      if (presence > 0.01) {
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const ring = rings[i];
+          ring.r += 2.4 + energy * 3;
+          ring.a *= 0.975;
+          if (ring.a < 0.02 || ring.r > 900) {
+            rings.splice(i, 1);
+            continue;
+          }
+          g.beginPath();
+          g.arc(CENTER.x, CENTER.y, ring.r, 0, Math.PI * 2);
+          g.strokeStyle = ring.pink
+            ? `rgba(240,56,143,${ring.a * presence})`
+            : `rgba(17,17,17,${ring.a * 0.6 * presence})`;
+          g.lineWidth = ring.w;
+          g.stroke();
+        }
+
+        // Circular waveform just outside the platter rim.
+        const base = RECORD_R + 30;
+        const draw = (offset: number, color: string) => {
+          g.beginPath();
+          const n = 180;
+          for (let i = 0; i <= n; i++) {
+            const t = i / n;
+            const v = (time[Math.floor(t * (time.length - 1))] - 128) / 128;
+            const amp = (bad ? 26 : 16) * (0.4 + energy * 1.6);
+            const ang = t * Math.PI * 2 - Math.PI / 2;
+            const r = base + v * amp + (bad ? (Math.random() - 0.5) * 10 : 0);
+            const x = CENTER.x + offset + Math.cos(ang) * r;
+            const y = CENTER.y + Math.sin(ang) * r;
+            if (i === 0) g.moveTo(x, y);
+            else g.lineTo(x, y);
+          }
+          g.strokeStyle = color;
+          g.lineWidth = 2;
+          g.stroke();
+        };
+        g.globalAlpha = presence;
+        if (bad) {
+          draw(-4, "rgba(255,50,160,0.8)");
+          draw(4, "rgba(40,220,255,0.8)");
+        } else {
+          draw(0, "rgba(17,17,17,0.75)");
+        }
+        g.globalAlpha = 1;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [analyserRef, audioRef]);
+
   return (
-    <svg viewBox="0 0 20 20" width={size} height={size} style={style} aria-hidden="true">
-      <path d="M10 0 C10.6 8 12 9.4 20 10 C12 10.6 10.6 12 10 20 C9.4 12 8 10.6 0 10 C8 9.4 9.4 8 10 0Z" fill="#fff" />
-    </svg>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute left-0 top-0"
+      style={{ width: BOARD_W, height: BOARD_H, zIndex: 30 }}
+    />
   );
 }
 
-const GLINTS = [
-  { x: 7, y: 22, s: 14, d: 0 },
-  { x: 44, y: 9, s: 10, d: 1.1 },
-  { x: 49, y: 86, s: 12, d: 2.1 },
-  { x: 93, y: 10, s: 16, d: 0.5 },
-  { x: 96, y: 78, s: 10, d: 1.7 },
-];
+// ── Record ─────────────────────────────────────────────────────────────
+const LABEL_PCT = (LABEL_R / RECORD_R) * 100;
+const OFF_LABEL = `radial-gradient(circle closest-side, transparent ${LABEL_PCT}%, #000 ${LABEL_PCT + 1}%)`;
 
-/** Top-down clear jewel case with a black tray, like a product shot. */
-function JewelCase({ shut, onOpen, dim }: { shut: boolean; onOpen: () => void; dim: boolean }) {
+function VinylRecord({ spinning, glitch, name }: { spinning: boolean; glitch: boolean; name: string }) {
   return (
     <div
-      className="absolute transition-[opacity,filter] duration-500"
+      className={`absolute rounded-full ${glitch ? "tt-glitch" : ""}`}
       style={{
-        left: CASE.x,
-        top: CASE.y,
-        width: CASE.size,
-        height: CASE.size,
-        opacity: dim ? 0.2 : 1,
-        filter: dim ? "blur(2px)" : undefined,
+        left: CENTER.x - RECORD_R,
+        top: CENTER.y - RECORD_R,
+        width: RECORD_R * 2,
+        height: RECORD_R * 2,
+        boxShadow: "0 2px 3px rgba(0,0,0,0.45), 0 10px 18px rgba(0,0,0,0.25)",
       }}
     >
-      {/* Black tray */}
+      {/* Spinning part: grooves and the centre label. */}
       <div
-        className="absolute inset-0 rounded-[18px]"
+        className="absolute inset-0 rounded-full"
         style={{
-          background: "radial-gradient(circle at 45% 40%, #1a1a1e, #050506 75%)",
-          boxShadow: "0 30px 60px rgba(0,0,0,0.65)",
+          animation: "tt-spin 1.8s linear infinite",
+          animationPlayState: spinning ? "running" : "paused",
+          background: "#0d0d0e",
+          backgroundImage:
+            "repeating-radial-gradient(circle closest-side, #0d0d0e 0 1.6px, #1b1b1d 1.6px 2.2px, #0d0d0e 2.2px 3px)",
         }}
       >
-        <div className="absolute inset-0 rounded-[18px] opacity-[0.18]" style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "screen" }} />
-        {/* Hub with four holes */}
+        {[0.52, 0.64, 0.76, 0.88].map((r) => (
+          <div
+            key={r}
+            className="absolute rounded-full"
+            style={{ inset: `${(1 - r) * 50}%`, boxShadow: "0 0 0 1.5px #050505, 0 0 0 2.5px rgba(255,255,255,0.05)" }}
+          />
+        ))}
+        <div className="absolute inset-0 rounded-full" style={{ boxShadow: "inset 0 0 0 2px #2a2a2c, inset 0 0 0 4px #0a0a0a" }} />
+        {/* Centre label */}
         <div
-          className="absolute rounded-full"
+          className="absolute overflow-hidden rounded-full"
           style={{
-            left: "50%",
-            top: "50%",
-            width: 128,
-            height: 128,
-            transform: "translate(-50%,-50%)",
-            background: "radial-gradient(circle, #0b0b0d 30%, #19191c 31%, #111113 60%)",
-            boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.22), 0 0 0 10px rgba(255,255,255,0.025)",
+            left: RECORD_R - LABEL_R,
+            top: RECORD_R - LABEL_R,
+            width: LABEL_R * 2,
+            height: LABEL_R * 2,
+            background: "radial-gradient(circle at 40% 35%, #f6f1e6, #e8e0cf)",
           }}
         >
-          {[45, 135, 225, 315].map((a) => (
-            <span
-              key={a}
-              className="absolute h-[13px] w-[13px] rounded-full bg-black"
-              style={{
-                left: `calc(50% + ${Math.cos((a * Math.PI) / 180) * 36}px - 6.5px)`,
-                top: `calc(50% + ${Math.sin((a * Math.PI) / 180) * 36}px - 6.5px)`,
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.15)",
-              }}
-            />
-          ))}
-          <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black" style={{ boxShadow: "0 0 0 1.5px rgba(255,255,255,0.2)" }} />
+          <div className="absolute inset-0 opacity-30" style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }} />
+          <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${INK}` }} />
+          <span className="absolute inset-x-0 top-[22px] text-center text-[8px] tracking-[0.15em]" style={{ fontFamily: MONO, color: INK }}>
+            IEEE CS · VIT
+          </span>
+          <span className="absolute inset-x-0 top-[33px] text-center text-[26px] leading-none" style={{ ...DISPLAY, color: INK }}>
+            ENROLL
+          </span>
+          <span className="absolute inset-x-0 bottom-[22px] text-center text-[9px] tracking-[0.1em]" style={{ fontFamily: MONO, color: PINK }}>
+            {name ? name.toUpperCase() : "SIDE A · 33⅓"}
+          </span>
         </div>
       </div>
 
-      {/* Clear plastic frame: bevelled edges and moulded ridges. */}
+      {/* Fixed sheen: light doesn't turn with the record. */}
       <div
-        className="pointer-events-none absolute inset-0 z-[25] rounded-[18px]"
+        className="pointer-events-none absolute inset-0 rounded-full"
         style={{
-          boxShadow:
-            "inset 0 0 0 1.5px rgba(255,255,255,0.85), inset 0 0 0 7px rgba(255,255,255,0.07), inset 0 0 0 8.5px rgba(255,255,255,0.45), inset 0 0 0 16px rgba(255,255,255,0.04), inset 0 0 0 17px rgba(255,255,255,0.25)",
-        }}
-      >
-        <div className="absolute left-[28px] right-[90px] top-[22px] h-px bg-white/35" />
-        <div className="absolute bottom-[22px] left-[120px] right-[28px] h-px bg-white/30" />
-        <div className="absolute bottom-[110px] right-[22px] top-[70px] w-px bg-white/35" />
-        <div className="absolute right-[30px] top-[180px] h-[60px] w-[5px] rounded-[2px] border border-white/40" />
-        {/* Clip tab on the left edge */}
-        <div
-          className="absolute rounded-[8px]"
-          style={{
-            left: 6,
-            top: CASE.size / 2 - 52,
-            width: 54,
-            height: 104,
-            background: "linear-gradient(90deg, rgba(255,255,255,0.55), rgba(255,255,255,0.18))",
-            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.8)",
-            backdropFilter: "blur(1.5px)",
-          }}
-        >
-          <div className="absolute left-[12px] top-[30px] h-[44px] w-[18px] rounded-[4px] border-2 border-white/70" />
-        </div>
-      </div>
-
-      {/* Lid: clear plastic over everything until clicked. */}
-      <button
-        type="button"
-        aria-label="Open the CD case"
-        disabled={!shut}
-        onClick={onOpen}
-        className="cd-anim absolute inset-0 z-[30] rounded-[18px]"
-        style={{
-          cursor: shut ? "pointer" : "default",
-          pointerEvents: shut ? "auto" : "none",
-          background: "rgba(220,226,236,0.06)",
-          backdropFilter: "blur(0.6px)",
-          boxShadow:
-            "inset 0 0 0 1.5px rgba(255,255,255,0.9), inset 0 0 0 9px rgba(255,255,255,0.05), inset 0 0 0 10px rgba(255,255,255,0.4)",
-          transformOrigin: "50% 0%",
-          transform: shut ? "perspective(1400px)" : "perspective(1400px) translateY(-70px) rotateX(55deg)",
-          opacity: shut ? 1 : 0,
-          transition: "transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.5s",
-        }}
-      >
-        <span
-          className="absolute inset-0 rounded-[18px]"
-          style={{
-            backgroundImage:
-              "linear-gradient(120deg, rgba(255,255,255,0) 22%, rgba(255,255,255,0.32) 30%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 58%, rgba(255,255,255,0.18) 62%, rgba(255,255,255,0) 66%)",
-          }}
-        />
-      </button>
-    </div>
-  );
-}
-
-interface DeckProps {
-  armDown: boolean;
-  armSkip: boolean;
-  powered: boolean;
-  spinning: boolean;
-  lcd: string;
-  lcdTone: "amber" | "red" | "green";
-  dim: boolean;
-}
-
-/** Brushed-aluminium reading deck with a platter and a tonearm. */
-function Deck({ armDown, armSkip, powered, spinning, lcd, lcdTone, dim }: DeckProps) {
-  const lcdColor = lcdTone === "red" ? "#ff4d5e" : lcdTone === "green" ? "#5dff9b" : "#ffb347";
-  return (
-    <div
-      className="absolute transition-[opacity,filter] duration-500"
-      style={{
-        left: DECK.x,
-        top: DECK.y,
-        width: DECK.w,
-        height: DECK.h,
-        opacity: dim ? 0.2 : 1,
-        filter: dim ? "blur(2px)" : undefined,
-      }}
-    >
-      {/* Body */}
-      <div
-        className="absolute inset-0 overflow-hidden rounded-[30px]"
-        style={{
-          backgroundImage: ALUMINIUM,
-          boxShadow:
-            "inset 0 1.5px 0 rgba(255,255,255,0.9), inset 0 -3px 0 rgba(0,0,0,0.18), 0 2px 0 #8d9199, 0 8px 0 #2a2c30, 0 34px 60px rgba(0,0,0,0.7)",
-        }}
-      >
-        <div className="absolute inset-0" style={{ backgroundImage: BRUSHED, backgroundSize: "600px 300px", mixBlendMode: "overlay", opacity: 0.55 }} />
-        <div className="absolute inset-0" style={{ backgroundImage: "linear-gradient(115deg, rgba(255,255,255,0.35), rgba(255,255,255,0) 35%, rgba(0,0,0,0.06) 70%, rgba(255,255,255,0.12))" }} />
-      </div>
-
-      {/* Platter: spun-metal rim with strobe dots, black grooved mat. */}
-      <div
-        className="absolute rounded-full"
-        style={{
-          left: PLATTER.cx - PLATTER.size / 2,
-          top: PLATTER.cy - PLATTER.size / 2,
-          width: PLATTER.size,
-          height: PLATTER.size,
-          boxShadow: "0 3px 0 rgba(0,0,0,0.25), 0 10px 24px rgba(0,0,0,0.35)",
-        }}
-      >
-        <div
-          className="absolute inset-0 rounded-full"
-          style={{
-            backgroundImage: `repeating-conic-gradient(#d8dbe0 0 1.5deg, #8b9098 1.5deg 3deg)`,
-            animation: spinning ? "cd-spin 0.7s linear infinite" : undefined,
-          }}
-        />
-        <div
-          className="absolute rounded-full"
-          style={{ inset: 9, backgroundImage: SPUN_METAL, boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.35)" }}
-        />
-        <div
-          className="absolute rounded-full"
-          style={{
-            inset: 16,
-            background: "#121214",
-            backgroundImage:
-              "repeating-radial-gradient(circle, rgba(255,255,255,0) 0 5px, rgba(255,255,255,0.06) 5px 6.5px), radial-gradient(circle at 40% 35%, #2a2a2e, #0c0c0e 70%)",
-            boxShadow: "inset 0 2px 6px rgba(0,0,0,0.8)",
-          }}
-        />
-        {/* Spindle */}
-        <div
-          className="absolute left-1/2 top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ backgroundImage: SPUN_METAL, boxShadow: "0 2px 3px rgba(0,0,0,0.6)" }}
-        />
-      </div>
-
-      {/* LCD */}
-      <div
-        className="absolute flex items-center rounded-[6px] px-3"
-        style={{
-          left: 120,
-          top: 412,
-          width: 226,
-          height: 36,
-          background: "linear-gradient(180deg, #0b0c0e, #17191c)",
-          boxShadow: "inset 0 2px 4px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.8)",
-        }}
-      >
-        <span
-          className="truncate text-[15px] font-bold uppercase"
-          style={{
-            fontFamily: MONO,
-            letterSpacing: "0.16em",
-            color: lcdColor,
-            textShadow: `0 0 8px ${lcdColor}`,
-            opacity: powered ? 1 : 0.35,
-          }}
-        >
-          {lcd}
-        </span>
-      </div>
-
-      {/* Speed knob */}
-      <span className="absolute left-[34px] top-[382px] text-[9px]" style={ENGRAVED}>
-        33 · 45
-      </span>
-      <div
-        className="absolute rounded-full"
-        style={{
-          left: 34,
-          top: 398,
-          width: 58,
-          height: 58,
-          backgroundImage: SPUN_METAL,
-          boxShadow: "0 0 0 1px rgba(0,0,0,0.25), 0 4px 8px rgba(0,0,0,0.35), inset 0 1px 0 #fff",
-        }}
-      >
-        <span className="absolute left-1/2 top-[6px] h-[14px] w-[3px] -translate-x-1/2 rounded-full bg-[#2b2d31]" />
-      </div>
-
-      {/* Red power switch */}
-      <span className="absolute left-[372px] top-[382px] text-[9px]" style={ENGRAVED}>
-        OFF · ON
-      </span>
-      <div
-        className="absolute rounded-full"
-        style={{
-          left: 380,
-          top: 404,
-          width: 48,
-          height: 48,
-          background: "radial-gradient(circle at 40% 35%, #e9ebee, #b5bac2)",
-          boxShadow: "0 0 0 1px rgba(0,0,0,0.25), 0 3px 6px rgba(0,0,0,0.3)",
-        }}
-      >
-        <span
-          className="absolute left-1/2 top-1/2 h-[34px] w-[14px] rounded-[7px]"
-          style={{
-            background: "linear-gradient(90deg, #ff5a4a, #d61f1f 60%, #a31212)",
-            boxShadow: "0 3px 5px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.5)",
-            transform: `translate(-50%,-50%) rotate(${powered ? 40 : -40}deg)`,
-            transition: "transform 0.25s cubic-bezier(0.4, 1.6, 0.5, 1)",
-          }}
-        />
-      </div>
-      <span
-        className="absolute h-[7px] w-[7px] rounded-full"
-        style={{
-          left: 446,
-          top: 424,
-          background: powered ? "#ff3b3b" : "#5a2a2a",
-          boxShadow: powered ? "0 0 8px #ff3b3b" : "none",
+          backgroundImage:
+            "conic-gradient(from 0deg, rgba(255,255,255,0) 0deg 25deg, rgba(255,255,255,0.16) 40deg, rgba(255,255,255,0) 58deg 205deg, rgba(255,255,255,0.12) 220deg, rgba(255,255,255,0) 238deg)",
+          WebkitMaskImage: OFF_LABEL,
+          maskImage: OFF_LABEL,
         }}
       />
-
-      <span className="absolute left-[30px] top-[20px] text-[9px]" style={ENGRAVED}>
-        DISC READER · SL-27
-      </span>
-
-      {/* Tonearm */}
+      {/* Spindle */}
       <div
-        className={`cd-anim absolute ${armSkip ? "cd-arm-skip" : ""}`}
+        className="absolute rounded-full"
         style={{
-          left: PIVOT.x,
-          top: PIVOT.y,
-          width: 0,
-          height: 0,
-          zIndex: 50,
-          transform: `rotate(${armDown ? 33 : 4}deg)`,
-          transition: "transform 0.9s cubic-bezier(0.45, 0, 0.25, 1)",
-          filter: "drop-shadow(5px 10px 6px rgba(0,0,0,0.45))",
+          left: RECORD_R - 5,
+          top: RECORD_R - 5,
+          width: 10,
+          height: 10,
+          background: "radial-gradient(circle at 35% 30%, #ffffff, #9a9ea6 60%, #5d6168)",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.6)",
         }}
-      >
-        {/* Counterweight */}
-        <div
-          className="absolute rounded-[6px]"
-          style={{
-            left: -17,
-            top: -78,
-            width: 34,
-            height: 44,
-            background: "repeating-linear-gradient(180deg, #2a2b2f 0 3px, #3d3f44 3px 5px)",
-            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.15)",
-          }}
-        />
-        {/* Arm tube */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            left: -4,
-            top: -36,
-            width: 8,
-            height: 262,
-            background: "linear-gradient(90deg, #8e939b, #f6f7f9 45%, #a7acb4 70%, #6c7178)",
-          }}
-        />
-        {/* Headshell */}
-        <div
-          className="absolute rounded-[4px]"
-          style={{
-            left: -13,
-            top: 214,
-            width: 26,
-            height: 40,
-            background: "linear-gradient(90deg, #2c2d31, #4a4c52 50%, #222326)",
-            transform: "rotate(-18deg)",
-            transformOrigin: "50% 0%",
-            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.18)",
-          }}
-        >
-          <span className="absolute left-[18px] top-[6px] h-[3px] w-[16px] rounded-full bg-[#b9bdc4]" />
-        </div>
-        {/* Pivot */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            left: -30,
-            top: -30,
-            width: 60,
-            height: 60,
-            backgroundImage: SPUN_METAL,
-            boxShadow: "0 0 0 1px rgba(0,0,0,0.3), inset 0 0 0 9px rgba(0,0,0,0.08)",
-          }}
-        />
-        <div className="absolute left-[-10px] top-[-10px] h-[20px] w-[20px] rounded-full bg-[#1f2023]" />
-      </div>
+      />
     </div>
   );
 }
+
+// ── Tonearm ────────────────────────────────────────────────────────────
+const HEAD = { x: TIP.x + 6, y: TIP.y - 20 };
+const TUBE = `M0 0 L-1 44 C 2 90, 14 120, 14 168 C 14 205, 4 222, -12 240 L ${HEAD.x} ${HEAD.y}`;
+
+function Tonearm({
+  angle,
+  dragging,
+  canDrop,
+  skip,
+  onPointerDown,
+}: {
+  angle: number;
+  dragging: boolean;
+  canDrop: boolean;
+  skip: boolean;
+  onPointerDown: (e: ReactPointerEvent) => void;
+}) {
+  return (
+    <div
+      className={`absolute ${skip ? "tt-skip" : ""}`}
+      style={{
+        left: PIVOT.x,
+        top: PIVOT.y,
+        width: 0,
+        height: 0,
+        zIndex: 20,
+        transform: `rotate(${angle}deg)`,
+        transition: dragging ? "none" : "transform 0.9s cubic-bezier(0.45, 0, 0.25, 1)",
+      }}
+    >
+      <svg
+        width={120}
+        height={340}
+        viewBox="-60 -30 120 340"
+        className="absolute"
+        style={{ left: -60, top: -30, overflow: "visible", filter: "drop-shadow(6px 9px 4px rgba(0,0,0,0.35))" }}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="tt-tube" x1="0" x2="1">
+            <stop offset="0" stopColor="#7d8189" />
+            <stop offset="0.45" stopColor="#f5f6f8" />
+            <stop offset="0.75" stopColor="#a6aab2" />
+            <stop offset="1" stopColor="#6d7178" />
+          </linearGradient>
+        </defs>
+        <path d={TUBE} fill="none" stroke="#4d5057" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={TUBE} fill="none" stroke="url(#tt-tube)" strokeWidth={6.5} strokeLinecap="round" strokeLinejoin="round" />
+        {/* Headshell + cartridge */}
+        <g transform={`translate(${HEAD.x} ${HEAD.y}) rotate(28)`}>
+          <rect x={-11} y={-4} width={22} height={34} rx={3} fill="#1b1b1e" stroke="#3b3c41" />
+          <rect x={-7} y={18} width={14} height={14} rx={2} fill="#2c2d31" />
+          <rect x={-1} y={30} width={2} height={5} fill="#c9ccd2" />
+          <path d="M10 2 L26 -6" stroke="#b9bdc4" strokeWidth={3} strokeLinecap="round" />
+        </g>
+        <circle r={11} fill="url(#tt-tube)" stroke="#4d5057" strokeWidth={1.5} />
+        <circle r={3.5} fill="#2b2d31" />
+      </svg>
+
+      {/* Grab handle on the headshell */}
+      <button
+        type="button"
+        aria-label="Drop the needle to sign in with Google"
+        disabled={!canDrop}
+        onPointerDown={onPointerDown}
+        className="absolute rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+        style={{
+          left: HEAD.x - 32,
+          top: HEAD.y - 30,
+          width: 64,
+          height: 72,
+          cursor: canDrop ? (dragging ? "grabbing" : "grab") : "default",
+          touchAction: "none",
+          outlineColor: PINK,
+        }}
+      />
+    </div>
+  );
+}
+
+// ── Sleeve ─────────────────────────────────────────────────────────────
+interface SleeveProps {
+  open: boolean;
+  busy: boolean;
+  username: string;
+  mobile: string;
+  errors: { username?: string; mobile?: string };
+  onUsername: (v: string) => void;
+  onMobile: (v: string) => void;
+  onSubmit: (e: FormEvent) => void;
+}
+
+function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, onSubmit }: SleeveProps) {
+  const field =
+    "w-full border-b-2 bg-transparent pb-[2px] text-[24px] tracking-normal placeholder:text-black/25 focus:outline-none";
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      aria-hidden={!open}
+      className="absolute"
+      style={{
+        left: 690,
+        top: 168,
+        width: 350,
+        height: 350,
+        zIndex: 35,
+        transform: open ? "translateX(0) rotate(2deg)" : "translateX(-280px) rotate(0deg)",
+        opacity: open ? 1 : 0,
+        pointerEvents: open ? "auto" : "none",
+        transition: "transform 0.8s cubic-bezier(0.2, 0.8, 0.25, 1), opacity 0.4s",
+      }}
+    >
+      {/* Card stock with ring wear and grain */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: "linear-gradient(160deg, #f4efe4, #e9e1d0)",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7), 0 18px 32px rgba(0,0,0,0.22), 0 3px 6px rgba(0,0,0,0.15)",
+        }}
+      >
+        <div className="absolute inset-0 opacity-40" style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }} />
+        <div
+          className="absolute rounded-full"
+          style={{ inset: 14, boxShadow: "inset 0 0 0 10px rgba(120,100,70,0.07), inset 0 0 0 11px rgba(120,100,70,0.1)" }}
+        />
+        <div className="absolute inset-y-0 left-0 w-[6px]" style={{ background: "linear-gradient(90deg, rgba(0,0,0,0.12), rgba(0,0,0,0))" }} />
+      </div>
+
+      <div className="relative flex h-full flex-col p-7" style={{ color: INK }}>
+        <div className="flex items-baseline justify-between text-[10px] tracking-[0.3em]" style={{ fontFamily: MONO }}>
+          <span>SIDE A</span>
+          <span>FIRST PRESSING</span>
+        </div>
+        <h2 className="mt-1 text-[54px] leading-[0.9]" style={DISPLAY}>
+          ENROLL &apos;27
+        </h2>
+        <p className="mt-1 -rotate-2 text-[16px]" style={{ ...MARKER, color: PINK }}>
+          new here? write your tracklist
+        </p>
+
+        <div className="mt-4 flex flex-col" style={{ fontFamily: MONO }}>
+          <label className="flex items-end gap-3 text-[11px] tracking-[0.2em]">
+            <span className="pb-[6px]">01</span>
+            <span className="flex flex-1 flex-col">
+              <span>USERNAME</span>
+              <input
+                value={username}
+                onChange={(e) => onUsername(e.target.value)}
+                maxLength={20}
+                placeholder="pick one"
+                tabIndex={open ? 0 : -1}
+                aria-invalid={!!errors.username}
+                className={field}
+                style={{ ...MARKER, borderColor: INK }}
+              />
+            </span>
+          </label>
+          <span className="h-5 pl-8 text-[12px]" style={{ ...MARKER, color: "#d4145a" }}>
+            {errors.username}
+          </span>
+          <label className="flex items-end gap-3 text-[11px] tracking-[0.2em]">
+            <span className="pb-[6px]">02</span>
+            <span className="flex flex-1 flex-col">
+              <span>MOBILE</span>
+              <input
+                value={mobile}
+                onChange={(e) => onMobile(e.target.value)}
+                inputMode="tel"
+                autoComplete="tel-national"
+                maxLength={14}
+                placeholder="98765 43210"
+                tabIndex={open ? 0 : -1}
+                aria-invalid={!!errors.mobile}
+                className={field}
+                style={{ ...MARKER, borderColor: INK }}
+              />
+            </span>
+          </label>
+          <span className="h-5 pl-8 text-[12px]" style={{ ...MARKER, color: "#d4145a" }}>
+            {errors.mobile}
+          </span>
+        </div>
+
+        <button
+          type="submit"
+          disabled={busy}
+          tabIndex={open ? 0 : -1}
+          className="mt-auto flex cursor-pointer items-center justify-center gap-2 self-start rounded-full px-6 py-2.5 text-[12px] font-bold tracking-[0.25em] text-white active:translate-y-[1px] disabled:opacity-60"
+          style={{ background: INK, fontFamily: MONO }}
+        >
+          {busy ? "PRESSING…" : "▶ PRESS IT"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ── Stage ──────────────────────────────────────────────────────────────
+const PHOTO_MASK =
+  "linear-gradient(90deg, transparent, #000 1.5%, #000 98.5%, transparent), linear-gradient(transparent, #000 2%, #000 98%, transparent)";
 
 export function LoginStage() {
   const router = useRouter();
   const boxRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
-  const [phase, setPhase] = useState<Phase>("closed");
-  const [look, setLook] = useState<DiscLook>("holo");
-  const [scratches, setScratches] = useState(0);
-  const [shake, setShake] = useState(false);
-  const [armDown, setArmDown] = useState(false);
-  const [armSkip, setArmSkip] = useState(false);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [angle, setAngle] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [skip, setSkip] = useState(false);
+  const [glitch, setGlitch] = useState(false);
+  const [name, setName] = useState("");
 
   const [username, setUsername] = useState("");
   const [mobile, setMobile] = useState("");
   const [errors, setErrors] = useState<{ username?: string; mobile?: string }>({});
-  const [savedName, setSavedName] = useState("");
+
+  const audio = useTurntableAudio();
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -456,47 +628,80 @@ export function LoginStage() {
     return () => ro.disconnect();
   }, []);
 
-  const insert = async () => {
-    if (phase !== "open") return;
-    setPhase("toDeck");
-    await wait(820);
-    setPhase("reading");
-    setArmDown(true);
+  const canDrop = phase === "idle" || phase === "rejected";
+  const spinning = phase !== "idle";
 
-    const [result] = await Promise.all([signInWithGoogle(), wait(1800)]);
+  const drop = async () => {
+    setAngle(DROP_ANGLE);
+    setPhase("reading");
+    void audio.play();
+    await wait(900);
+
+    const [result] = await Promise.all([signInWithGoogle(), wait(2200)]);
 
     if (result.status === "not_listed") {
-      setArmSkip(true);
-      setShake(true);
-      setLook("glitch");
-      setScratches((n) => n + 1);
+      audio.scratch();
+      setSkip(true);
+      setGlitch(true);
       setPhase("rejected");
-      await wait(650);
-      setArmSkip(false);
-      setShake(false);
-      setArmDown(false);
+      await wait(500);
+      setSkip(false);
+      setAngle(0);
+      await wait(500);
+      setGlitch(false);
       return;
     }
 
     if (result.user.username) {
-      setSavedName(result.user.username);
+      setName(result.user.username);
       setPhase("welcome");
-      await wait(2200);
+      await wait(2400);
+      await audio.fadeOut();
       router.push(ROUTES.DOMAINS);
       return;
     }
 
-    setArmDown(false);
-    await wait(700);
-    setPhase("label");
+    setPhase("sleeve");
   };
 
-  const retry = () => {
-    setLook("holo");
-    setPhase("open");
+  // Drag the arm across and let go past halfway to drop it, or just click it.
+  const onArmDown = (e: ReactPointerEvent) => {
+    if (!canDrop) return;
+    e.preventDefault();
+    const board = boardRef.current;
+    if (!board) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let moved = false;
+    let current = 0;
+    setDragging(true);
+
+    const rest = Math.atan2(TIP.y, TIP.x);
+    const toAngle = (cx: number, cy: number) => {
+      const rect = board.getBoundingClientRect();
+      const x = (cx - rect.left) / scale - PIVOT.x;
+      const y = (cy - rect.top) / scale - PIVOT.y;
+      const deg = ((Math.atan2(y, x) - rest) * 180) / Math.PI;
+      return Math.max(0, Math.min(DROP_ANGLE, deg));
+    };
+
+    const move = (ev: PointerEvent) => {
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 4) moved = true;
+      current = toAngle(ev.clientX, ev.clientY);
+      setAngle(current);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setDragging(false);
+      if (!moved || current > DROP_ANGLE * 0.55) void drop();
+      else setAngle(0);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   };
 
-  const burn = async (event: FormEvent) => {
+  const press = async (event: FormEvent) => {
     event.preventDefault();
     const next = {
       username: usernameError(username) ?? undefined,
@@ -504,50 +709,16 @@ export function LoginStage() {
     };
     setErrors(next);
     if (next.username || next.mobile) return;
-    setSavedName(username.trim());
-    setLook("glow");
-    setPhase("burning");
+    setPhase("saving");
     await Promise.all([
       saveProfile({ username: username.trim(), mobile: normaliseMobile(mobile) }),
-      wait(2200),
+      wait(1200),
     ]);
+    setName(username.trim());
     setPhase("done");
-    await wait(1300);
+    await wait(1800);
+    await audio.fadeOut();
     router.push(ROUTES.DOMAINS);
-  };
-
-  const spot =
-    phase === "closed" || phase === "open"
-      ? SPOTS.case
-      : phase === "label" || phase === "burning" || phase === "done"
-        ? SPOTS.desk
-        : SPOTS.deck;
-  const onDesk = spot === SPOTS.desk;
-  const onDeck = spot === SPOTS.deck;
-  const spinning = phase === "reading" || phase === "welcome" || phase === "burning";
-  const powered = phase !== "closed" && phase !== "open";
-
-  const lcd: Record<Phase, string> = {
-    closed: "no disc",
-    open: "insert disc",
-    toDeck: "loading",
-    reading: "reading…",
-    rejected: "not on list",
-    welcome: `hi ${savedName}`,
-    label: "label disc",
-    burning: "burning…",
-    done: "verified ✓",
-  };
-  const hint: Record<Phase, string> = {
-    closed: "Tap the case to open it",
-    open: "Put the disc in the reader",
-    toDeck: "Loading disc",
-    reading: "Checking you're on the list",
-    rejected: "Disc unreadable",
-    welcome: `Welcome back, ${savedName}`,
-    label: "First time here — label your disc",
-    burning: "Burning your disc",
-    done: "You're in",
   };
 
   return (
@@ -556,209 +727,135 @@ export function LoginStage() {
       className="relative flex flex-1 overflow-hidden"
       style={{
         minHeight: "calc(100dvh - 72px)",
-        background: "radial-gradient(ellipse at 50% 40%, #1b1a22 0%, #0b0b0e 55%, #050506 100%)",
+        background: "radial-gradient(ellipse at 35% 45%, #fbfbfc 0%, #ececef 55%, #dcdce0 100%)",
       }}
     >
       <style>{`
-        @keyframes cd-spin { to { transform: rotate(360deg); } }
-        @keyframes cd-twinkle { 0%,100% { transform: scale(0.4); opacity: .3 } 50% { transform: scale(1); opacity: 1 } }
-        @keyframes cd-shake-k { 0%,100% { transform: translate(0,0) } 20% { transform: translate(-7px,2px) skewX(5deg) } 40% { transform: translate(6px,-3px) } 60% { transform: translate(-4px,1px) skewX(-4deg) } 80% { transform: translate(3px,2px) } }
-        @keyframes cd-arm-skip-k { 0%,100% { translate: 0 0 } 25% { translate: -8px 4px } 50% { translate: 6px -3px } 75% { translate: -3px 2px } }
-        @keyframes cd-float { 0%,100% { transform: translate(-50%, 0) rotate(-5deg) } 50% { transform: translate(-50%, -6px) rotate(-5deg) } }
-        @keyframes cd-pop { from { transform: translateY(14px) rotate(-6deg); opacity: 0 } to { transform: translateY(0) rotate(-3deg); opacity: 1 } }
-        .cd-shake { animation: cd-shake-k .11s steps(2) 6; }
-        .cd-arm-skip { animation: cd-arm-skip-k .09s steps(2) 6; }
+        @keyframes tt-spin { to { transform: rotate(360deg); } }
+        @keyframes tt-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 2px } 50% { translate: 5px -3px } 75% { translate: -3px 2px } }
+        @keyframes tt-hint { 0%,100% { transform: translate(0,0) rotate(-4deg) } 50% { transform: translate(-4px,4px) rotate(-4deg) } }
+        .tt-skip { animation: tt-shake .08s steps(2) 6; }
+        .tt-glitch { animation: tt-shake .1s steps(2) 6; filter: drop-shadow(-6px 0 0 rgba(255,50,160,.7)) drop-shadow(6px 0 0 rgba(40,220,255,.7)); }
         @media (prefers-reduced-motion: reduce) {
-          .cd-anim, .cd-shake, .cd-arm-skip { animation: none !important; transition: none !important; }
+          .tt-skip, .tt-glitch { animation: none !important; }
         }
       `}</style>
-
-      {/* Film grain over the whole scene. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[40] opacity-[0.09]"
-        style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "screen" }}
+        className="pointer-events-none absolute inset-0 opacity-[0.25]"
+        style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }}
       />
-      {GLINTS.map((g, i) => (
-        <Glint
-          key={i}
-          size={g.s}
-          style={{
-            position: "absolute",
-            left: `${g.x}%`,
-            top: `${g.y}%`,
-            animation: `cd-twinkle 3s ease-in-out ${g.d}s infinite`,
-          }}
-        />
-      ))}
 
       <div ref={boxRef} className="absolute inset-0 flex items-center justify-center p-4">
         <div
+          ref={boardRef}
           className="relative shrink-0"
           style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})` }}
         >
-          <h1 className="absolute left-[50px] top-[6px] text-[84px] leading-none tracking-tight" style={CHROME_TEXT}>
-            LOG IN
-          </h1>
-          <p
-            aria-live="polite"
-            className="absolute left-[54px] top-[100px] text-[12px] uppercase text-white/55"
-            style={{ fontFamily: MONO, letterSpacing: "0.22em" }}
-          >
-            {hint[phase]}
-          </p>
+          <div className="absolute" style={{ left: 690, top: 40, width: 360, color: INK }}>
+            <span className="text-[11px] tracking-[0.3em]" style={{ fontFamily: MONO }}>
+              IEEE CS · ENROLLMENTS 2027
+            </span>
+            <h1 className="text-[104px] leading-[0.85]" style={DISPLAY}>
+              LOG IN
+            </h1>
+          </div>
 
-          <JewelCase shut={phase === "closed"} onOpen={() => setPhase("open")} dim={onDesk} />
-          <Deck
-            armDown={armDown}
-            armSkip={armSkip}
-            powered={powered}
-            spinning={spinning}
-            lcd={lcd[phase]}
-            lcdTone={phase === "rejected" ? "red" : phase === "welcome" || phase === "done" ? "green" : "amber"}
-            dim={onDesk}
-          />
-
-          {/* ── The disc ─────────────────────────────── */}
-          <div
-            className="cd-anim absolute"
-            style={{
-              left: spot.x - spot.size / 2,
-              top: spot.y - spot.size / 2,
-              width: spot.size,
-              height: spot.size,
-              // Under the case's clear frame, under the tonearm on the deck.
-              zIndex: spot === SPOTS.case ? 20 : onDeck && phase !== "toDeck" ? 5 : 35,
-              pointerEvents: phase === "closed" ? "none" : "auto",
-              transition:
-                "left 0.8s cubic-bezier(0.5, 0, 0.2, 1), top 0.8s cubic-bezier(0.5, 0, 0.2, 1), width 0.8s, height 0.8s",
-            }}
-          >
-            <CdDisc
-              size={spot.size}
-              look={look}
-              scratches={scratches}
-              spinning={spinning}
-              shake={shake}
-              style={{ transition: "width 0.8s, height 0.8s" }}
-            >
-              {phase === "open" && (
-                <button
-                  type="button"
-                  onClick={insert}
-                  className="absolute left-1/2 top-[11%] flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-white/95 px-4 py-2 text-[14px] font-semibold text-[#1d1d1f]"
-                  style={{
-                    boxShadow: "0 6px 16px rgba(0,0,0,0.45), inset 0 -2px 0 rgba(0,0,0,0.08)",
-                    animation: "cd-float 2.2s ease-in-out infinite",
-                  }}
-                >
-                  <GoogleGIcon className="h-5 w-5" />
-                  <span>Sign in with Google</span>
-                </button>
-              )}
-
-              {(phase === "welcome" || phase === "burning" || phase === "done") && (
-                <span
-                  className="absolute inset-x-0 top-[17%] -rotate-6 text-center text-white"
-                  style={{ ...MARKER, fontSize: spot.size / 9, textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}
-                >
-                  {savedName}
-                </span>
-              )}
-            </CdDisc>
-
-            {phase === "label" && (
-              <form onSubmit={burn} noValidate className="absolute inset-0">
-                <label className="absolute left-1/2 top-[13%] flex w-[60%] -translate-x-1/2 -rotate-3 flex-col items-center text-white">
-                  <span className="text-[10px] tracking-[0.3em] text-white/70" style={{ fontFamily: MONO }}>
-                    USERNAME
-                  </span>
-                  <input
-                    autoFocus
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    maxLength={20}
-                    placeholder="pick one"
-                    aria-invalid={!!errors.username}
-                    className="w-full border-b-2 border-white/80 bg-transparent text-center text-[28px] text-white placeholder:text-white/30 focus:outline-none"
-                    style={{ ...MARKER, textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}
-                  />
-                  <span className="h-5 text-[12px] text-[#ff7a8a]" style={MARKER}>
-                    {errors.username}
-                  </span>
-                </label>
-
-                <label className="absolute bottom-[12%] left-1/2 flex w-[58%] -translate-x-1/2 rotate-2 flex-col items-center text-white">
-                  <span className="text-[10px] tracking-[0.3em] text-white/70" style={{ fontFamily: MONO }}>
-                    MOBILE
-                  </span>
-                  <input
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    inputMode="tel"
-                    autoComplete="tel-national"
-                    maxLength={14}
-                    placeholder="98765 43210"
-                    aria-invalid={!!errors.mobile}
-                    className="w-full border-b-2 border-white/80 bg-transparent text-center text-[26px] text-white placeholder:text-white/30 focus:outline-none"
-                    style={{ ...MARKER, textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}
-                  />
-                  <span className="h-5 text-[12px] text-[#ff7a8a]" style={MARKER}>
-                    {errors.mobile}
-                  </span>
-                </label>
-
-                <button
-                  type="submit"
-                  className="absolute -bottom-[76px] left-1/2 flex -translate-x-1/2 cursor-pointer items-center gap-3 rounded-full px-8 py-3 text-[15px] font-bold tracking-[0.25em] text-[#2a2c30] active:translate-y-[2px]"
-                  style={{
-                    backgroundImage: ALUMINIUM,
-                    boxShadow: "inset 0 1px 0 #fff, 0 3px 0 #6b6f76, 0 12px 24px rgba(0,0,0,0.6)",
-                    fontFamily: MONO,
-                  }}
-                >
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ background: "radial-gradient(circle at 35% 30%, #ff7a6a, #c81414)", boxShadow: "0 0 8px #ff3b3b" }}
-                  />
-                  BURN
-                </button>
-              </form>
+          <div aria-live="polite" className="absolute" style={{ left: 692, top: 190, width: 340, color: INK }}>
+            {phase === "idle" && (
+              <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
+                Drop the needle on the record to sign in with your Google account.
+              </p>
+            )}
+            {phase === "reading" && (
+              <p className="text-[13px] tracking-[0.2em]" style={{ fontFamily: MONO }}>
+                READING… CHECKING THE LIST
+              </p>
+            )}
+            {phase === "rejected" && (
+              <div>
+                <p className="text-[34px] leading-tight" style={{ ...MARKER, color: PINK }}>
+                  scratch! not on the list
+                </p>
+                <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
+                  That Google account isn&apos;t on the enrollment list. Drop the needle again with the email you
+                  enrolled with.
+                </p>
+              </div>
+            )}
+            {phase === "welcome" && (
+              <p className="text-[36px] leading-tight" style={MARKER}>
+                welcome back, {name} ♪
+              </p>
+            )}
+            {phase === "done" && (
+              <p className="text-[36px] leading-tight" style={MARKER}>
+                pressed. you&apos;re in, {name} ♪
+              </p>
             )}
           </div>
 
-          {/* ── Note when the disc is rejected ───────── */}
-          {phase === "rejected" && (
+          <Sleeve
+            open={phase === "sleeve" || phase === "saving"}
+            busy={phase === "saving"}
+            username={username}
+            mobile={mobile}
+            errors={errors}
+            onUsername={setUsername}
+            onMobile={setMobile}
+            onSubmit={press}
+          />
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={PHOTO.src}
+            alt=""
+            draggable={false}
+            className="absolute select-none"
+            style={{
+              left: DECK.x,
+              top: DECK.y,
+              width: PHOTO.w * K,
+              height: PHOTO.h * K,
+              zIndex: 12,
+              filter: "drop-shadow(0 26px 30px rgba(0,0,0,0.22))",
+              WebkitMaskImage: PHOTO_MASK,
+              WebkitMaskComposite: "source-in",
+              maskImage: PHOTO_MASK,
+              maskComposite: "intersect",
+            }}
+          />
+          <div className="absolute inset-0" style={{ zIndex: 14, pointerEvents: "none" }}>
+            <VinylRecord spinning={spinning} glitch={glitch} name={name} />
+          </div>
+          <Tonearm angle={angle} dragging={dragging} canDrop={canDrop} skip={skip} onPointerDown={onArmDown} />
+
+          {phase === "idle" && !dragging && (
             <div
-              role="alert"
-              className="absolute z-[45] w-[250px] p-5 text-[#26241c]"
-              style={{
-                left: 330,
-                top: 430,
-                background: "linear-gradient(170deg, #fff6a3, #f3e47a)",
-                boxShadow: "0 18px 30px rgba(0,0,0,0.55), inset 0 -10px 18px rgba(0,0,0,0.05)",
-                animation: "cd-pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both",
-              }}
+              className="pointer-events-none absolute"
+              style={{ left: 556, top: 470, zIndex: 25, color: PINK, animation: "tt-hint 1.6s ease-in-out infinite" }}
             >
-              <span
-                className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-2"
-                style={{ background: "rgba(255,255,255,0.45)", backdropFilter: "blur(1px)" }}
-              />
-              <p className="text-[22px] leading-tight" style={MARKER}>
-                disc unreadable!
-              </p>
-              <p className="mt-1 text-[14px] leading-snug">
-                That Google account isn&apos;t on the enrollment list. Try the email you enrolled with.
-              </p>
-              <button
-                type="button"
-                onClick={retry}
-                className="mt-3 cursor-pointer rounded-full bg-[#1d1d1f] px-4 py-1.5 text-[13px] font-semibold text-white active:translate-y-[1px]"
-              >
-                ⏏ Eject &amp; try again
-              </button>
+              <svg width="80" height="50" viewBox="0 0 80 50" aria-hidden="true" className="absolute -left-[64px] -top-[30px]">
+                <path
+                  d="M74 40 C 50 44, 26 34, 12 12 M12 12 L 26 14 M12 12 L 14 26"
+                  fill="none"
+                  stroke={PINK}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="text-[22px]" style={MARKER}>
+                drop the needle
+              </span>
             </div>
           )}
+
+          <Waves
+            active={spinning && phase !== "rejected"}
+            glitch={glitch}
+            analyserRef={audio.analyserRef}
+            audioRef={audio.audioRef}
+          />
         </div>
       </div>
     </section>
