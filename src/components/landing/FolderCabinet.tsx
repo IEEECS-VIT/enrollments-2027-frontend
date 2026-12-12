@@ -76,8 +76,9 @@ function tabPath(tabX: number) {
 /** Where a folder sits, given its distance from the front (k). */
 function folderPose(k: number) {
   if (k < 0) {
-    // Flipped past: it tips forward and sinks behind the drawer front.
-    return { yPercent: 45, scale: 0.94, rotateX: -55, autoAlpha: 0 };
+    // Flipped past: it tips forward and slides down into the drawer, where
+    // the drawer front hides it. It never fades out.
+    return { yPercent: 90, scale: 0.96, rotateX: -50, autoAlpha: 1 };
   }
   if (k === 0) return { yPercent: 0, scale: 1, rotateX: 0, autoAlpha: 1 };
   const depth = Math.min(k, MAX_VISIBLE_BEHIND);
@@ -270,6 +271,8 @@ export function FolderCabinet() {
             duration: first || reduce ? 0 : FLIP_DURATION,
             ease: k < 0 ? "power2.in" : "expo.out",
             overwrite: "auto",
+            // Once it has sunk out of sight, tuck it behind the whole stack.
+            onComplete: k < 0 ? () => void (el.style.zIndex = String(10 + i)) : undefined,
           });
         }
 
@@ -388,6 +391,8 @@ export function FolderCabinet() {
           width: "min(94vw, 980px, calc((100dvh - var(--navbar-height) - 1.5rem) * 1000 / 860))",
           aspectRatio: "1000 / 860",
           perspective: "1400px",
+          // Files that sink into the drawer disappear at its bottom edge.
+          clipPath: "inset(-60% -30% 0 -30%)",
         }}
       >
         {/* Dark inner walls of the drawer, behind the files. */}
