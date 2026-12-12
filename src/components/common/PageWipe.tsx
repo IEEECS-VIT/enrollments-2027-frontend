@@ -1,0 +1,80 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import gsap from "gsap";
+
+const EVENT = "page-wipe";
+
+/** Ask the shell to cover the screen, change page, then uncover it. */
+export function wipeTo(href: string) {
+  window.dispatchEvent(new CustomEvent<string>(EVENT, { detail: href }));
+}
+
+/**
+ * Page change as two sheets of card: they slide up over the screen, the next
+ * page loads underneath, and they carry on up and away to reveal it.
+ */
+export function PageWipe() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const backRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const coveredFromRef = useRef<string | null>(null);
+  const [label, setLabel] = useState("");
+
+  useEffect(() => {
+    const onWipe = (event: Event) => {
+      const href = (event as CustomEvent<string>).detail;
+      if (!href || coveredFromRef.current) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        router.push(href);
+        return;
+      }
+      coveredFromRef.current = window.location.pathname;
+      setLabel(href.replace("/", "").toUpperCase() || "HOME");
+      router.prefetch(href);
+      gsap
+        .timeline({ onComplete: () => router.push(href) })
+        .set([backRef.current, frontRef.current], { yPercent: 100, autoAlpha: 1, rotate: 0 })
+        .to(backRef.current, { yPercent: 0, rotate: -1.5, duration: 0.5, ease: "power3.inOut" })
+        .to(frontRef.current, { yPercent: 0, rotate: 0.8, duration: 0.5, ease: "power3.inOut" }, 0.08)
+        .fromTo(labelRef.current, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.25 }, 0.4);
+    };
+    window.addEventListener(EVENT, onWipe);
+    return () => window.removeEventListener(EVENT, onWipe);
+  }, [router]);
+
+  // Once the new page is in, lift the sheets away.
+  useEffect(() => {
+    const from = coveredFromRef.current;
+    if (!from || from === pathname) return;
+    coveredFromRef.current = null;
+    gsap
+      .timeline({ delay: 0.15 })
+      .to(labelRef.current, { autoAlpha: 0, duration: 0.15 })
+      .to(frontRef.current, { yPercent: -110, rotate: -2, duration: 0.6, ease: "power3.inOut" })
+      .to(backRef.current, { yPercent: -110, rotate: 1.5, duration: 0.6, ease: "power3.inOut" }, "<0.08")
+      .set([backRef.current, frontRef.current], { autoAlpha: 0 });
+  }, [pathname]);
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
+      <div ref={backRef} className="invisible absolute -inset-[4%] bg-[#111111]" />
+      <div
+        ref={frontRef}
+        className="invisible absolute -inset-[4%] flex items-center justify-center border-y-4 border-[#111111] bg-[#F5C518]"
+      >
+        <span
+          ref={labelRef}
+          className="leading-none text-[#111111]"
+          style={{ fontFamily: "var(--font-marker)", fontSize: "clamp(48px, 10vw, 140px)" }}
+        >
+          {label}
+        </span>
+      </div>
+    </div>
+  );
+}

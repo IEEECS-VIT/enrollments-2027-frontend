@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CABINET_FOLDERS } from "@/lib/siteConfig";
+import { wipeTo } from "@/components/common/PageWipe";
 import { getPaperSound, type PaperSound } from "@/utils/paperSound";
 import type { CabinetFolder } from "@/types/navigation";
 import { MarkerCircle, randomMarkerLook, type MarkerLook } from "@/components/landing/MarkerCircle";
@@ -336,17 +337,11 @@ export function FolderCabinet() {
     timeline.timeScale(1.6).reverse();
   }, []);
 
-  /** The blue slip: go to the opened file's page. */
+  /** The blue slip: go to the opened file's page, with the card wipe. */
   const follow = useCallback(() => {
     const folder = CABINET_FOLDERS[activeRef.current];
-    if (!folder) return;
-    gsap.to(rootRef.current, {
-      autoAlpha: 0,
-      duration: 0.3,
-      ease: "power2.in",
-      onComplete: () => router.push(folder.href),
-    });
-  }, [router]);
+    if (folder) wipeTo(folder.href);
+  }, []);
 
   // Move every folder to its place whenever the front folder changes.
   useGSAP(
