@@ -20,7 +20,7 @@ const BOARD_H = 640;
 
 // The turntable photo (tonearm painted out) and where things sit on it,
 // in the photo's own pixels.
-const PHOTO = { src: "/login/turntable.webp", w: 556, h: 460 };
+const PHOTO = { src: "/login/turntable.webp", w: 556, h: 460 }; // file is 2× for sharp screens
 const K = 1.1; // photo → board scale
 const DECK = { x: 40, y: 78 };
 const toBoard = (px: number, py: number) => ({ x: DECK.x + px * K, y: DECK.y + py * K });
@@ -50,8 +50,6 @@ const DROP_ANGLE = (() => {
   return best;
 })();
 
-const TRACK = "/music/Sunflower - Spider-Man Into the Spider-Verse.mp3";
-
 type Phase =
   | "idle" // needle up, waiting
   | "reading" // needle down, record spinning, verifying
@@ -74,64 +72,25 @@ const DISPLAY: CSSProperties = {
 };
 
 // ── Sound ──────────────────────────────────────────────────────────────
-// Plays the track through an analyser so the waves can follow the beat.
-// If the file is missing, the waves fall back to a steady fake pulse.
+// No music file: the waves follow a built-in 90 bpm pulse. The only sound
+// is a synthesised record scratch when the email isn't on the list.
 function useTurntableAudio() {
   const ctxRef = useRef<AudioContext | null>(null);
+  // Kept for the Waves API; nothing feeds them without a track.
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
 
-  const ensure = useCallback(() => {
-    if (ctxRef.current) return ctxRef.current;
-    const ctx = new AudioContext();
-    const audio = new Audio(TRACK);
-    audio.loop = true;
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 1024;
-    analyser.smoothingTimeConstant = 0.75;
-    const src = ctx.createMediaElementSource(audio);
-    src.connect(analyser);
-    analyser.connect(ctx.destination);
-    ctxRef.current = ctx;
-    audioRef.current = audio;
-    analyserRef.current = analyser;
-    return ctx;
-  }, []);
-
+  /** Unlock audio inside the needle-drop gesture so the scratch can play later. */
   const play = useCallback(async () => {
-    const ctx = ensure();
-    await ctx.resume();
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.playbackRate = 1;
-    audio.volume = 0.7;
-    try {
-      await audio.play();
-    } catch {
-      // No file or blocked: the fake pulse takes over.
-    }
-  }, [ensure]);
-
-  const fadeOut = useCallback(async (ms = 900) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const start = audio.volume;
-    const steps = 12;
-    for (let i = 1; i <= steps; i++) {
-      audio.volume = Math.max(0, start * (1 - i / steps));
-      await wait(ms / steps);
-    }
-    audio.pause();
+    ctxRef.current ??= new AudioContext();
+    await ctxRef.current.resume();
   }, []);
 
-  /** Record scratch: a noise burst swept through a band-pass, then stop. */
+  const fadeOut = useCallback(async () => {}, []);
+
+  /** Record scratch: a noise burst swept through a band-pass. */
   const scratch = useCallback(() => {
     const ctx = ctxRef.current;
-    const audio = audioRef.current;
-    if (audio) {
-      audio.playbackRate = 0.5;
-      setTimeout(() => audio.pause(), 220);
-    }
     if (!ctx) return;
     const len = Math.floor(ctx.sampleRate * 0.45);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -148,18 +107,12 @@ function useTurntableAudio() {
     band.frequency.exponentialRampToValueAtTime(300, t + 0.3);
     band.frequency.exponentialRampToValueAtTime(1800, t + 0.42);
     const gain = ctx.createGain();
-    gain.gain.value = 0.9;
+    gain.gain.value = 0.6;
     src.connect(band).connect(gain).connect(ctx.destination);
     src.start();
   }, []);
 
-  useEffect(
-    () => () => {
-      audioRef.current?.pause();
-      void ctxRef.current?.close();
-    },
-    [],
-  );
+  useEffect(() => () => void ctxRef.current?.close(), []);
 
   return { play, fadeOut, scratch, analyserRef, audioRef };
 }
