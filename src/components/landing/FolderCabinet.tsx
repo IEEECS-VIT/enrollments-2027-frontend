@@ -8,6 +8,7 @@ import { useGSAP } from "@gsap/react";
 import { CABINET_FOLDERS } from "@/lib/siteConfig";
 import { getPaperSound, type PaperSound } from "@/utils/paperSound";
 import type { CabinetFolder } from "@/types/navigation";
+import { MarkerCircle, randomMarkerLook, type MarkerLook } from "@/components/landing/MarkerCircle";
 
 gsap.registerPlugin(useGSAP);
 
@@ -176,6 +177,8 @@ export function FolderCabinet() {
   const activeRef = useRef(0);
   const soundOn = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.getServer);
   const [touched, setTouched] = useState(false);
+  // The hand-drawn circle around the active tab gets a new look every flip.
+  const [marker, setMarker] = useState<MarkerLook>({ shape: 0, style: 0, rotate: -3, flip: false });
 
   const count = CABINET_FOLDERS.length;
 
@@ -210,6 +213,7 @@ export function FolderCabinet() {
 
       busyRef.current = true;
       setTouched(true);
+      setMarker(randomMarkerLook());
       if (soundStore.get()) {
         for (let i = 0; i < Math.min(steps, 3); i++) soundRef.current?.flick(i * 0.07);
       }
@@ -492,6 +496,13 @@ export function FolderCabinet() {
                 }}
               >
                 {folder.label}
+                {isFront && (
+                  <MarkerCircle
+                    key={`${active}-${marker.shape}-${marker.style}-${marker.rotate}`}
+                    look={marker}
+                    delay={touched ? FLIP_DURATION * 0.6 : 1.1}
+                  />
+                )}
               </span>
 
               {/* The sheet inside: only visible on the front folder. */}
