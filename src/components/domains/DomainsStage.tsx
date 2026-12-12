@@ -3,17 +3,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { DOMAINS, ROUTES } from "@/lib/siteConfig";
 import { getPaperSound } from "@/utils/paperSound";
 import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
+import { ACCENTS } from "@/components/domains/DomainsBackdrop";
+import { DomainSheet, type SheetVariant } from "@/components/domains/DomainSheet";
+import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
+import { randomMarkerLook } from "@/components/landing/MarkerCircle";
+
+// The backdrop is different on every visit, so it is drawn in the browser only.
+const DomainsBackdrop = dynamic(() => import("@/components/domains/DomainsBackdrop"), { ssr: false });
+
+const BULLETS: DoodleKind[] = ["star", "arrow", "bolt", "heart", "starSolid"];
 
 // All disks are black plastic; each domain has its own marker ink and doodle.
 const LOOKS: Record<string, DiskLook & { name: string }> = {
-  tech: { name: "Tech", body: "#1A1A1A", edge: "#000000", ink: "#1F4FB0", doodle: "dot" },
-  design: { name: "Design", body: "#1A1A1A", edge: "#000000", ink: "#6A2FA8", doodle: "sparkle" },
-  events: { name: "Events", body: "#1A1A1A", edge: "#000000", ink: "#22803F", doodle: "smiley" },
-  pnm: { name: "PnM", body: "#1A1A1A", edge: "#000000", ink: "#D02A22", doodle: "star" },
+  tech: { name: "Tech", body: "#1A1A1A", edge: "#000000", ink: "#5B3DF5", doodle: "dot" },
+  design: { name: "Design", body: "#1A1A1A", edge: "#000000", ink: "#F0388F", doodle: "sparkle" },
+  events: { name: "Events", body: "#1A1A1A", edge: "#000000", ink: "#12A464", doodle: "smiley" },
+  pnm: { name: "PnM", body: "#1A1A1A", edge: "#000000", ink: "#FF5A1F", doodle: "star" },
 };
 
 // The domains are laid out twice round a loop, so a disk always leaves past
@@ -68,6 +78,8 @@ export function DomainsStage() {
   const openRef = useRef<number | null>(null);
   const [front, setFront] = useState(0);
   const [openSlot, setOpenSlot] = useState<number | null>(null);
+  const [hoverSlot, setHoverSlot] = useState<number | null>(null);
+  const [variant, setVariant] = useState<SheetVariant | null>(null);
 
   // Every frame, slide each disk along the loop.
   useEffect(() => {
@@ -135,6 +147,13 @@ export function DomainsStage() {
     if (!el || openRef.current !== null) return;
     openRef.current = slot;
     setOpenSlot(slot);
+    setVariant({
+      accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
+      tilt: gsap.utils.random(-2.5, 2.5),
+      highlightTilt: gsap.utils.random(-4, 4),
+      bullet: BULLETS[Math.floor(Math.random() * BULLETS.length)],
+      circle: randomMarkerLook(),
+    });
     getPaperSound().open();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     gsap.to(el, {
@@ -241,20 +260,34 @@ export function DomainsStage() {
     <section
       ref={rootRef}
       aria-label="Domains"
-      className="relative flex-1 overflow-hidden bg-[#FAF6F3] select-none"
+      className="relative flex-1 overflow-hidden bg-[#EEE6D8] select-none"
       style={{ minHeight: "calc(100dvh - var(--navbar-height))" }}
     >
+      <DomainsBackdrop />
+
       <h1
-        className="absolute z-[1000] leading-none font-bold tracking-tight"
-        style={{ top: "6%", left: "6%", fontSize: "clamp(28px, 4vw, 56px)" }}
+        className="absolute z-[1000] uppercase leading-[0.85]"
+        style={{
+          top: "5%",
+          left: "5%",
+          fontFamily: "var(--font-display)",
+          fontWeight: 800,
+          fontVariationSettings: '"wdth" 75',
+          fontSize: "clamp(48px, 7vw, 112px)",
+          letterSpacing: "-0.02em",
+        }}
       >
         Domains
+        <svg aria-hidden="true" viewBox="0 0 200 20" preserveAspectRatio="none" className="mt-1 block h-4 w-full">
+          <path d="M2 10 C40 3 90 16 130 8 S180 4 198 10" fill="none" stroke="#111" strokeWidth="5" strokeLinecap="round" />
+        </svg>
       </h1>
       <p
-        className="absolute z-[1000] text-[11px] tracking-[0.25em] text-[#111111]/70"
-        style={{ top: "6%", right: "6%" }}
+        className="absolute z-[1000] flex -rotate-3 items-center gap-2 text-lg text-[#111111]"
+        style={{ top: "7%", right: "5%", fontFamily: "var(--font-marker)" }}
       >
-        SCROLL TO SPIN · CLICK A DISK
+        scroll to spin, click a disk
+        <MarkerDoodle kind="loopArrow" weight={3} className="h-8 w-12 rotate-90" />
       </p>
 
       {/* The loop of disks, in one shared 3D space. */}
@@ -276,9 +309,11 @@ export function DomainsStage() {
                 aria-label={primary ? `Open ${l.name}` : undefined}
                 onPointerEnter={() => {
                   motion.current.hover = true;
+                  setHoverSlot(slot);
                 }}
                 onPointerLeave={() => {
                   motion.current.hover = false;
+                  setHoverSlot(null);
                 }}
                 onClick={() => {
                   if (openRef.current !== null) return;
@@ -302,7 +337,13 @@ export function DomainsStage() {
                   } as CSSProperties
                 }
               >
-                <SolidDisk id={`${d.id}-${slot}`} name={l.name} look={l} write={slot === front && openSlot === null} />
+                <SolidDisk
+                  id={`${d.id}-${slot}`}
+                  name={l.name}
+                  look={l}
+                  write={slot === front && openSlot === null}
+                  cycle={hoverSlot === slot}
+                />
               </div>
             );
           })}
@@ -318,74 +359,80 @@ export function DomainsStage() {
       <div
         ref={detailRef}
         aria-hidden={openSlot === null}
-        style={{ right: "7%", width: "min(420px, 40vw)" }}
-        className="invisible absolute top-1/2 z-[1000] -translate-y-1/2 border-2 border-[#111111] bg-[#FDFBF7] p-7 shadow-[8px_8px_0_#111111]"
+        style={{ right: "6%", width: "min(480px, 44vw)" }}
+        className="invisible absolute top-1/2 z-[1000] -translate-y-1/2"
       >
-        <span className="text-[10px] tracking-[0.3em] text-[#111111]/60">DISK / {domain.label}</span>
-        <h2 className="mt-2 text-4xl leading-none" style={{ fontFamily: "var(--font-marker)", color: look.ink }}>
-          {look.name}
-        </h2>
-        <p className="mt-3 text-lg font-bold">{domain.tagline}</p>
-        <p className="mt-2 text-sm leading-relaxed text-[#111111]/80">{domain.description}</p>
-        <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-          {domain.areas.map((area) => (
-            <li key={area} className="flex items-center gap-2">
-              <span aria-hidden className="inline-block size-2 rotate-45" style={{ background: look.ink }} />
-              {area}
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          tabIndex={openSlot !== null ? 0 : -1}
-          onClick={() => router.push(ROUTES.ENROLL)}
-          className="mt-6 inline-block rotate-[-2deg] border-2 border-[#111111] bg-[#8EC5FF] px-4 py-2.5 text-left text-sm font-bold shadow-[0_6px_14px_rgb(0_0_0/0.18)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-        >
-          apply for {look.name} →
-        </button>
+        {variant && (
+          <DomainSheet
+            index={shownSlot % DOMAINS.length}
+            domain={domain}
+            name={look.name}
+            ink={look.ink}
+            variant={variant}
+            interactive={openSlot !== null}
+            onApply={() => router.push(ROUTES.ENROLL)}
+          />
+        )}
       </div>
     </section>
   );
 }
 
+// The disk outline as a polygon, matching the drawn shell (chamfered top right).
+const SHELL = "polygon(3% 1.3%, 90% 1.3%, 98.7% 9.7%, 98.7% 97%, 97% 98.7%, 3% 98.7%, 1.3% 97%, 1.3% 3%)";
+const LAYERS = 9;
+
 /**
- * A disk with real depth: the printed front, a plain back, and plastic edges
- * folded round it in 3D, so turning it shows its sides.
+ * A disk with real depth: the printed front sits on a stack of shell-shaped
+ * slices, so from any angle the sides follow the disk's own outline and stay
+ * joined to it, with fine moulding lines where the slices meet.
  */
-function SolidDisk({ id, name, look, write }: { id: string; name: string; look: DiskLook; write: boolean }) {
-  // Matte plastic edges: the seam where the two shell halves meet, and grip
-  // ribs moulded into the sides.
-  const side = [
-    "linear-gradient(90deg, transparent 47%, #000 47% 53%, transparent 53%)",
-    "repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 6px)",
-    "linear-gradient(90deg, #0A0A0A, #2C2C2C 25%, #1A1A1A 50%, #2C2C2C 75%, #0A0A0A)",
-  ].join(", ");
-  const rim = [
-    "linear-gradient(0deg, transparent 47%, #000 47% 53%, transparent 53%)",
-    "linear-gradient(0deg, #0A0A0A, #333 30%, #1A1A1A 50%, #2C2C2C 75%, #0A0A0A)",
-  ].join(", ");
-  const face: CSSProperties = { position: "absolute", backfaceVisibility: "hidden" };
+function SolidDisk({
+  id,
+  name,
+  look,
+  write,
+  cycle,
+}: {
+  id: string;
+  name: string;
+  look: DiskLook;
+  write: boolean;
+  cycle: boolean;
+}) {
   return (
     <>
-      {/* Back. */}
+      {Array.from({ length: LAYERS }, (_, k) => {
+        const depth = (k + 1) / LAYERS;
+        // Lighter in the middle of the edge, darker at the back: a moulded rim.
+        const shade = Math.round(26 + 14 * Math.sin(depth * Math.PI) - 12 * depth);
+        return (
+          <div
+            key={k}
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              clipPath: SHELL,
+              background: k === LAYERS - 1 ? "#0B0B0B" : `rgb(${shade} ${shade} ${shade})`,
+              transform: `translateZ(calc(var(--t) * ${-depth}))`,
+            }}
+          />
+        );
+      })}
+      {/* Seam between the two shell halves. */}
       <div
+        aria-hidden="true"
         style={{
-          ...face,
+          position: "absolute",
           inset: 0,
-          borderRadius: "5%",
-          background: "#0E0E0E",
-          border: "2px solid #111",
-          transform: "translateZ(calc(var(--t) / -2)) rotateY(180deg)",
+          clipPath: SHELL,
+          background: "#000",
+          transform: "translateZ(calc(var(--t) * -0.5)) scale(1.004)",
         }}
       />
-      {/* Edges: right, left, top, bottom. */}
-      <div style={{ ...face, top: "2%", bottom: "2%", width: "var(--t)", left: "calc(100% - var(--t) / 2)", background: side, transform: "rotateY(90deg)" }} />
-      <div style={{ ...face, top: "2%", bottom: "2%", width: "var(--t)", left: "calc(var(--t) / -2)", background: side, transform: "rotateY(-90deg)" }} />
-      <div style={{ ...face, left: "2%", right: "10%", height: "var(--t)", top: "calc(var(--t) / -2)", background: rim, transform: "rotateX(90deg)" }} />
-      <div style={{ ...face, left: "2%", right: "2%", height: "var(--t)", top: "calc(100% - var(--t) / 2)", background: rim, transform: "rotateX(-90deg)" }} />
-      {/* Front, printed. */}
-      <div style={{ ...face, inset: 0, transform: "translateZ(calc(var(--t) / 2))" }}>
-        <FloppyDisk id={id} label={name} look={look} write={write} />
+      <div style={{ position: "absolute", inset: 0 }}>
+        <FloppyDisk id={id} label={name} look={look} write={write} cycle={cycle} />
       </div>
     </>
   );

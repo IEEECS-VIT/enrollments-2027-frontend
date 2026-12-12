@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { useFontCycle } from "@/components/domains/useFontCycle";
 
 gsap.registerPlugin(useGSAP);
 
@@ -24,6 +25,8 @@ interface FloppyDiskProps {
   look: DiskLook;
   /** Turning this on scribbles the label again, as if written just now. */
   write: boolean;
+  /** While true (hovered), the name flicks through lettering styles. */
+  cycle?: boolean;
 }
 
 // 3.5" disk in a 300x310 box: chamfered top-right corner, metal shutter,
@@ -57,8 +60,10 @@ function Doodle({ kind, ink }: { kind: DiskDoodle; ink: string }) {
 }
 
 /** A floppy disk with the domain name scribbled on its label in marker. */
-export function FloppyDisk({ id, label, look, write }: FloppyDiskProps) {
+export function FloppyDisk({ id, label, look, write, cycle = false }: FloppyDiskProps) {
   const rootRef = useRef<SVGSVGElement>(null);
+  const nameRef = useRef<SVGTextElement>(null);
+  useFontCycle(nameRef, cycle);
 
   // Write the label like a hand would: the word is uncovered left to right,
   // then the underline and doodle are drawn.
@@ -164,6 +169,7 @@ export function FloppyDisk({ id, label, look, write }: FloppyDiskProps) {
       {/* Marker writing with a dry-brush texture, uncovered as it is written. */}
       <g clipPath={`url(#${clipId})`} filter={`url(#${f("dry")})`}>
         <text
+          ref={nameRef}
           x="150"
           y="220"
           textAnchor="middle"

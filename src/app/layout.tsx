@@ -9,6 +9,8 @@ import "./globals.css";
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-bricolage",
+  // Width axis too, for the condensed display headlines.
+  axes: ["wdth"],
   display: "swap",
 });
 // Hand-written marker, for labels scribbled on things (the domain disks).
