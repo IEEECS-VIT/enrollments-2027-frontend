@@ -28,46 +28,69 @@ export function createPaperSound(): PaperSound {
     return buffer;
   };
 
-  // A burst of filtered noise; the filter sweep gives it a papery rasp.
-  const burst = (
+  // Everything goes through a gentle low-pass and a quiet master volume,
+  // which keeps the sounds soft instead of sharp.
+  let output: AudioNode | null = null;
+  const out = () => {
+    if (!ctx) return null;
+    if (!output) {
+      const master = ctx.createGain();
+      master.gain.value = 0.6;
+      const soften = ctx.createBiquadFilter();
+      soften.type = "lowpass";
+      soften.frequency.value = 2600;
+      soften.connect(master).connect(ctx.destination);
+      output = soften;
+    }
+    return output;
+  };
+
+  // A swell of filtered noise; the slow fade-in and long tail feel like paper
+  // brushing past paper rather than a click.
+  const brush = (
     at: number,
     duration: number,
     fromHz: number,
     toHz: number,
     peak: number,
+    attack: number,
   ) => {
-    if (!ctx || !noise) return;
+    const dest = out();
+    if (!ctx || !noise || !dest) return;
     const source = ctx.createBufferSource();
     source.buffer = noise;
-    source.playbackRate.value = 0.8 + Math.random() * 0.4;
+    source.playbackRate.value = 0.7 + Math.random() * 0.2;
 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.Q.value = 0.9;
+    filter.Q.value = 0.6;
     filter.frequency.setValueAtTime(fromHz, at);
     filter.frequency.exponentialRampToValueAtTime(toHz, at + duration);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(peak, at + 0.008);
+    gain.gain.exponentialRampToValueAtTime(peak, at + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
 
-    source.connect(filter).connect(gain).connect(ctx.destination);
-    source.start(at, Math.random() * 0.5, duration + 0.05);
+    source.connect(filter).connect(gain).connect(dest);
+    source.start(at, Math.random() * 0.3, duration + 0.05);
   };
 
-  // A soft low knock, like a file settling against the next one.
-  const thump = (at: number) => {
-    if (!ctx) return;
+  // A very soft, low settle as the file comes to rest.
+  const settle = (at: number) => {
+    const dest = out();
+    if (!ctx || !dest) return;
     const osc = ctx.createOscillator();
-    osc.frequency.setValueAtTime(140, at);
-    osc.frequency.exponentialRampToValueAtTime(60, at + 0.06);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(95, at);
+    osc.frequency.exponentialRampToValueAtTime(55, at + 0.18);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.12, at);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
-    osc.connect(gain).connect(ctx.destination);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.05, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+    osc.connect(gain).connect(dest);
     osc.start(at);
-    osc.stop(at + 0.08);
+    osc.stop(at + 0.22);
   };
 
   return {
@@ -88,16 +111,17 @@ export function createPaperSound(): PaperSound {
     flick(delaySeconds = 0) {
       if (!ready() || !ctx) return;
       const at = ctx.currentTime + delaySeconds;
-      const pitch = 0.85 + Math.random() * 0.3;
-      burst(at, 0.11, 3200 * pitch, 1400 * pitch, 0.35);
-      thump(at + 0.05);
+      const pitch = 0.9 + Math.random() * 0.2;
+      brush(at, 0.34, 1500 * pitch, 650 * pitch, 0.11, 0.03);
+      brush(at + 0.04, 0.42, 520, 320, 0.05, 0.06);
+      settle(at + 0.22);
     },
 
     open() {
       if (!ready() || !ctx) return;
       const at = ctx.currentTime;
-      burst(at, 0.38, 700, 3400, 0.3);
-      burst(at + 0.05, 0.25, 2600, 1200, 0.15);
+      brush(at, 0.75, 380, 1700, 0.1, 0.18);
+      brush(at + 0.1, 0.6, 1400, 600, 0.05, 0.12);
     },
   };
 }
