@@ -16,6 +16,7 @@ type DeskFolder = {
 };
 
 // Two loose clusters, one per side, so the cabinet in the middle stays clear.
+// The bottom-right corner is left empty for the music player.
 const FOLDERS: DeskFolder[] = [
   { label: "folder 58", x: 3, y: 12 },
   { label: "folder 38", x: 9, y: 20 },
@@ -29,12 +30,11 @@ const FOLDERS: DeskFolder[] = [
   { label: "folder 64", x: 88, y: 32 },
   { label: "folder 40", x: 81, y: 44 },
   { label: "folder 75", x: 89, y: 56 },
-  { label: "folder 72", x: 82, y: 68 },
-  { label: "folder 57", x: 88, y: 80 },
+  { label: "folder 72", x: 82, y: 66 },
 ];
 
 /** A chunky pixel-art folder: tab, body, bevel and a checkered fill. */
-export function PixelFolder({ dark }: { dark?: boolean }) {
+function PixelFolder({ dark }: { dark?: boolean }) {
   const id = dark ? "dither-dark" : "dither";
   const a = dark ? "#1a1a1a" : "#E9DD6A";
   const b = dark ? "#0d0d0d" : "#D2C440";

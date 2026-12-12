@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import { usePathname } from "next/navigation";
 import { PLAYLIST } from "@/lib/music";
-import { PixelFolder } from "@/components/landing/DesktopFolders";
 
 type Screen = "now" | "list";
 
@@ -49,8 +48,7 @@ export function IpodPlayer() {
   const drag = useRef<{ angle: number; travel: number } | null>(null);
 
   const [open, setOpen] = useState(false);
-  // Each page has its own look: on the folder-desk landing page the closed
-  // player is one more desktop folder; elsewhere it's an inked click wheel.
+  // On the landing page, sit a little higher to clear the sound toggle.
   const onDesk = usePathname() === "/";
   const [screen, setScreen] = useState<Screen>("now");
   const [index, setIndex] = useState(0);
@@ -201,22 +199,7 @@ export function IpodPlayer() {
       />
 
       {!open ? (
-        onDesk ? (
-          // Landing page: a little desktop folder called "music".
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="Open music player"
-            className="flex flex-col items-center transition-transform duration-150 hover:-translate-y-1"
-            style={{ width: "clamp(64px, 6.5vw, 104px)" }}
-          >
-            <PixelFolder />
-            <span className="mt-1 bg-white px-1 font-mono text-[clamp(10px,0.9vw,14px)] leading-tight whitespace-nowrap text-[#111111]">
-              {playing ? "♪ music" : "music"}
-            </span>
-          </button>
-        ) : (
-          // Other pages: just the click wheel, with a ring that fills as the song plays.
+          // Just the click wheel, with a ring that fills as the song plays.
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -249,7 +232,6 @@ export function IpodPlayer() {
               <span className="h-[30px] w-[30px] rounded-full bg-white" style={{ boxShadow: INK_RING }} />
             </span>
           </button>
-        )
       ) : (
         <div
           role="region"
