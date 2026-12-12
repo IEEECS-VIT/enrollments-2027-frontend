@@ -173,8 +173,8 @@ export function IpodPlayer() {
                 left: n.left,
                 color: n.color,
                 fontFamily: "var(--font-marker)",
-                // Stepped like the boiling doodles: 12 frames a second, not smooth.
-                animation: `ipod-note 1.8s steps(22) ${n.delay} infinite`,
+                // Smooth float: stepped motion here was harsh on the eyes.
+                animation: `ipod-note 2.4s ease-out ${n.delay} infinite`,
                 opacity: 0,
               }}
             >
