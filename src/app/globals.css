@@ -12,6 +12,7 @@
   --font-sans: var(--font-national-park), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-national-park), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-marker: var(--font-marker-hand), "Comic Sans MS", cursive;
 }
 
 h1,

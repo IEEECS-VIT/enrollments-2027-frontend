@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Bricolage_Grotesque, National_Park } from "next/font/google";
+import { Bricolage_Grotesque, National_Park, Permanent_Marker } from "next/font/google";
 import { SiteShell } from "@/components/common";
 import { ASSETS, SITE_META } from "@/lib/siteConfig";
 import "./globals.css";
@@ -9,6 +9,13 @@ import "./globals.css";
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-bricolage",
+  display: "swap",
+});
+// Hand-written marker, for labels scribbled on things (the domain disks).
+const marker = Permanent_Marker({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-marker-hand",
   display: "swap",
 });
 const nationalPark = National_Park({
@@ -32,7 +39,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${nationalPark.variable}`}>
+    <html lang="en" className={`${bricolage.variable} ${nationalPark.variable} ${marker.variable}`}>
       <body>
         <SiteShell>{children}</SiteShell>
       </body>
