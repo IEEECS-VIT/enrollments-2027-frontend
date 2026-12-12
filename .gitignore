@@ -9,5 +9,5 @@ npm-debug.log*
 .DS_Store
 *.tsbuildinfo
 
-# Local music for the iPod player (copyrighted, not for the repo)
+# Local music files (copyrighted, never committed)
 /public/music/
