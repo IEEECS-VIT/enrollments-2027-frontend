@@ -281,6 +281,8 @@ export function FolderCabinet() {
       }
       // A different spread each time, like the marker circle.
       const layout = KEEPSAKE_LAYOUTS[Math.floor(Math.random() * KEEPSAKE_LAYOUTS.length)];
+      // ...and the whole spread lands on the left, centre or right.
+      const shift = KEEPSAKE_SHIFTS[Math.floor(Math.random() * KEEPSAKE_SHIFTS.length)];
       items.forEach((item, i) => {
         item.style.zIndex = String(layout[i]?.z ?? i);
       });
@@ -309,7 +311,7 @@ export function FolderCabinet() {
           items,
           {
             y: (i: number) => land.h * (layout[i]?.y ?? 0.4),
-            x: (i: number) => land.w * (layout[i]?.x ?? 0),
+            x: (i: number) => land.w * ((layout[i]?.x ?? 0) + shift),
             rotate: (i: number) => (layout[i]?.rotate ?? 0) + gsap.utils.random(-3, 3),
             scale: 1.15,
             duration: reduce ? 0 : 0.7,
@@ -796,6 +798,8 @@ export function FolderCabinet() {
 
 // Where the details sheet, photo and blue slip land when a file opens, as
 // fractions of the file's size from its centre-top. One is picked at random.
+// Sideways shift for the whole spread, as a fraction of the file's width.
+const KEEPSAKE_SHIFTS = [-0.15, 0, 0.15];
 type KeepsakeSpot = { x: number; y: number; rotate: number; z: number };
 const KEEPSAKE_LAYOUTS: KeepsakeSpot[][] = [
   // Sheet left, photo right, slip tucked under the sheet.
