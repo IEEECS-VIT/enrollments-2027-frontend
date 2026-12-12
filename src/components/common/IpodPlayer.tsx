@@ -6,6 +6,25 @@ import { PLAYLIST } from "@/lib/music";
 
 type Screen = "now" | "list";
 
+// Fine plastic grain, laid over the body so it isn't a flat colour.
+const GRAIN =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
+
+// Glossy white polycarbonate front over a chrome back that shows at the edges.
+const BODY_STYLE = {
+  backgroundImage: `${GRAIN}, linear-gradient(115deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 38%), linear-gradient(160deg, #ffffff 0%, #f3f3f1 45%, #e2e2df 100%)`,
+  boxShadow: [
+    "inset 0 2px 0 rgb(255 255 255)",
+    "inset 0 -3px 6px rgb(0 0 0 / 0.08)",
+    "0 0 0 1.5px #b9bcc0",
+    "0 0 0 3.5px #e9ebee",
+    "0 0 0 4.5px #9da1a6",
+    "0 2px 3px rgb(0 0 0 / 0.18)",
+    "0 14px 28px rgb(0 0 0 / 0.22)",
+    "0 34px 60px rgb(0 0 0 / 0.18)",
+  ].join(", "),
+};
+
 // One "click" of the wheel, in degrees of finger travel around it.
 const WHEEL_STEP = 24;
 
@@ -153,8 +172,8 @@ export function IpodPlayer() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open music player"
-          className="group block rounded-[14px] border border-[#c9c9c9] bg-gradient-to-b from-white to-[#e9e9e9] p-1.5 shadow-[0_10px_24px_rgb(0_0_0/0.25)] transition-transform hover:-translate-y-1 hover:-rotate-3"
-          style={{ width: 62 }}
+          className="group block rounded-[14px] p-1.5 transition-transform hover:-translate-y-1 hover:-rotate-3"
+          style={{ width: 62, ...BODY_STYLE }}
         >
           <span className="block h-[38px] overflow-hidden rounded-[4px] border border-[#222] bg-gradient-to-b from-[#eaf3ff] to-[#c8dcf5] px-1 pt-0.5 text-left text-[7px] leading-tight text-[#111]">
             <span className="block truncate font-bold">{empty ? "iPod" : track.title}</span>
@@ -171,8 +190,8 @@ export function IpodPlayer() {
         <div
           role="region"
           aria-label="Music player"
-          className="relative rounded-[30px] border border-[#c4c4c4] p-4 shadow-[0_24px_50px_rgb(0_0_0/0.3),inset_0_2px_0_white]"
-          style={{ width: 232, background: "linear-gradient(160deg, #ffffff 0%, #f1f1f1 55%, #dedede 100%)" }}
+          className="relative rounded-[30px] p-4"
+          style={{ width: 232, ...BODY_STYLE }}
         >
           <button
             type="button"
@@ -184,8 +203,24 @@ export function IpodPlayer() {
           </button>
 
           {/* Screen. */}
-          <div className="rounded-[8px] bg-[#1b1b1b] p-[5px] shadow-[inset_0_1px_3px_rgb(0_0_0/0.6)]">
+          <div
+            className="rounded-[8px] p-[5px]"
+            style={{
+              background: "linear-gradient(180deg, #2a2a2a, #0d0d0d)",
+              boxShadow: "inset 0 2px 4px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.12)",
+            }}
+          >
             <div className="relative h-[146px] overflow-hidden rounded-[4px] bg-white text-[#111]" aria-live="polite">
+              {/* Glass: a soft glare across the top and a faint pixel grid. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10"
+                style={{
+                  background:
+                    "linear-gradient(160deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.12) 30%, transparent 31%), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 2px)",
+                  boxShadow: "inset 0 0 8px rgb(0 0 0 / 0.25)",
+                }}
+              />
               <div className="flex items-center justify-between border-b border-[#9ab] bg-gradient-to-b from-[#f4f8fd] to-[#c9d7ea] px-2 py-[3px] text-[10px] font-bold">
                 <span>{playing ? "▶" : "❚❚"}</span>
                 <span>{screen === "list" ? "Music" : "Now Playing"}</span>
@@ -269,8 +304,13 @@ export function IpodPlayer() {
             onPointerUp={onWheelUp}
             onPointerCancel={onWheelUp}
             onWheel={onScroll}
-            className="relative mx-auto mt-5 h-[160px] w-[160px] touch-none rounded-full shadow-[inset_0_1px_3px_rgb(0_0_0/0.18),0_1px_0_white]"
-            style={{ background: "radial-gradient(circle at 50% 35%, #fafafa, #dcdcdc)" }}
+            className="relative mx-auto mt-5 h-[160px] w-[160px] touch-none rounded-full"
+            style={{
+              // Matte, slightly textured wheel sunk into the face.
+              backgroundImage: `${GRAIN}, repeating-radial-gradient(circle at 50% 50%, rgb(0 0 0 / 0.015) 0 1px, transparent 1px 3px), radial-gradient(circle at 50% 30%, #fbfbfb, #e4e4e2 60%, #d3d3d0)`,
+              boxShadow:
+                "inset 0 2px 4px rgb(0 0 0 / 0.16), inset 0 -2px 3px rgb(255 255 255 / 0.9), 0 1px 0 rgb(255 255 255), 0 -1px 1px rgb(0 0 0 / 0.08)",
+            }}
           >
             <button type="button" onClick={menu} aria-label="Menu" className="absolute top-2.5 left-1/2 -translate-x-1/2 px-2 text-[11px] font-bold tracking-wider text-[#9a9a9a]">
               MENU
@@ -288,8 +328,12 @@ export function IpodPlayer() {
               type="button"
               onClick={select}
               aria-label={screen === "list" ? "Play selected song" : playing ? "Pause" : "Play"}
-              className="absolute top-1/2 left-1/2 h-[60px] w-[60px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#cfcfcf] shadow-[0_1px_2px_rgb(0_0_0/0.2)] active:shadow-[inset_0_1px_3px_rgb(0_0_0/0.25)]"
-              style={{ background: "linear-gradient(180deg, #ffffff, #e9e9e9)" }}
+              className="absolute top-1/2 left-1/2 h-[60px] w-[60px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-shadow active:brightness-95"
+              style={{
+                backgroundImage: `${GRAIN}, radial-gradient(circle at 50% 25%, #ffffff, #f0f0ee 55%, #dcdcd9)`,
+                boxShadow:
+                  "0 0 0 1px #c9c9c6, 0 2px 3px rgb(0 0 0 / 0.18), 0 6px 10px rgb(0 0 0 / 0.08), inset 0 1px 0 #fff, inset 0 -2px 3px rgb(0 0 0 / 0.06)",
+              }}
             />
           </div>
         </div>
