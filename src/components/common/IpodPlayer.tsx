@@ -299,7 +299,14 @@ export function IpodPlayer() {
                   {PLAYLIST.map((t, i) => (
                     <li
                       key={t.src}
-                      className={`flex items-center justify-between px-2 py-[3px] ${
+                      // Click to highlight a song, double-click to play it.
+                      onClick={() => setCursor(i)}
+                      onDoubleClick={() => {
+                        play(i);
+                        setScreen("now");
+                      }}
+                      title="Double-click to play"
+                      className={`flex cursor-pointer items-center justify-between px-2 py-[3px] ${
                         i === cursor ? "bg-gradient-to-b from-[#5b9cf2] to-[#2a64c8] text-white" : ""
                       }`}
                     >
