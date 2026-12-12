@@ -18,7 +18,16 @@ export function createPaperSound(): PaperSound {
   let ctx: AudioContext | null = null;
   let noise: AudioBuffer | null = null;
 
-  const ready = () => ctx !== null && noise !== null && ctx.state === "running";
+  // Browsers pause the audio engine when the page sits idle or the tab is
+  // hidden. Wake it up before playing instead of silently skipping the sound.
+  const whenRunning = (play: () => void) => {
+    if (!ctx || !noise) return; // never unlocked by a click or key press yet
+    if (ctx.state === "running") {
+      play();
+      return;
+    }
+    ctx.resume().then(play, () => {});
+  };
 
   // White noise, reused by every sound.
   const makeNoise = (context: AudioContext) => {
@@ -109,19 +118,23 @@ export function createPaperSound(): PaperSound {
     },
 
     flick(delaySeconds = 0) {
-      if (!ready() || !ctx) return;
-      const at = ctx.currentTime + delaySeconds;
-      const pitch = 0.9 + Math.random() * 0.2;
-      brush(at, 0.34, 1500 * pitch, 650 * pitch, 0.11, 0.03);
-      brush(at + 0.04, 0.42, 520, 320, 0.05, 0.06);
-      settle(at + 0.22);
+      whenRunning(() => {
+        if (!ctx) return;
+        const at = ctx.currentTime + delaySeconds;
+        const pitch = 0.9 + Math.random() * 0.2;
+        brush(at, 0.34, 1500 * pitch, 650 * pitch, 0.11, 0.03);
+        brush(at + 0.04, 0.42, 520, 320, 0.05, 0.06);
+        settle(at + 0.22);
+      });
     },
 
     open() {
-      if (!ready() || !ctx) return;
-      const at = ctx.currentTime;
-      brush(at, 0.75, 380, 1700, 0.1, 0.18);
-      brush(at + 0.1, 0.6, 1400, 600, 0.05, 0.12);
+      whenRunning(() => {
+        if (!ctx) return;
+        const at = ctx.currentTime;
+        brush(at, 0.75, 380, 1700, 0.1, 0.18);
+        brush(at + 0.1, 0.6, 1400, 600, 0.05, 0.12);
+      });
     },
   };
 }
