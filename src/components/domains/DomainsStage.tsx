@@ -10,28 +10,30 @@ import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
 
 gsap.registerPlugin(useGSAP);
 
-// Disk colours and the doodle scribbled next to each name.
+// All disks are black plastic; each domain has its own marker ink and doodle.
 const LOOKS: Record<string, DiskLook & { name: string }> = {
-  tech: { name: "Tech", body: "#2F57A8", edge: "#1C3670", ink: "#1F4FB0", doodle: "dot" },
-  design: { name: "Design", body: "#7244A8", edge: "#47276E", ink: "#6A2FA8", doodle: "sparkle" },
-  events: { name: "Events", body: "#2F8A52", edge: "#1C5733", ink: "#22803F", doodle: "smiley" },
-  pnm: { name: "PnM", body: "#C93A32", edge: "#82211C", ink: "#D02A22", doodle: "star" },
+  tech: { name: "Tech", body: "#1A1A1A", edge: "#000000", ink: "#1F4FB0", doodle: "dot" },
+  design: { name: "Design", body: "#1A1A1A", edge: "#000000", ink: "#6A2FA8", doodle: "sparkle" },
+  events: { name: "Events", body: "#1A1A1A", edge: "#000000", ink: "#22803F", doodle: "smiley" },
+  pnm: { name: "PnM", body: "#1A1A1A", edge: "#000000", ink: "#D02A22", doodle: "star" },
 };
 
 // The cascade: the front disk sits bottom-left and each disk behind it steps
 // up, right and back, all turned to the same angle, like cards on a shelf.
-const STEP_X = 15; // % of stage width
+const STEP_X = 20; // % of stage width
 const STEP_Y = 9; // % of stage height
 const STEP_Z = 160; // px into the screen
 const TURN_Y = -32; // deg
 const TILT_X = 4; // deg
 const WHEEL_THRESHOLD = 25;
 const GESTURE_IDLE_MS = 140;
+// The stack shuffles by itself every few seconds unless you're using it.
+const AUTO_SHUFFLE_S = 2.8;
 
 function pose(depth: number) {
   return {
     xPercent: -50 + 0,
-    left: `${30 + depth * STEP_X}%`,
+    left: `${22 + depth * STEP_X}%`,
     top: `${58 - depth * STEP_Y}%`,
     z: -depth * STEP_Z,
     rotateY: TURN_Y,
@@ -58,13 +60,13 @@ export function DomainsStage() {
   const depthOf = (index: number, front: number) => (index - front + count) % count;
 
   const go = useCallback(
-    (step: number) => {
+    (step: number, quiet = false) => {
       if (busyRef.current || openRef.current || step === 0) return;
       busyRef.current = true;
       const next = (activeRef.current + step + count) % count;
       activeRef.current = next;
       setActive(next);
-      getPaperSound().flick();
+      if (!quiet) getPaperSound().flick();
       gsap.delayedCall(0.45, () => {
         busyRef.current = false;
       });
@@ -155,6 +157,19 @@ export function DomainsStage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep the stack moving on its own; hovering it or opening a disk pauses it.
+  const hoverRef = useRef(false);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tick = gsap.delayedCall(AUTO_SHUFFLE_S, function loop() {
+      if (!hoverRef.current && !openRef.current && document.visibilityState === "visible") go(1, true);
+      tick.restart(true);
+    });
+    return () => {
+      tick.kill();
+    };
+  }, [go]);
+
   // Scroll, swipe and keys move along the stack; Esc closes an open disk.
   useEffect(() => {
     const root = rootRef.current;
@@ -233,7 +248,10 @@ export function DomainsStage() {
       </p>
 
       {/* The stack. */}
-      <div className="absolute inset-0" style={{ perspective: "1400px", perspectiveOrigin: "40% 45%" }}>
+      <div
+        className="absolute inset-0"
+        style={{ perspective: "1400px", perspectiveOrigin: "40% 45%" }}
+      >
         <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
           {DOMAINS.map((d, i) => {
             const isFront = i === active;
@@ -246,6 +264,12 @@ export function DomainsStage() {
                 }}
                 role="button"
                 tabIndex={0}
+                onPointerEnter={() => {
+                  hoverRef.current = true;
+                }}
+                onPointerLeave={() => {
+                  hoverRef.current = false;
+                }}
                 aria-label={isFront ? `Open ${l.name}` : `Bring ${l.name} to the front`}
                 onClick={() => {
                   if (openRef.current) return;
