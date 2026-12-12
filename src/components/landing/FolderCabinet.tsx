@@ -677,7 +677,8 @@ export function FolderCabinet() {
         <span className={`transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}>
           SCROLL TO FLIP · CLICK TO OPEN
         </span>
-        <span aria-live="polite">
+        {/* Announced to screen readers only. */}
+        <span aria-live="polite" className="sr-only">
           {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")} · {CABINET_FOLDERS[active]?.label}
         </span>
       </div>
@@ -695,33 +696,12 @@ export function FolderCabinet() {
   );
 }
 
-/** Barcode, dot grids and corner marks from the design. */
+/** Corner marks from the design. */
 function Decorations() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
-      <div
-        className="absolute left-[12%] top-[12%] h-[16%] w-7"
-        style={{
-          background:
-            "repeating-linear-gradient(180deg, #111 0 3px, transparent 3px 6px, #111 6px 8px, transparent 8px 11px)",
-        }}
-      />
-      <div
-        className="absolute right-[12%] top-[12%] h-[20%] w-[10%]"
-        style={{ background: "radial-gradient(#111 1.2px, transparent 1.4px) 0 0 / 22px 22px" }}
-      />
       <div className="absolute right-[13%] top-[34%] h-12 w-12 border-2 border-[#F5D33F]">
         <span className="absolute left-1/2 -top-3 h-[calc(100%+24px)] w-px bg-[#111111]" />
-      </div>
-      <div
-        className="absolute bottom-[10%] left-[12%] h-[18%] w-[8%]"
-        style={{
-          background: "radial-gradient(#111 1.2px, transparent 1.4px) 0 0 / 18px 18px",
-          maskImage: "linear-gradient(225deg, transparent 35%, #000 36%)",
-        }}
-      />
-      <div className="absolute bottom-[3%] left-[12%] border-b border-dashed border-[#111111] pb-1 pr-16 font-mono text-sm tracking-[0.12em]">
-        EST. 2018
       </div>
       <div className="absolute bottom-[8%] right-[12%] flex gap-2">
         <span className="h-3 w-3 bg-[#111111]" />
