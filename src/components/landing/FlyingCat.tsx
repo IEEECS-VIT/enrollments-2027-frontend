@@ -8,10 +8,13 @@ gsap.registerPlugin(useGSAP);
 
 // Drop the GIF (cat + rainbow trail, cat facing right) at this path.
 const SRC = "/landingPage/nyan-cat.gif";
-const MIN_WAIT = 8;
-const MAX_WAIT = 25;
+// It's an easter egg: every 20-40 s there is a small chance it shows up, so
+// most short visits never see it.
+const MIN_WAIT = 20;
+const MAX_WAIT = 40;
+const CHANCE = 0.08;
 
-/** Every so often, the cat streaks across the hero at a random height and direction. */
+/** Once in a while, the cat streaks across the hero at a random height and direction. */
 export function FlyingCat() {
   const rootRef = useRef<HTMLDivElement>(null);
   const flyerRef = useRef<HTMLDivElement>(null);
@@ -62,10 +65,13 @@ export function FlyingCat() {
       };
 
       const schedule = () => {
-        next = gsap.delayedCall(gsap.utils.random(MIN_WAIT, MAX_WAIT), fly);
+        next = gsap.delayedCall(gsap.utils.random(MIN_WAIT, MAX_WAIT), () => {
+          if (Math.random() < CHANCE) fly();
+          else schedule();
+        });
       };
 
-      next = gsap.delayedCall(3, fly);
+      schedule();
       return () => next?.kill();
     },
     { scope: rootRef, dependencies: [ready] },
@@ -77,7 +83,7 @@ export function FlyingCat() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-[240] overflow-hidden"
     >
-      <div ref={flyerRef} className="invisible absolute top-0 left-0 w-[clamp(180px,22vw,340px)]">
+      <div ref={flyerRef} className="invisible absolute top-0 left-0 w-[clamp(90px,11vw,170px)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- animated GIF, keep it unoptimised */}
         <img
           ref={imgRef}
