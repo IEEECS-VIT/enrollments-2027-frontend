@@ -514,7 +514,7 @@ export function FolderCabinet() {
       </div>
 
       {/* Position, hint and sound switch */}
-      <div className="pointer-events-none absolute bottom-[3%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 font-mono text-[11px] tracking-[0.25em] text-[#111111]/70">
+      <div className="pointer-events-none absolute top-[2.5%] left-1/2 z-[300] flex -translate-x-1/2 flex-col items-center gap-1 font-mono text-[11px] tracking-[0.25em] text-[#111111]/70">
         <span className={`transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}>
           SCROLL TO FLIP · CLICK TO OPEN
         </span>
