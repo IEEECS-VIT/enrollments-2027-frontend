@@ -88,7 +88,7 @@ export function DiskFx({ mode }: { mode: DiskFxMode }) {
 }
 
 const GLITCH_CHECK_MS = 4000;
-const GLITCH_CHANCE = 0.03;
+const GLITCH_CHANCE = 0.07;
 const GLITCH_FRAMES = 7;
 
 /**
