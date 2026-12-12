@@ -8,6 +8,7 @@ import gsap from "gsap";
 import { DOMAINS, ROUTES } from "@/lib/siteConfig";
 import { getPaperSound } from "@/utils/paperSound";
 import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
+import { DiskFx, type DiskFxMode } from "@/components/domains/DiskFx";
 import { ACCENTS } from "@/components/domains/DomainsBackdrop";
 import { DomainSheet, type SheetVariant } from "@/components/domains/DomainSheet";
 import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
@@ -73,6 +74,24 @@ export function DomainsStage() {
   const rootRef = useRef<HTMLElement>(null);
   const diskRefs = useRef<(HTMLDivElement | null)[]>([]);
   const detailRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null);
+
+  // Shrink the sheet to fit short screens (laptops) so its bottom never hides.
+  useEffect(() => {
+    const sheet = fitRef.current;
+    const stage = rootRef.current;
+    if (!sheet || !stage) return;
+    const fit = () => {
+      const room = stage.clientHeight - 56;
+      const scale = Math.min(1, room / sheet.offsetHeight);
+      sheet.style.transform = scale < 1 ? `scale(${scale})` : "";
+    };
+    fit();
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(sheet);
+    watcher.observe(stage);
+    return () => watcher.disconnect();
+  }, []);
   // Motion state lives in a ref: it changes every frame.
   const motion = useRef({ offset: 0, speed: 0, boost: 0, hover: false, steering: false });
   const openRef = useRef<number | null>(null);
@@ -352,6 +371,7 @@ export function DomainsStage() {
                   look={l}
                   write={slot === front && openSlot === null}
                   cycle={hoverSlot === slot}
+                  fx={openSlot === slot ? "open" : hoverSlot === slot && openSlot === null ? "hover" : null}
                 />
               </div>
             );
@@ -368,9 +388,10 @@ export function DomainsStage() {
       <div
         ref={detailRef}
         aria-hidden={openSlot === null}
-        style={{ right: "6%", width: "min(480px, 44vw)" }}
-        className="invisible absolute top-1/2 z-[1000] -translate-y-1/2"
+        style={{ top: 0, bottom: 0, right: "6%", width: "min(480px, 44vw)" }}
+        className="invisible absolute z-[1000] flex items-center"
       >
+        <div ref={fitRef} style={{ transformOrigin: "center right" }}>
         {variant && (
           <DomainSheet
             index={shownSlot % DOMAINS.length}
@@ -382,6 +403,7 @@ export function DomainsStage() {
             onApply={() => router.push(ROUTES.ENROLL)}
           />
         )}
+        </div>
       </div>
     </section>
   );
@@ -402,12 +424,14 @@ function SolidDisk({
   look,
   write,
   cycle,
+  fx,
 }: {
   id: string;
   name: string;
   look: DiskLook;
   write: boolean;
   cycle: boolean;
+  fx: DiskFxMode;
 }) {
   return (
     <>
@@ -442,6 +466,7 @@ function SolidDisk({
       />
       <div style={{ position: "absolute", inset: 0 }}>
         <FloppyDisk id={id} label={name} look={look} write={write} cycle={cycle} />
+        <DiskFx mode={fx} />
       </div>
     </>
   );
