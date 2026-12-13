@@ -6,6 +6,9 @@
  */
 export interface PaperSound {
   unlock: () => void;
+  isUnlocked: () => boolean;
+  needsUnlock: () => boolean;
+  subscribe: (listener: () => void) => () => void;
   /** A short flick, like one file passing another. */
   flick: (delaySeconds?: number) => void;
   /** A longer swoosh, like a file being pulled out. */
@@ -14,19 +17,51 @@ export interface PaperSound {
 
 type AudioContextConstructor = typeof AudioContext;
 
+function getAudioContextCtor(): AudioContextConstructor | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: AudioContextConstructor })
+      .webkitAudioContext
+  );
+}
+
 export function createPaperSound(): PaperSound {
   let ctx: AudioContext | null = null;
   let noise: AudioBuffer | null = null;
+  let output: AudioNode | null = null;
+  let unlocked = false;
+  let justUnlocked = false;
+  const listeners = new Set<() => void>();
+
+  const notify = () => {
+    listeners.forEach((listener) => listener());
+  };
+
+  const syncUnlocked = () => {
+    if (ctx?.state === "running" && !unlocked) {
+      unlocked = true;
+      notify();
+    }
+  };
 
   // Browsers pause the audio engine when the page sits idle or the tab is
   // hidden. Wake it up before playing instead of silently skipping the sound.
   const whenRunning = (play: () => void) => {
     if (!ctx || !noise) return; // never unlocked by a click or key press yet
     if (ctx.state === "running") {
+      syncUnlocked();
       play();
       return;
     }
-    ctx.resume().then(play, () => {});
+    if (!unlocked && !justUnlocked) return;
+    ctx.resume().then(
+      () => {
+        syncUnlocked();
+        if (ctx?.state === "running") play();
+      },
+      () => {},
+    );
   };
 
   // White noise, reused by every sound.
@@ -39,7 +74,6 @@ export function createPaperSound(): PaperSound {
 
   // Everything goes through a gentle low-pass and a quiet master volume,
   // which keeps the sounds soft instead of sharp.
-  let output: AudioNode | null = null;
   const out = () => {
     if (!ctx) return null;
     if (!output) {
@@ -68,6 +102,7 @@ export function createPaperSound(): PaperSound {
     if (!ctx || !noise || !dest) return;
     const source = ctx.createBufferSource();
     source.buffer = noise;
+    source.loop = true;
     source.playbackRate.value = 0.7 + Math.random() * 0.2;
 
     const filter = ctx.createBiquadFilter();
@@ -105,16 +140,45 @@ export function createPaperSound(): PaperSound {
   return {
     unlock() {
       if (typeof window === "undefined") return;
+      if (ctx?.state === "closed") {
+        ctx = null;
+        noise = null;
+        output = null;
+        unlocked = false;
+      }
       if (!ctx) {
-        const Ctor: AudioContextConstructor | undefined =
-          window.AudioContext ??
-          (window as unknown as { webkitAudioContext?: AudioContextConstructor })
-            .webkitAudioContext;
+        const Ctor = getAudioContextCtor();
         if (!Ctor) return;
         ctx = new Ctor();
         noise = makeNoise(ctx);
+        ctx.addEventListener("statechange", syncUnlocked);
       }
-      if (ctx.state === "suspended") void ctx.resume();
+      if (ctx.state === "running") {
+        syncUnlocked();
+        return;
+      }
+      if (ctx.state === "suspended") {
+        justUnlocked = true;
+        queueMicrotask(() => {
+          justUnlocked = false;
+        });
+        ctx.resume().then(syncUnlocked, () => {});
+      }
+    },
+
+    isUnlocked() {
+      return unlocked;
+    },
+
+    needsUnlock() {
+      return Boolean(getAudioContextCtor()) && !unlocked;
+    },
+
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
 
     flick(delaySeconds = 0) {
