@@ -181,8 +181,8 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     label: "DOMAINS",
     href: ROUTES.DOMAINS,
     tabX: 110,
-    title: "Tech · Design · Events · PnM",
-    blurb: "Four domains, one chapter. Find the one that fits you.",
+    title: "Tech · Design · Management",
+    blurb: "Three domains, one chapter. Find the one that fits you.",
   },
   {
     id: "events",
