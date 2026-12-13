@@ -95,6 +95,7 @@ export function DomainsStage() {
   // Motion state lives in a ref: it changes every frame.
   const motion = useRef({ offset: 0, speed: 0, boost: 0, hover: false, steering: false });
   const openRef = useRef<number | null>(null);
+  const closingRef = useRef(false);
   const [front, setFront] = useState(0);
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
@@ -195,7 +196,7 @@ export function DomainsStage() {
 
   const closeDisk = useCallback(() => {
     const slot = openRef.current;
-    if (slot === null) return;
+    if (slot === null || closingRef.current) return;
     const el = diskRefs.current[slot];
     getPaperSound().flick();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -206,18 +207,31 @@ export function DomainsStage() {
       return;
     }
     // Fly back into its place in the stack, then hand it back to the loop.
+    closingRef.current = true;
     gsap.to(el, {
       ...poseAt(depthOf(slot, motion.current.offset)),
       duration: reduce ? 0 : 0.5,
       ease: "power3.inOut",
       onComplete: () => {
+        closingRef.current = false;
         openRef.current = null;
         setOpenSlot(null);
+        // Both copies of a domain share the same accessible disk.
+        diskRefs.current[slot % DOMAINS.length]?.focus({ preventScroll: true });
       },
     });
   }, []);
 
-  // Scroll, swipe and keys push the loop along; Esc closes an open disk.
+  useEffect(() => {
+    if (openSlot === null) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDisk();
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [openSlot, closeDisk]);
+
+  // Scroll, swipe and navigation keys push the loop along.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -246,10 +260,7 @@ export function DomainsStage() {
       if (Math.abs(dy) > 40) nudge(Math.sign(dy));
     };
     const onKey = (event: KeyboardEvent) => {
-      if (openRef.current !== null) {
-        if (event.key === "Escape") closeDisk();
-        return;
-      }
+      if (openRef.current !== null) return;
       if (["ArrowDown", "ArrowRight", "PageDown"].includes(event.key)) {
         event.preventDefault();
         nudge(1);
@@ -346,6 +357,7 @@ export function DomainsStage() {
                 // and the browser would drop the click.
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
+                  if (!primary) event.preventDefault();
                   if (openRef.current !== null) {
                     if (openRef.current !== slot) closeDisk();
                     return;
