@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 import { ROUTES } from "@/lib/siteConfig";
 
 interface ErrorPageProps {
   error: unknown;
-  reset: () => void;
+  retry: () => void;
 }
 
 function CrashMonitor() {
@@ -43,7 +44,11 @@ function CrashMonitor() {
   );
 }
 
-export default function ErrorPage({ reset }: ErrorPageProps) {
+export default function ErrorPage({ error, retry }: ErrorPageProps) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
     <section aria-labelledby="crash-heading" className="grid min-w-0 flex-1 place-items-center bg-[#EEE6D8] px-6 py-8 sm:px-10 md:py-12">
       <div className="grid w-full max-w-[70rem] items-center gap-7 md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] md:gap-7 lg:gap-8">
@@ -68,7 +73,7 @@ export default function ErrorPage({ reset }: ErrorPageProps) {
           </p>
 
           <div className="mt-5 flex flex-col items-start sm:mt-6">
-            <button type="button" onClick={() => reset()} className="inline-flex min-h-12 w-full max-w-[15.5rem] cursor-pointer items-center justify-center gap-2 bg-[#111111] px-5 py-4 font-semibold text-white hover:bg-[#38229E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]">
+            <button type="button" onClick={() => retry()} className="inline-flex min-h-12 w-full max-w-[15.5rem] cursor-pointer items-center justify-center gap-2 bg-[#111111] px-5 py-4 font-semibold text-white hover:bg-[#38229E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]">
               TRY AGAIN
               <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15.2 6.5a6 6 0 1 1-5-2.5m0-2.2v4.5H5.7" />
