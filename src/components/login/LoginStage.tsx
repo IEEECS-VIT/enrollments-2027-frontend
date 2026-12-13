@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
-import { useRouter } from "next/navigation";
+import { wipeTo } from "@/components/common/PageWipe";
 import { FILM_GRAIN } from "@/components/login/textures";
 import {
   mobileError,
@@ -550,9 +550,9 @@ const PHOTO_MASK =
   "linear-gradient(90deg, transparent, #000 1.5%, #000 98.5%, transparent), linear-gradient(transparent, #000 2%, #000 98%, transparent)";
 
 export function LoginStage() {
-  const router = useRouter();
   const boxRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const aliveRef = useRef(true);
   const [scale, setScale] = useState(1);
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -567,6 +567,13 @@ export function LoginStage() {
   const [errors, setErrors] = useState<{ username?: string; mobile?: string }>({});
 
   const audio = useTurntableAudio();
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -610,7 +617,8 @@ export function LoginStage() {
       setPhase("welcome");
       await wait(2400);
       await audio.fadeOut();
-      router.push(ROUTES.DOMAINS);
+      if (!aliveRef.current) return;
+      wipeTo(ROUTES.DOMAINS);
       return;
     }
 
@@ -671,7 +679,8 @@ export function LoginStage() {
     setPhase("done");
     await wait(1800);
     await audio.fadeOut();
-    router.push(ROUTES.DOMAINS);
+    if (!aliveRef.current) return;
+    wipeTo(ROUTES.DOMAINS);
   };
 
   return (

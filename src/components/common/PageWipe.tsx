@@ -6,9 +6,19 @@ import gsap from "gsap";
 import { ROUTES } from "@/lib/siteConfig";
 
 const EVENT = "page-wipe";
+let activeWipeTarget: string | null = null;
+
+function toPathname(href: string) {
+  return new URL(href, "http://localhost").pathname;
+}
+
+export function isWipingTo(pathname: string) {
+  return activeWipeTarget === pathname;
+}
 
 /** Ask the shell to cover the screen, change page, then uncover it. */
 export function wipeTo(href: string) {
+  if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<string>(EVENT, { detail: href }));
 }
 
@@ -23,22 +33,25 @@ export function PageWipe() {
   const frontRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const coveredFromRef = useRef<string | null>(null);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const [label, setLabel] = useState("");
 
   useEffect(() => {
     const onWipe = (event: Event) => {
       const href = (event as CustomEvent<string>).detail;
       if (!href || coveredFromRef.current) return;
+      const targetPath = toPathname(href);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // /enroll has its own power-on intro; the sheets would hide the start of it.
-      if (reduce || href === ROUTES.ENROLL) {
+      if (reduce || targetPath === window.location.pathname || targetPath === ROUTES.ENROLL) {
         router.push(href);
         return;
       }
       coveredFromRef.current = window.location.pathname;
-      setLabel(href.replace("/", "").toUpperCase() || "HOME");
+      activeWipeTarget = targetPath;
+      setLabel(targetPath.replace("/", "").toUpperCase() || "HOME");
       router.prefetch(href);
-      gsap
+      timelineRef.current?.kill();
+      timelineRef.current = gsap
         .timeline({ onComplete: () => router.push(href) })
         .set([backRef.current, frontRef.current], { yPercent: 100, autoAlpha: 1, rotate: 0 })
         .to(backRef.current, { yPercent: 0, rotate: -1.5, duration: 0.5, ease: "power3.inOut" })
@@ -54,13 +67,22 @@ export function PageWipe() {
     const from = coveredFromRef.current;
     if (!from || from === pathname) return;
     coveredFromRef.current = null;
-    gsap
+    activeWipeTarget = null;
+    timelineRef.current?.kill();
+    timelineRef.current = gsap
       .timeline({ delay: 0.15 })
       .to(labelRef.current, { autoAlpha: 0, duration: 0.15 })
       .to(frontRef.current, { yPercent: -110, rotate: -2, duration: 0.6, ease: "power3.inOut" })
       .to(backRef.current, { yPercent: -110, rotate: 1.5, duration: 0.6, ease: "power3.inOut" }, "<0.08")
       .set([backRef.current, frontRef.current], { autoAlpha: 0 });
   }, [pathname]);
+
+  useEffect(() => {
+    return () => {
+      timelineRef.current?.kill();
+      activeWipeTarget = null;
+    };
+  }, []);
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
