@@ -22,14 +22,13 @@ const BULLETS: DoodleKind[] = ["star", "arrow", "bolt", "heart", "starSolid"];
 // All disks are black plastic; each domain has its own marker ink and doodle.
 const LOOKS: Record<string, DiskLook & { name: string }> = {
   tech: { name: "Tech", body: "#1A1A1A", edge: "#000000", ink: "#5B3DF5", doodle: "dot" },
+  management: { name: "Management", body: "#1A1A1A", edge: "#000000", ink: "#FF5A1F", doodle: "star" },
   design: { name: "Design", body: "#1A1A1A", edge: "#000000", ink: "#F0388F", doodle: "sparkle" },
-  events: { name: "Events", body: "#1A1A1A", edge: "#000000", ink: "#12A464", doodle: "smiley" },
-  pnm: { name: "PnM", body: "#1A1A1A", edge: "#000000", ink: "#FF5A1F", doodle: "star" },
 };
 
-// The domains are laid out twice round a loop, so a disk always leaves past
+// The domains are laid out three times round a loop, so a disk always leaves past
 // you and comes back in from far away, both off screen: nothing fades.
-const SLOTS = DOMAINS.length * 2;
+const SLOTS = DOMAINS.length * 3;
 // Where on the loop the front (readable) disk sits.
 const FRONT = 2;
 
@@ -421,7 +420,7 @@ export function DomainsStage() {
             ink={look.ink}
             variant={variant}
             interactive={openSlot !== null}
-            onApply={() => router.push(ROUTES.ENROLL)}
+            onApply={() => router.push(`${ROUTES.ENROLL}?domain=${domain.id}`)}
           />
         )}
         </div>

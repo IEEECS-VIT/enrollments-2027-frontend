@@ -54,7 +54,7 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
           title must not push the rest of the sheet around while it flicks. */}
       <h2
         className="relative mt-4 block w-fit whitespace-nowrap"
-        style={{ fontSize: "clamp(56px, 7vw, 104px)", height: "0.9em" }}
+        style={{ fontSize: name.length > 8 ? "clamp(40px, 4.6vw, 70px)" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
         onPointerEnter={() => setHovering(true)}
         onPointerLeave={() => setHovering(false)}
       >

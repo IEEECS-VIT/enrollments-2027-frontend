@@ -181,8 +181,8 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     label: "DOMAINS",
     href: ROUTES.DOMAINS,
     tabX: 110,
-    title: "Tech · Design · Events · PnM",
-    blurb: "Four domains, one chapter. Find the one that fits you.",
+    title: "Tech · Design · Management",
+    blurb: "Three domains, one chapter. Find the one that fits you.",
   },
   {
     id: "events",
@@ -236,31 +236,23 @@ export const DOMAINS: readonly DomainInfo[] = [
     label: "TECH",
     tagline: "Build what others use.",
     description:
-      "Web, app, AI/ML and systems work. Ship real projects for the chapter and take part in hackathons.",
-    areas: ["Web development", "App development", "AI / ML", "Competitive coding"],
+      "Web, AI/ML, competitive coding and app work. Ship real projects and take part in hackathons.",
+    areas: ["Web", "AI / ML", "CC", "App"],
+  },
+  {
+    id: "management",
+    label: "MANAGEMENT",
+    tagline: "Run the show.",
+    description:
+      "Plan and run our events, and bring people to them through publicity and media.",
+    areas: ["PnM", "Events"],
   },
   {
     id: "design",
     label: "DESIGN",
     tagline: "Make it look and feel right.",
     description:
-      "UI/UX, graphics and motion for every event, product and post the chapter puts out.",
-    areas: ["UI / UX", "Graphic design", "Motion & video", "Branding"],
-  },
-  {
-    id: "events",
-    label: "EVENTS",
-    tagline: "Run the show.",
-    description:
-      "Plan and run workshops, talks and hackathons, from first idea to the last chair stacked.",
-    areas: ["Planning", "Logistics", "Sponsorship", "Hosting"],
-  },
-  {
-    id: "pnm",
-    label: "PnM",
-    tagline: "Tell the story.",
-    description:
-      "Publicity and media: content, social channels and outreach that bring people to what we build.",
-    areas: ["Content writing", "Social media", "Photography", "Outreach"],
+      "Design how our products work and cut the videos that show them off.",
+    areas: ["UI / UX", "Video editing"],
   },
 ];

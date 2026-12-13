@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Bricolage_Grotesque, National_Park, Permanent_Marker } from "next/font/google";
+import { Bricolage_Grotesque, National_Park, Permanent_Marker, Silkscreen } from "next/font/google";
 import { SiteShell } from "@/components/common";
 import { ASSETS, SITE_META } from "@/lib/siteConfig";
 import "./globals.css";
+
+const chipFont = Silkscreen({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-silkscreen",
+  display: "swap",
+});
 
 // Candidate fonts, exposed as CSS variables for the font switcher.
 const bricolage = Bricolage_Grotesque({
@@ -41,7 +48,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${nationalPark.variable} ${marker.variable}`}>
+    <html lang="en" className={`${bricolage.variable} ${nationalPark.variable} ${chipFont.variable} ${marker.variable}`}>
       <body>
         <SiteShell>{children}</SiteShell>
       </body>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
+import { ROUTES } from "@/lib/siteConfig";
 
 const EVENT = "page-wipe";
 let activeWipeTarget: string | null = null;
@@ -41,7 +42,7 @@ export function PageWipe() {
       if (!href || coveredFromRef.current) return;
       const targetPath = toPathname(href);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce || targetPath === window.location.pathname) {
+      if (reduce || targetPath === window.location.pathname || targetPath === ROUTES.ENROLL) {
         router.push(href);
         return;
       }
