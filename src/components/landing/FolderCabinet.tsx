@@ -35,6 +35,10 @@ const WHEEL_THRESHOLD = 25;
 const GESTURE_IDLE_MS = 140;
 // ...or, while scrolling continuously, after this long (steady stepping).
 const GESTURE_REPEAT_MS = 650;
+const subscribePaperSound = (listener: () => void) => getPaperSound().subscribe(listener);
+const getNeedsSoundUnlock = () => getPaperSound().needsUnlock();
+const getNeedsSoundUnlockServer = () => false;
+
 const SOUND_KEY = "cabinet-sound";
 
 // The sound on/off choice lives in localStorage, read through a tiny store.
@@ -206,6 +210,13 @@ export function FolderCabinet() {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const soundOn = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.getServer);
+  const needsSoundUnlock = useSyncExternalStore(
+    subscribePaperSound,
+    getNeedsSoundUnlock,
+    getNeedsSoundUnlockServer,
+  );
+  const [soundPromptDismissed, setSoundPromptDismissed] = useState(false);
+  const showSoundPrompt = soundOn && needsSoundUnlock && !soundPromptDismissed;
   const [touched, setTouched] = useState(false);
   // The hand-drawn circle around the active tab gets a new look every flip.
   const [marker, setMarker] = useState<MarkerLook>({ shape: 0, style: 0, rotate: -3, flip: false });
@@ -214,15 +225,22 @@ export function FolderCabinet() {
 
   // Unlock audio on the first real click, tap or key press.
   useEffect(() => {
-    soundRef.current = getPaperSound();
-    const unlock = () => soundRef.current?.unlock();
+    const sound = getPaperSound();
+    soundRef.current = sound;
+    const unlock = () => sound.unlock();
+    const onKeyUnlock = (event: KeyboardEvent) => {
+      if (["Tab", "Shift", "Control", "Alt", "Meta", "Escape"].includes(event.key)) return;
+      sound.unlock();
+    };
     window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
+    window.addEventListener("keydown", onKeyUnlock);
     window.addEventListener("touchend", unlock);
+    window.addEventListener("click", unlock);
     return () => {
       window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("keydown", onKeyUnlock);
       window.removeEventListener("touchend", unlock);
+      window.removeEventListener("click", unlock);
     };
   }, []);
 
@@ -233,6 +251,11 @@ export function FolderCabinet() {
       soundRef.current?.unlock();
       soundRef.current?.flick();
     }
+  };
+
+  const enableSoundFromPrompt = () => {
+    soundRef.current?.unlock();
+    soundRef.current?.flick();
   };
 
   const go = useCallback(
@@ -448,20 +471,28 @@ export function FolderCabinet() {
       if (touchStartY === null) return;
       const dy = touchStartY - (event.changedTouches[0]?.clientY ?? touchStartY);
       touchStartY = null;
-      if (Math.abs(dy) > 40) go(activeRef.current + Math.sign(dy));
+      if (Math.abs(dy) > 40) {
+        soundRef.current?.unlock();
+        go(activeRef.current + Math.sign(dy));
+      }
     };
 
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) return;
       if (openRef.current) {
-        if (event.key === "Escape") close();
+        if (event.key === "Escape") {
+          soundRef.current?.unlock();
+          close();
+        }
         return;
       }
       if (event.key === "ArrowDown" || event.key === "PageDown") {
         event.preventDefault();
+        soundRef.current?.unlock();
         go(activeRef.current + 1);
       } else if (event.key === "ArrowUp" || event.key === "PageUp") {
         event.preventDefault();
+        soundRef.current?.unlock();
         go(activeRef.current - 1);
       }
     };
@@ -490,6 +521,7 @@ export function FolderCabinet() {
   }, [go, close]);
 
   const activate = (index: number) => {
+    soundRef.current?.unlock();
     if (index === activeRef.current) open(index);
     else go(index);
   };
@@ -782,15 +814,46 @@ export function FolderCabinet() {
         </span>
       </div>
 
-      <button
-        type="button"
-        onClick={toggleSound}
-        aria-pressed={soundOn}
-        className="absolute right-[3%] bottom-[3%] z-[300] flex items-center gap-2 border border-[#111111] bg-[#FAF6F3] px-2.5 py-1 font-mono text-[11px] tracking-[0.2em] hover:bg-[#F5D33F]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-      >
-        <span aria-hidden="true" className={`h-2 w-2 ${soundOn ? "bg-[#F5D33F] ring-1 ring-[#111111]" : "bg-[#111111]/30"}`} />
-        SOUND {soundOn ? "ON" : "OFF"}
-      </button>
+      <div className="absolute right-[3%] bottom-[3%] z-[300] flex max-w-[calc(100vw-6%)] flex-wrap items-center justify-end gap-2">
+        {showSoundPrompt && (
+          <div
+            role="status"
+            className="flex items-center border border-[#111111] bg-[#F5D33F] font-mono text-[11px] tracking-[0.18em] text-[#111111] shadow-[2px_2px_0_#111111]"
+          >
+            <button
+              type="button"
+              onClick={enableSoundFromPrompt}
+              className="flex cursor-pointer items-center gap-2 px-2.5 py-1 hover:bg-[#111111]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            >
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#111111]" />
+              TAP FOR SOUND
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                setSoundPromptDismissed(true);
+              }}
+              aria-label="Dismiss sound prompt"
+              className="cursor-pointer border-l border-[#111111] px-2 py-1 leading-none hover:bg-[#111111]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          className="flex cursor-pointer items-center gap-2 border border-[#111111] bg-[#FAF6F3] px-2.5 py-1 font-mono text-[11px] tracking-[0.2em] hover:bg-[#F5D33F]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+        >
+          <span aria-hidden="true" className={`h-2 w-2 ${soundOn ? "bg-[#F5D33F] ring-1 ring-[#111111]" : "bg-[#111111]/30"}`} />
+          SOUND {soundOn ? "ON" : "OFF"}
+        </button>
+      </div>
     </section>
   );
 }
