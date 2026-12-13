@@ -109,7 +109,7 @@ export function FloppyDisk({
   );
 
   const clipId = `disk-write-${id}`;
-  const fontSize = label.length > 4 ? 48 : 58;
+  const fontSize = label.length > 8 ? 33 : label.length > 4 ? 48 : 58;
   const f = (name: string) => `${name}-${id}`;
 
   return (

@@ -13,6 +13,7 @@
   --font-mono: var(--font-national-park), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-marker: var(--font-marker-hand), "Comic Sans MS", cursive;
+  --font-chip: var(--font-silkscreen), monospace;
 }
 
 h1,
@@ -56,3 +57,4 @@ body {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
+

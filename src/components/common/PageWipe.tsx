@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
+import { ROUTES } from "@/lib/siteConfig";
 
 const EVENT = "page-wipe";
 
@@ -29,7 +30,8 @@ export function PageWipe() {
       const href = (event as CustomEvent<string>).detail;
       if (!href || coveredFromRef.current) return;
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
+      // /enroll has its own power-on intro; the sheets would hide the start of it.
+      if (reduce || href === ROUTES.ENROLL) {
         router.push(href);
         return;
       }
