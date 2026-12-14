@@ -1,30 +1,19 @@
-// Placeholder events. Each one is a cassette holding a short "documentary":
-// a few chapters, each with footage (drawn), a caption and a write-up.
-// Swap the copy and add real photos/clips later.
-
 export interface Chapter {
   title: string;
-  /** Burned-in subtitle shown over the footage. */
-  caption: string;
+    caption: string;
   body: string;
-  /** Camcorder date stamp for this chapter. */
-  stamp: string;
-  /** Which drawn scene stands in for the footage until real media exists. */
-  scene: "crowd" | "stage" | "laptops" | "trophy" | "night";
+    stamp: string;
+    scene: "crowd" | "stage" | "laptops" | "trophy" | "night";
 }
 
 export interface TapeEvent {
   id: string;
-  /** Handwritten on the label. */
-  title: string;
-  /** Small print on the label. */
-  subtitle: string;
+    title: string;
+    subtitle: string;
   date: string;
-  /** Label colour, and the ink used for the handwriting. */
-  label: string;
+    label: string;
   ink: string;
-  /** Tape length printed on the shell, purely decorative. */
-  length: 60 | 90;
+    length: 60 | 90;
   chapters: Chapter[];
 }
 

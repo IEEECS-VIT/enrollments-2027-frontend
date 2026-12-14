@@ -1,7 +1,3 @@
-// Stand-in "footage" for a documentary chapter until real photos and clips
-// exist: a simple silhouetted scene washed in the event's colour.
-// Swap for <Image>/<video> per chapter later.
-
 import type { Chapter } from "@/components/events/eventsData";
 
 interface FootageProps {
@@ -10,7 +6,6 @@ interface FootageProps {
   seed: number;
 }
 
-/** Small deterministic random so a chapter always looks the same. */
 function rng(seed: number) {
   let s = seed * 9301 + 49297;
   return () => {
@@ -71,7 +66,6 @@ export function Footage({ scene, tint, seed }: FootageProps) {
           <rect x="104" y="74" width="180" height="6" fill="#0A0B10" opacity="0.25" />
           <rect x="104" y="88" width="150" height="6" fill="#0A0B10" opacity="0.25" />
           <path d="M0 200 H400 V300 H0 Z" fill="#0F1016" />
-          {/* speaker at a lectern */}
           <circle cx="330" cy="150" r="13" fill="#0B0C12" />
           <path d="M310 210 Q312 168 330 168 Q348 168 350 210 Z" fill="#0B0C12" />
           <rect x="300" y="190" width="56" height="50" fill="#14151C" />

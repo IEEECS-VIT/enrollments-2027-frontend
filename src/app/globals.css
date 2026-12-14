@@ -65,31 +65,6 @@ body {
   mix-blend-mode: multiply;
 }
 
-/* Cassette reels. transform-box lets each hub turn round its own centre. */
-.tape-reel {
-  transform-box: view-box;
-}
-.tape-reel--play { animation: tape-spin 2.4s linear infinite; }
-.tape-reel--ff { animation: tape-spin 0.35s linear infinite; }
-.tape-reel--rew { animation: tape-spin 0.35s linear infinite reverse; }
-@keyframes tape-spin {
-  to { transform: rotate(360deg); }
-}
-
-/* Player keys and light. */
-.wm-key {
-  background: linear-gradient(90deg, #A9B2BD 0%, #E4E8EC 40%, #C3CAD3 70%, #8F98A4 100%);
-  box-shadow: inset 0 0 0 1.5px #5D6673, 2px 0 0 #5D6673;
-}
-.wm-key[aria-pressed="true"] {
-  transform: translateX(2px);
-  box-shadow: inset 0 0 0 1.5px #5D6673, inset 3px 0 6px rgba(0, 0, 0, 0.25);
-}
-.wm-led-on {
-  background: #FF4A3D;
-  box-shadow: 0 0 8px 2px rgba(255, 74, 61, 0.7);
-}
-
 /* Documentary screen. */
 .doc-enter {
   animation: doc-enter 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
@@ -158,8 +133,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tape-reel--play, .tape-reel--ff, .tape-reel--rew,
-  .doc-enter, .doc-grain, .doc-roll .doc-footage, .doc-band,
+  .doc-enter, .doc-sheet, .doc-grain, .doc-roll .doc-footage, .doc-band,
   .doc-blink, .doc-caret, .doc-text-in { animation: none; }
 }
 .doc-sheet {

@@ -9,18 +9,13 @@ interface DocScreenProps {
   tapeNumber: number;
   chapter: number;
   playing: boolean;
-  /** -1 rewinding, 1 fast-forwarding, 0 normal play. Drives the tracking glitch. */
-  seeking: -1 | 0 | 1;
+    seeking: -1 | 0 | 1;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/**
- * Burned-in subtitle and running clock. Mounted fresh for every chapter (by
- * key), so both start from zero without resetting state by hand.
- */
 function ChapterOverlay({ caption, playing, chapter }: { caption: string; playing: boolean; chapter: number }) {
   const [shown, setShown] = useState(() => (typeof window !== "undefined" && reduce() ? caption.length : 0));
   const [secs, setSecs] = useState(0);
@@ -61,7 +56,6 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
         TAPE {pad(tapeNumber)} · {event.date} · CHAPTER {pad(chapter + 1)}/{pad(total)}
       </p>
 
-      {/* Camcorder screen. key: each chapter comes in on its own tracking roll. */}
       <div className="relative mt-3 aspect-[4/3] max-h-[52dvh] w-full overflow-hidden rounded-[14px] border-[6px] border-[#15171C] bg-black shadow-[10px_12px_0_rgba(20,23,30,0.35)]">
         <div key={`${event.id}-${chapter}`} className={`absolute inset-0 doc-roll ${seeking ? "doc-seek" : ""}`}>
           <div className="doc-footage absolute inset-0">
@@ -73,7 +67,6 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
         <span aria-hidden="true" className="doc-lines pointer-events-none absolute inset-0" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.75)]" />
 
-        {/* On-screen display. */}
         <div className="doc-osd pointer-events-none absolute inset-0 p-[4%] font-chip text-[clamp(9px,1.1vw,15px)] tracking-[0.12em] text-white">
           <span className={`absolute left-[4%] top-[5%] ${playing && !seeking ? "doc-blink" : ""}`}>{mode}</span>
           <span className="absolute right-[4%] top-[5%]">SP</span>
@@ -86,7 +79,6 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
         </div>
       </div>
 
-      {/* Chapter write-up. */}
       <div key={`txt-${event.id}-${chapter}`} className="doc-text-in mt-5 min-h-0">
         <h2 className="font-display text-[clamp(2rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.04em] text-[#15171C] [font-variation-settings:'wdth'_75]">
           <span className="mr-3 font-chip text-[0.32em] tracking-[0.2em] align-middle text-[#E5533D]">{pad(chapter + 1)}</span>
@@ -95,7 +87,6 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
         <p className="mt-2 max-w-[52ch] text-base leading-snug text-[#15171C]/80 lg:text-lg">{ch.body}</p>
       </div>
 
-      {/* Tape position: a notch per chapter. */}
       <div className="mt-auto pt-4">
         <div className="relative h-2 rounded-full bg-[#15171C]/15">
           <div
