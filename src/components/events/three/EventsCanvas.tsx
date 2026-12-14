@@ -67,6 +67,8 @@ const tmp = {
   c: new THREE.Vector3(),
   m: new THREE.Matrix4(),
   e: new THREE.Euler(0, 0, 0, "YXZ"),
+  q2: new THREE.Quaternion(),
+  v2: new THREE.Vector2(),
   q: new THREE.Quaternion(),
   v: new THREE.Vector3(),
 };
@@ -101,6 +103,8 @@ function seatPose(parts: PlayerParts, out: Pose) {
   return out;
 }
 
+const spot = { uniforms: { uSpot: { value: new THREE.Vector2(0, 0) }, uSpotR: { value: 4.6 }, uSpotOn: { value: 0 } } };
+
 function Backdrop({ color }: { color: string }) {
   const ground = useMemo(() => paperTexture(160), []);
   const [wall, setWall] = useState<THREE.Texture | null>(null);
@@ -134,7 +138,21 @@ function Backdrop({ color }: { color: string }) {
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[400, 400]} />
-      <meshStandardMaterial key={wall ? "wall" : "plain"} ref={mat} color="#8f8c86" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
+      <meshStandardMaterial
+        key={wall ? "wall" : "plain"}
+        ref={mat}
+        onBeforeCompile={(shader) => {
+          Object.assign(shader.uniforms, spot.uniforms);
+          shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec2 vSpotXZ;")
+            .replace("#include <project_vertex>", "#include <project_vertex>\nvSpotXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+          shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", "#include <common>\nvarying vec2 vSpotXZ;\nuniform vec2 uSpot;\nuniform float uSpotR;\nuniform float uSpotOn;")
+            .replace(
+              "#include <dithering_fragment>",
+              "#include <dithering_fragment>\nfloat spotF = smoothstep(uSpotR, uSpotR * 0.1, distance(vSpotXZ, uSpot));\ngl_FragColor.rgb *= mix(1.0, mix(0.62, 1.28, spotF), uSpotOn);",
+            );
+        }} color="#8f8c86" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
     </mesh>
   );
 }
@@ -148,6 +166,8 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
   const states = useRef<TapeState[]>(EVENTS.map(() => "pile"));
   const hover = useRef<number | null>(null);
   const pointer = useRef(new THREE.Vector2());
+  const mouse = useRef({ x: 0, y: 0, seen: false });
+  const spotTarget = useMemo(() => new THREE.Vector3(), []);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const live = useRef({ mode, loaded, focus, playing, seeking, chapter, total, reduced });
@@ -165,6 +185,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       pointer.current.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+      if (e.pointerType === "mouse") mouse.current = { x: e.clientX, y: e.clientY, seen: true };
       const d = drag.current;
       if (d.active) {
         d.yaw = THREE.MathUtils.clamp(d.yaw + (e.clientX - d.x) * 0.012, -1.2, 1.2);
@@ -198,6 +219,14 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
     if (ps && r && rect.width < 768 && r.top < ps.bottom) out.p.x -= 30;
     tmp.e.set(-Math.PI / 2 + (lifted ? 0.05 : 0), lifted ? 0 : TILTS[i % TILTS.length], 0, "YXZ");
     out.q.setFromEuler(tmp.e);
+    const mo = mouse.current;
+    if (r && i === hover.current && mo.seen && !live.current.reduced && live.current.mode === "browse") {
+      const dx = THREE.MathUtils.clamp((mo.x - (r.left + r.width / 2)) / (r.width / 2), -1, 1);
+      const dy = THREE.MathUtils.clamp((mo.y - (r.top + r.height / 2)) / (r.height / 2), -1, 1);
+      tmp.e.set(dy * 0.22, 0, -dx * 0.22, "XYZ");
+      out.q.premultiply(tmp.q2.setFromEuler(tmp.e));
+      out.p.y += 0.12 * out.s;
+    }
     return true;
   };
 
@@ -238,6 +267,21 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
         onReady();
       }
     }
+
+    const mo = mouse.current;
+    let aim = false;
+    if (mo.seen) aim = !!toGround(mo.x, mo.y, rect, camera, spotTarget);
+    else if (L.mode === "browse" && pilePoses[L.focus]) {
+      spotTarget.copy(pilePoses[L.focus].p);
+      aim = true;
+    } else if (L.mode !== "browse") {
+      spotTarget.set(playerPose.p.x, 0, playerPose.p.z);
+      aim = true;
+    }
+    const u = spot.uniforms;
+    if (aim) u.uSpot.value.lerp(tmp.v2.set(spotTarget.x, spotTarget.z), 1 - Math.exp(-dt * 6));
+    u.uSpotOn.value = THREE.MathUtils.lerp(u.uSpotOn.value, aim ? 1 : 0, 1 - Math.exp(-dt * 3));
+    u.uSpotR.value = Math.max(3.2, Math.min(6, rect.width / 260));
 
     const ledOn = L.mode === "playing" && L.playing;
     const ledMat = parts.led.material;
