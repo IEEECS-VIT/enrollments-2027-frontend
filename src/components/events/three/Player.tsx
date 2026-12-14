@@ -4,7 +4,6 @@ import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { scratchTexture } from "@/components/events/three/textures";
 
 export const PLAYER_URL = "/models/player.glb";
 export const PLAYER = { w: 1.33, h: 2.03, t: 0.425, back: 0.213 } as const;
@@ -129,7 +128,6 @@ function prepare(model: THREE.Group): PlayerParts {
     if (!source && (o as THREE.Mesh).isMesh) source = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
   });
   const src = source as unknown as THREE.MeshStandardMaterial;
-  const scratches = scratchTexture();
   const common = {
     map: src.map,
     normalMap: src.normalMap,
@@ -142,33 +140,21 @@ function prepare(model: THREE.Group): PlayerParts {
   };
   const body = new THREE.MeshPhysicalMaterial({
     ...common,
-    metalness: 0.75,
-    roughness: 0.95,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.35,
-    clearcoatRoughnessMap: scratches,
-    envMapIntensity: 1.05,
+    metalness: 0.35,
+    roughness: 1,
+    envMapIntensity: 0.6,
   });
   const rail = new THREE.MeshPhysicalMaterial({
     ...common,
-    metalness: 1,
-    roughness: 0.62,
-    anisotropy: 0.85,
-    anisotropyRotation: Math.PI / 2,
-    envMapIntensity: 1.25,
+    metalness: 0.6,
+    roughness: 0.8,
+    envMapIntensity: 0.6,
   });
   const glass = new THREE.MeshPhysicalMaterial({
-    color: "#c3cbd8",
-    transmission: 0.9,
-    thickness: 0.04,
-    ior: 1.5,
-    roughness: 0.06,
+    color: "#1f2430",
+    roughness: 0.7,
     metalness: 0,
-    attenuationColor: "#5a6579",
-    attenuationDistance: 0.35,
-    specularIntensity: 1,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
+    specularIntensity: 0.3,
     side: THREE.FrontSide,
   });
 
@@ -181,8 +167,6 @@ function prepare(model: THREE.Group): PlayerParts {
     const isRail = RAIL_PARTS.some((r) => name === r || name.startsWith(r));
     const mat = isRail ? rail : body;
     mesh.material = splitGlass(mesh) ? [mat, glass] : mat;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
   });
 
   const door = new THREE.Group();

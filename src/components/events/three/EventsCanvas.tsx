@@ -1,11 +1,9 @@
 "use client";
 
-import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import { Bloom, DepthOfField, EffectComposer, N8AO, Noise, SMAA, ToneMapping } from "@react-three/postprocessing";
-import { BlendFunction, ToneMappingMode } from "postprocessing";
+import { Environment, Lightformer } from "@react-three/drei";
 import gsap from "gsap";
 import * as THREE from "three";
 import { EVENTS } from "@/components/events/eventsData";
@@ -166,7 +164,7 @@ function Backdrop({ color }: { color: string }) {
         [red, mats.red],
       ].map(([ref, mat], i) => (
         <group key={i} ref={ref as RefObject<THREE.Group>}>
-          <mesh position-y={0.012} material={mat as THREE.Material} castShadow receiveShadow>
+          <mesh position-y={0.012} material={mat as THREE.Material}>
             <boxGeometry args={[1, 0.024, 1]} />
           </mesh>
         </group>
@@ -190,7 +188,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
   useLayoutEffect(() => {
     live.current = { mode, loaded, focus, playing, seeking, chapter, total, reduced };
   });
-  const dofTarget = useMemo(() => new THREE.Vector3(), []);
   const ready = useRef(false);
 
   useLayoutEffect(() => {
@@ -264,7 +261,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
       tmp.e.set(-Math.PI / 2 + tiltX, -0.16 + tiltY, 0, "YXZ");
       tmp.q.setFromEuler(tmp.e);
       root.quaternion.slerp(tmp.q, k);
-      dofTarget.copy(root.position);
       if (!ready.current) {
         root.scale.setScalar(s);
         root.position.copy(tmp.a);
@@ -276,7 +272,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
 
     const ledOn = L.mode === "playing" && L.playing;
     const ledMat = parts.led.material;
-    ledMat.emissiveIntensity = THREE.MathUtils.lerp(ledMat.emissiveIntensity, ledOn ? 14 : 0.15, k);
+    ledMat.emissiveIntensity = THREE.MathUtils.lerp(ledMat.emissiveIntensity, ledOn ? 3 : 0.15, k);
 
     (Object.keys(parts.keys) as KeyName[]).forEach((name) => {
       const rig = parts.keys[name];
@@ -488,26 +484,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
           }}
         />
       ))}
-      <Post target={dofTarget} />
-    </>
-  );
-}
-
-function Post({ target }: { target: THREE.Vector3 }) {
-  const wide = useThree((s) => s.size.width >= 768);
-  const [smooth, setSmooth] = useState(true);
-  const fancy = wide && smooth;
-  return (
-    <>
-      <PerformanceMonitor onDecline={() => setSmooth(false)} onIncline={() => setSmooth(true)} />
-      <EffectComposer multisampling={0} enableNormalPass={false}>
-        {wide ? <N8AO halfRes aoRadius={0.55} distanceFalloff={0.55} intensity={1.8} quality="medium" /> : <></>}
-        <Bloom mipmapBlur luminanceThreshold={2.2} luminanceSmoothing={0.1} intensity={0.9} radius={0.6} />
-        {fancy ? <DepthOfField target={target} focalLength={0.045} bokehScale={1.1} height={480} /> : <></>}
-        <Noise premultiply blendFunction={BlendFunction.OVERLAY} opacity={0.06} />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        <SMAA />
-      </EffectComposer>
     </>
   );
 }
@@ -525,16 +501,6 @@ function Lights() {
         position={[-9, 12, -5]}
         intensity={1.35}
         color="#fff4e6"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
-        shadow-camera-near={1}
-        shadow-camera-far={50}
       />
       <hemisphereLight args={["#fff7ee", "#c9b89c", 0.08]} />
     </>
@@ -542,23 +508,18 @@ function Lights() {
 }
 
 export default function EventsCanvas(props: EventsCanvasProps) {
-  const [dpr, setDpr] = useState(1.5);
   return (
     <Canvas
-      shadows
-      flat
-      dpr={dpr}
+      dpr={[1, 2]}
       camera={{ fov: 38, near: 0.5, far: 120, position: [0, 15.5, 9.2] }}
-      gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
+      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1, powerPreference: "high-performance", stencil: false }}
       style={{ touchAction: "pan-y" }}
       onPointerMissed={() => {
         document.body.style.cursor = "";
       }}
     >
-      <PerformanceMonitor bounds={() => [50, 58]} onIncline={() => setDpr((d) => Math.min(2, d + 0.25))} onDecline={() => setDpr((d) => Math.max(1, d - 0.25))} />
       <Lights />
       <Backdrop color={props.backdrop} />
-      <ContactShadows position={[0, 0.04, 0]} scale={40} resolution={1024} far={1.2} blur={2.2} opacity={0.55} frames={Infinity} />
       <Suspense fallback={null}>
         <Rig {...props} />
       </Suspense>

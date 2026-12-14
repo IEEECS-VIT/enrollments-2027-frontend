@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { TapeEvent } from "@/components/events/eventsData";
-import { LABEL, labelTexture } from "@/components/events/three/textures";
+import { LABEL, WINDOW, labelTexture } from "@/components/events/three/textures";
 
 export const TAPE = { w: 1.5, h: 0.953, t: 0.18 } as const;
 const REEL_X = 0.318;
@@ -72,26 +72,18 @@ const shared = (() => {
     const stripGeo = new THREE.BoxGeometry(1, 0.004, TAPE.t * 0.5);
     const padGeo = new THREE.BoxGeometry(0.07, 0.03, TAPE.t * 0.5);
 
-    const shell = new THREE.MeshPhysicalMaterial({
-      color: "#f3f6f9",
-      transmission: 0.9,
-      thickness: 0.05,
-      ior: 1.5,
-      roughness: 0.07,
-      metalness: 0,
-      attenuationColor: "#e2e8ef",
-      attenuationDistance: 2.5,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      specularIntensity: 1,
-    });
-    const hub = new THREE.MeshPhysicalMaterial({ color: "#efece4", roughness: 0.42, clearcoat: 0.2, side: THREE.DoubleSide });
+    const shell = new THREE.MeshPhysicalMaterial({ color: "#e8e5de", roughness: 0.85, metalness: 0, specularIntensity: 0.3 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: "#2b2d33", roughness: 0.8, specularIntensity: 0.3 });
+    const windowGeo = new THREE.PlaneGeometry(WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0);
+    windowGeo.translate((WINDOW.x0 + WINDOW.x1) / 2, (WINDOW.y0 + WINDOW.y1) / 2, 0);
+    const capFaceGeo = new THREE.CircleGeometry(0.105, 40);
+    const hub = new THREE.MeshPhysicalMaterial({ color: "#efece4", roughness: 0.8, side: THREE.DoubleSide });
     const dark = new THREE.MeshPhysicalMaterial({ color: "#121318", roughness: 0.5, side: THREE.DoubleSide });
-    const tape = new THREE.MeshPhysicalMaterial({ color: "#3b2517", roughness: 0.28, metalness: 0.15, clearcoat: 0.4, clearcoatRoughness: 0.2 });
+    const tape = new THREE.MeshPhysicalMaterial({ color: "#3b2517", roughness: 0.7 });
     const rubber = new THREE.MeshPhysicalMaterial({ color: "#1a1a1d", roughness: 0.75 });
-    const screw = new THREE.MeshPhysicalMaterial({ color: "#8d939c", metalness: 1, roughness: 0.32 });
-    const felt = new THREE.MeshPhysicalMaterial({ color: "#d9cfb8", roughness: 1, sheen: 1, sheenColor: new THREE.Color("#ffffff") });
-    return { shellGeo, lipGeo, labelGeo, hubGeo, hubCapGeo, holeGeo, toothGeo, packGeo, rollerGeo, screwGeo, slotGeo, stripGeo, padGeo, shell, hub, dark, tape, rubber, screw, felt };
+    const screw = new THREE.MeshPhysicalMaterial({ color: "#8d939c", metalness: 0.4, roughness: 0.7 });
+    const felt = new THREE.MeshPhysicalMaterial({ color: "#d9cfb8", roughness: 1 });
+    return { shellGeo, lipGeo, labelGeo, hubGeo, hubCapGeo, holeGeo, toothGeo, packGeo, rollerGeo, screwGeo, slotGeo, stripGeo, padGeo, windowGeo, capFaceGeo, shell, glassMat, hub, dark, tape, rubber, screw, felt };
   }
   return () => (cache ??= build());
 })();
@@ -119,7 +111,7 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
   const packs = useRef<(THREE.Mesh | null)[]>([]);
 
   const labels = useMemo(() => {
-    const front = new THREE.MeshPhysicalMaterial({ roughness: 0.78, sheen: 0.3, sheenRoughness: 0.9, alphaTest: 0.5, transparent: false });
+    const front = new THREE.MeshPhysicalMaterial({ roughness: 0.78, alphaTest: 0.5, transparent: false });
     const back = front.clone();
     return { front, back };
   }, []);
@@ -158,9 +150,10 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
 
   return (
     <group ref={ref} onClick={onClick} onPointerOver={onPointerOver} onPointerOut={onPointerOut}>
-      <mesh geometry={g.shellGeo} material={g.shell} castShadow receiveShadow />
+      <mesh geometry={g.shellGeo} material={g.shell} />
       <mesh geometry={g.lipGeo} material={g.shell} />
-      <mesh geometry={g.labelGeo} material={labels.front} position={[0, 0, TAPE.t / 2 + 0.0015]} receiveShadow />
+      <mesh geometry={g.labelGeo} material={labels.front} position={[0, 0, TAPE.t / 2 + 0.0015]} />
+      <mesh geometry={g.windowGeo} material={g.glassMat} position={[0, 0, TAPE.t / 2 + 0.001]} />
       <mesh geometry={g.labelGeo} material={labels.back} position={[0, 0, -TAPE.t / 2 - 0.0015]} rotation={[0, Math.PI, 0]} />
       {[-REEL_X, REEL_X].map((x, i) => (
         <group key={x} position={[x, REEL_Y, 0]}>
@@ -170,7 +163,6 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
             }}
             geometry={g.packGeo}
             material={g.tape}
-            castShadow
           />
           <group
             ref={(el) => {
@@ -178,7 +170,8 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
             }}
           >
             <mesh geometry={g.hubGeo} material={g.hub} />
-            <mesh geometry={g.hubCapGeo} material={g.hub} position={[0, 0, TAPE.t * 0.39]} />
+            <mesh geometry={g.capFaceGeo} material={g.tape} position={[0, 0, TAPE.t / 2 + 0.0011]} scale={1.55} />
+            <mesh geometry={g.hubCapGeo} material={g.hub} position={[0, 0, TAPE.t / 2 + 0.0013]} />
             <mesh geometry={g.hubCapGeo} material={g.hub} position={[0, 0, -TAPE.t * 0.39]} rotation={[0, Math.PI, 0]} />
             <mesh geometry={g.holeGeo} material={g.dark} />
             {[0, 1, 2, 3, 4, 5].map((k) => {
