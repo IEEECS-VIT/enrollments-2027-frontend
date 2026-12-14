@@ -42,7 +42,7 @@ export function randomMarkerLook(): MarkerLook {
 }
 
 /** A hand-drawn marker circle that draws itself around whatever it sits on. */
-export function MarkerCircle({ look, delay = 0 }: { look: MarkerLook; delay?: number }) {
+export function MarkerCircle({ look, delay = 0, stretch = false }: { look: MarkerLook; delay?: number; stretch?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const shape = SHAPES[look.shape % SHAPES.length];
   const style = STYLES[look.style % STYLES.length];
@@ -82,15 +82,16 @@ export function MarkerCircle({ look, delay = 0 }: { look: MarkerLook; delay?: nu
       ref={ref}
       aria-hidden="true"
       viewBox="0 0 300 130"
+      preserveAspectRatio={stretch ? "none" : undefined}
       className="pointer-events-none absolute overflow-visible"
       style={{
-        left: "-26%",
-        right: "-26%",
+        left: stretch ? "-14%" : "-26%",
+        right: stretch ? "-14%" : "-26%",
         top: "-55%",
         bottom: "-55%",
-        width: "152%",
+        width: stretch ? "128%" : "152%",
         height: "210%",
-        transform: `rotate(${look.rotate}deg) scaleX(${look.flip ? -1 : 1})`,
+        transform: `rotate(${stretch ? look.rotate / 3 : look.rotate}deg) scaleX(${look.flip ? -1 : 1})`,
       }}
     >
       <defs>
@@ -117,6 +118,7 @@ export function MarkerCircle({ look, delay = 0 }: { look: MarkerLook; delay?: nu
           strokeLinejoin="round"
           opacity={i === 0 ? 0.92 : 0.7}
           filter={style.filter ? `url(#${style.filter})` : undefined}
+          vectorEffect={stretch ? "non-scaling-stroke" : undefined}
           pathLength={DRAW_LENGTH}
           strokeDasharray={DRAW_LENGTH}
           strokeDashoffset={DRAW_LENGTH}
