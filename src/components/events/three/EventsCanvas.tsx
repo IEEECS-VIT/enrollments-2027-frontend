@@ -105,7 +105,7 @@ function Backdrop({ color }: { color: string }) {
   const ground = useMemo(() => paperTexture(160), []);
   const [wall, setWall] = useState<THREE.Texture | null>(null);
   const mat = useRef<THREE.MeshStandardMaterial>(null);
-  const target = useMemo(() => new THREE.Color("#ffffff").lerp(new THREE.Color(color), 0.28), [color]);
+  const target = useMemo(() => new THREE.Color("#8f8c86").lerp(new THREE.Color(color), 0.2), [color]);
 
   useEffect(() => {
     let alive = true;
@@ -134,7 +134,7 @@ function Backdrop({ color }: { color: string }) {
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[400, 400]} />
-      <meshStandardMaterial key={wall ? "wall" : "plain"} ref={mat} color="#ffffff" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
+      <meshStandardMaterial key={wall ? "wall" : "plain"} ref={mat} color="#8f8c86" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
     </mesh>
   );
 }

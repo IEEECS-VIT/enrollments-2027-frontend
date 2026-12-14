@@ -340,17 +340,6 @@ export function EventsStage() {
                 ))}
               </ul>
 
-              <p className="pointer-events-auto mt-16 inline-block max-w-md bg-[#EFE7D6]/90 px-2 py-1 font-chip text-[10px] leading-relaxed tracking-[0.12em] text-[#15171C]/70">
-                PLAYER MODEL ADAPTED FROM{" "}
-                <a className="underline" href="https://sketchfab.com/3d-models/sony-tps-l2-walkman-465a4367bca54b26ad103d7d9db53625" target="_blank" rel="noreferrer">
-                  &ldquo;SONY TPS-L2 WALKMAN&rdquo; BY AVONSAKU
-                </a>
-                ,{" "}
-                <a className="underline" href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-                  CC BY 4.0
-                </a>
-                . BRANDING REPLACED.
-              </p>
             </div>
           )}
 
