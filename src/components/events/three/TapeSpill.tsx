@@ -5,7 +5,16 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 type Pt = [number, number];
-type Node = { p: THREE.Vector3; w: THREE.Vector3 };
+type Node = { p: THREE.Vector3; w: THREE.Vector3; o?: THREE.Vector3 };
+
+export interface Box {
+  cx: number;
+  cy: number;
+  cz: number;
+  w: number;
+  h: number;
+  t: number;
+}
 
 interface Trail {
   spine: Pt[];
@@ -64,37 +73,62 @@ const PLAYER_WRAPS: Wrap[] = [
   { angle: -14, turns: 1, spin: 1, seed: 5 },
 ];
 
-function squircle(c: number, s: number, n = 4): [number, number] {
-  const e = 2 / n;
-  return [Math.sign(c) * Math.abs(c) ** e, Math.sign(s) * Math.abs(s) ** e];
+const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+
+function onShell(c: THREE.Vector3, half: THREE.Vector3, from: THREE.Vector3, dir: THREE.Vector3) {
+  let best = Infinity;
+  let axis = 0;
+  for (let k = 0; k < 3; k++) {
+    const d = dir.getComponent(k);
+    if (Math.abs(d) < 1e-6) continue;
+    const bound = c.getComponent(k) + Math.sign(d) * half.getComponent(k);
+    const l = (bound - from.getComponent(k)) / d;
+    if (l > 0 && l < best) {
+      best = l;
+      axis = k;
+    }
+  }
+  const p = from.clone().addScaledVector(dir, best);
+  const n = AXES[axis].clone().multiplyScalar(Math.sign(dir.getComponent(axis)));
+  return { p, n };
 }
 
-function wrapNodes(box: { w: number; h: number; t: number }, wrap: Wrap, margin: number, tail: number, count: number): Node[] {
+function wrapNodes(box: Box, wrap: Wrap, margin: number, tail: number, count: number): Node[] {
+  const c = new THREE.Vector3(box.cx, box.cy, box.cz);
+  const half = new THREE.Vector3(box.w / 2 + margin, box.h / 2 + margin, box.t / 2 + margin);
+  const inner = new THREE.Vector3(box.w / 2, box.h / 2, box.t / 2).multiplyScalar(0.8);
   const a = new THREE.Vector3(Math.cos(THREE.MathUtils.degToRad(wrap.angle)), Math.sin(THREE.MathUtils.degToRad(wrap.angle)), 0);
   const b = new THREE.Vector3(-a.y, a.x, 0);
   const extA = Math.abs(a.x) * (box.w / 2) + Math.abs(a.y) * (box.h / 2);
-  const extB = Math.abs(b.x) * (box.w / 2) + Math.abs(b.y) * (box.h / 2);
-  const rb = extB + margin;
-  const rz = box.t / 2 + margin;
-  const exit = new THREE.Vector3(0, -box.h / 2 - 0.01, 0);
-  const startA = (a.y > 0.05 ? -1 : a.y < -0.05 ? 1 : -1) * 0.75 * extA;
+  const startA = (a.y > 0.05 ? -1 : a.y < -0.05 ? 1 : -1) * 0.7 * extA;
   const phase0 = b.y >= 0 ? Math.PI : 0;
+  const exit = onShell(c, half, c, new THREE.Vector3(0, -1, 0));
+  const o = new THREE.Vector3();
+  const d = new THREE.Vector3();
   const out: Node[] = [];
   for (let i = 0; i < count; i++) {
     const t = i / (count - 1);
     const phi = phase0 + wrap.spin * Math.PI * 2 * wrap.turns * t;
-    const along = THREE.MathUtils.lerp(startA, -startA, t);
-    const wob = 1 + 0.07 * Math.sin(t * 9 + wrap.seed) + tail * smooth(0.86, 1, t);
-    const [cu, sv] = squircle(Math.cos(phi), Math.sin(phi));
-    const p = new THREE.Vector3()
-      .addScaledVector(a, along)
-      .addScaledVector(b, rb * wob * cu)
-      .addScaledVector(Z, rz * wob * sv);
-    p.lerp(exit, 1 - smooth(0, 0.06, t));
-    out.push({ p, w: a.clone() });
+    o.copy(c).addScaledVector(a, THREE.MathUtils.lerp(startA, -startA, t));
+    o.clamp(tmpMin.copy(c).sub(inner), tmpMax.copy(c).add(inner));
+    d.copy(b).multiplyScalar(Math.cos(phi)).addScaledVector(Z, Math.sin(phi)).normalize();
+    let hit = onShell(c, half, o, d);
+    const blend = smooth(0, 0.07, t);
+    if (blend < 1) {
+      const q = exit.p.clone().lerp(hit.p, blend);
+      hit = onShell(c, half, c, q.sub(c).normalize());
+    }
+    const lift = tail * smooth(0.84, 1, t);
+    if (lift > 0) hit.p.addScaledVector(hit.n, lift);
+    const w = a.clone().addScaledVector(hit.n, -a.dot(hit.n));
+    if (w.lengthSq() < 1e-4) w.copy(Z).cross(hit.n);
+    out.push({ p: hit.p, w: w.normalize(), o: hit.n });
   }
   return out;
 }
+
+const tmpMin = new THREE.Vector3();
+const tmpMax = new THREE.Vector3();
 
 function trailNodes(trail: Trail, width: number, count: number, from = 0): Node[] {
   const curve = new THREE.CatmullRomCurve3(
@@ -117,25 +151,29 @@ function trailNodes(trail: Trail, width: number, count: number, from = 0): Node[
   return out;
 }
 
-function playerNodes(box: { w: number; h: number; t: number; floor: number; exitX: number }, wrap: Wrap, trail: Trail, width: number): Node[] {
-  const wrapped = wrapNodes(box, wrap, 0.08, 0.15, 1600);
+function playerNodes(box: Box, floorZ: number, exitX: number, wrap: Wrap, trail: Trail, width: number): Node[] {
+  const wrapped = wrapNodes(box, wrap, 0.045, 0, 1800);
+  const bottom = box.cy - box.h / 2 - 0.06;
   const toPlayer = (n: Node): Node => ({
-    p: new THREE.Vector3(n.p.x + box.exitX, -box.h / 2 - 0.06 - n.p.z, box.floor + n.p.y),
+    p: new THREE.Vector3(n.p.x + box.cx + exitX, bottom - 0.04 - n.p.z, floorZ + n.p.y),
     w: new THREE.Vector3(n.w.x, -n.w.z, n.w.y),
   });
   const floor = trailNodes(trail, width, 1800, 0.06).map(toPlayer);
-  const end = wrapped[wrapped.length - 1].p;
+  const last = wrapped[wrapped.length - 1];
+  const end = last.p;
   const land = floor[0].p;
+  const off = end.clone().addScaledVector(last.o ?? Z, 0.12);
   const bridgeCurve = new THREE.CatmullRomCurve3([
     end,
-    new THREE.Vector3(end.x, Math.min(end.y, -box.h / 2 - 0.05), end.z),
-    new THREE.Vector3((end.x + land.x) / 2, -box.h / 2 - 0.08, (box.floor + width) * 0.5),
+    off,
+    new THREE.Vector3(off.x, Math.min(off.y, bottom), off.z),
+    new THREE.Vector3((off.x + land.x) / 2, bottom - 0.03, (Math.min(off.z, box.cz) + land.z) / 2),
     land,
-  ]);
+  ], false, "centripetal");
   const bridge: Node[] = [];
-  for (let i = 1; i < 120; i++) {
-    const f = i / 120;
-    const w = new THREE.Vector3().lerpVectors(wrapped[wrapped.length - 1].w, Z, smooth(0.2, 0.9, f)).normalize();
+  for (let i = 1; i < 160; i++) {
+    const f = i / 160;
+    const w = new THREE.Vector3().lerpVectors(last.w, Z, smooth(0.2, 0.9, f)).normalize();
     bridge.push({ p: bridgeCurve.getPoint(f), w });
   }
   return [...wrapped, ...bridge, ...floor];
@@ -151,7 +189,7 @@ function ribbon(nodes: Node[], width: number, samples: number) {
     const d = (i / (samples - 1)) * total;
     while (j < nodes.length - 2 && lens[j + 1] < d) j++;
     const f = (d - lens[j]) / Math.max(1e-6, lens[j + 1] - lens[j]);
-    even.push({ p: nodes[j].p.clone().lerp(nodes[j + 1].p, f), w: nodes[j].w.clone().lerp(nodes[j + 1].w, f).normalize() });
+    even.push({ p: nodes[j].p.clone().lerp(nodes[j + 1].p, f), w: nodes[j].w.clone().lerp(nodes[j + 1].w, f).normalize(), o: (f < 0.5 ? nodes[j] : nodes[j + 1]).o });
   }
 
   const pos = new Float32Array(samples * 6);
@@ -167,8 +205,10 @@ function ribbon(nodes: Node[], width: number, samples: number) {
     side.crossVectors(tan, even[i].w);
     if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
     side.normalize();
+    const facing = even[i].o;
+    if (facing && side.dot(facing) < 0) side.negate();
     up.crossVectors(side, tan).normalize();
-    const lean = 0.3 * Math.sin(i * 0.037) * smooth(0.04, 0.2, i / samples);
+    const lean = facing ? 0 : 0.3 * Math.sin(i * 0.037) * smooth(0.04, 0.2, i / samples);
     up.multiplyScalar(Math.cos(lean)).addScaledVector(side, Math.sin(lean)).multiplyScalar(width / 2);
     const p = even[i].p;
     pos.set([p.x + up.x, p.y + up.y, p.z + up.z, p.x - up.x, p.y - up.y, p.z - up.z], i * 6);
@@ -218,15 +258,13 @@ uniform float uSeed;`,
         `#include <begin_vertex>
 float ft = smoothstep(0.0, 0.14, aT);
 float sway = sin(uTime * 1.1 + aT * 21.0 + uSeed) * 0.6 + sin(uTime * 0.63 + aT * 8.0 + uSeed * 1.7) * 0.4;
-transformed += aSide * (sway * uAmp * ft);`,
+transformed += aSide * ((0.5 + 0.5 * sway) * uAmp * ft);`,
       );
   };
   return mat;
 }
 
-export type SpillShape =
-  | { kind: "player"; w: number; h: number; t: number; floor: number; exitX: number }
-  | { kind: "wrap"; w: number; h: number; t: number };
+export type SpillShape = { kind: "player"; box: Box; floor: number; exitX: number } | { kind: "wrap"; box: Box };
 
 interface TapeSpillProps {
   amount: () => number;
@@ -240,8 +278,8 @@ export function TapeSpill({ amount, shape, width = 0.065, drift = 0, samples = 9
   const key = JSON.stringify(shape);
   const geos = useMemo(() => {
     const s = JSON.parse(key) as SpillShape;
-    if (s.kind === "player") return PLAYER_WRAPS.map((w, i) => ribbon(playerNodes(s, w, TRAILS[i % TRAILS.length], width), width, samples));
-    return HOVER_WRAPS.map((w) => ribbon(wrapNodes(s, w, 0.05, 0.22, 2400), width, samples));
+    if (s.kind === "player") return PLAYER_WRAPS.map((w, i) => ribbon(playerNodes(s.box, s.floor, s.exitX, w, TRAILS[i % TRAILS.length], width), width, samples));
+    return HOVER_WRAPS.map((w) => ribbon(wrapNodes(s.box, w, 0.03, 0.18, 2400), width, samples));
   }, [key, width, samples]);
   const mat = useMemo(() => tapeMaterial(), []);
   const mesh = useRef<THREE.Mesh>(null);

@@ -4,7 +4,7 @@ import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef, useSt
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { TapeSpill } from "@/components/events/three/TapeSpill";
+import { TapeSpill, type Box } from "@/components/events/three/TapeSpill";
 import gsap from "gsap";
 import * as THREE from "three";
 import { EVENTS } from "@/components/events/eventsData";
@@ -51,6 +51,7 @@ export interface EventsCanvasProps {
 const TILTS = [-0.07, 0.05, -0.035, 0.06, -0.05];
 const SQUASH = 0.17;
 const DOOR_OPEN = -1.2;
+const LIFT = 0.13;
 
 type TapeState = "pile" | "flight" | "seated";
 
@@ -180,6 +181,33 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
   const look = useMemo(() => new THREE.Vector3(0, 0, 0.6), []);
   const spillAmt = useRef(0);
   const camT = useRef(0);
+  const [playerBox, setPlayerBox] = useState<Box>({ cx: 0, cy: 0, cz: 0, w: PLAYER.w, h: PLAYER.h, t: PLAYER.t });
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const root = playerRoot.current;
+      if (!root) return;
+      root.updateWorldMatrix(true, true);
+      const inv = root.matrixWorld.clone().invert();
+      const all = new THREE.Box3();
+      const one = new THREE.Box3();
+      const m = new THREE.Matrix4();
+      root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || mesh.geometry.getAttribute("aSide")) return;
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        if (!mesh.geometry.boundingBox) return;
+        m.multiplyMatrices(inv, mesh.matrixWorld);
+        all.union(one.copy(mesh.geometry.boundingBox).applyMatrix4(m));
+      });
+      if (all.isEmpty()) return;
+      const c = all.getCenter(new THREE.Vector3());
+      const size = all.getSize(new THREE.Vector3());
+      const r = (v: number) => Math.round(v * 1000) / 1000;
+      setPlayerBox({ cx: r(c.x), cy: r(c.y), cz: r(c.z), w: r(size.x), h: r(size.y), t: r(size.z) });
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
   const spotTarget = useMemo(() => new THREE.Vector3(), []);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
   const timeline = useRef<gsap.core.Timeline | null>(null);
@@ -268,7 +296,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       root.scale.setScalar(THREE.MathUtils.lerp(root.scale.x || s, s, k));
       const t = state.clock.elapsedTime;
       const bob = L.reduced ? 0 : Math.sin(t * 1.4) * 0.05 * s;
-      root.position.lerp(tmp.a.set(playerPose.p.x, PLAYER.back * s + 0.06 * s + bob, playerPose.p.z), k);
+      root.position.lerp(tmp.a.set(playerPose.p.x, PLAYER.back * s + LIFT * s + bob, playerPose.p.z), k);
       const d = drag.current;
       if (!d.active) {
         d.yaw *= 1 - Math.min(1, dt * 2.5);
@@ -491,7 +519,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       <group ref={playerRoot}>
         <TapeSpill
           amount={() => spillAmt.current}
-          shape={{ kind: "player", w: PLAYER.w, h: PLAYER.h, t: PLAYER.t, floor: -(PLAYER.back + 0.06), exitX: 0.22 }}
+          shape={{ kind: "player", box: playerBox, floor: -(PLAYER.back + LIFT), exitX: 0.22 }}
           width={0.08}
           samples={1400}
         />

@@ -165,7 +165,7 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
 
   return (
     <group ref={ref} onClick={onClick} onPointerOver={onPointerOver} onPointerOut={onPointerOut}>
-      <TapeSpill amount={() => motion.current.spill} shape={{ kind: "wrap", w: TAPE.w, h: TAPE.h, t: TAPE.t }} width={0.075} drift={0.035} samples={1100} />
+      <TapeSpill amount={() => motion.current.spill} shape={{ kind: "wrap", box: { cx: 0, cy: 0, cz: 0, w: TAPE.w, h: TAPE.h, t: TAPE.t } }} width={0.075} drift={0.035} samples={1100} />
       <mesh geometry={g.shellGeo} material={g.shell} />
       <mesh geometry={g.lipGeo} material={g.shell} />
       <mesh geometry={g.labelGeo} material={labels.front} position={[0, 0, TAPE.t / 2 + 0.0015]} />
