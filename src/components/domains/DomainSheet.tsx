@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { wipeTo } from "@/components/common/PageWipe";
 import type { DomainInfo } from "@/lib/siteConfig";
 import { MarkerCircle, type MarkerLook } from "@/components/landing/MarkerCircle";
 import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
@@ -101,7 +102,7 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
         ))}
       </ul>
 
-      <div className="mt-7 flex items-center gap-3">
+      <div className="mt-7 flex flex-wrap items-center gap-3">
         <button
           type="button"
           tabIndex={interactive ? 0 : -1}
@@ -110,7 +111,14 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
         >
           APPLY FOR {name.toUpperCase()}
         </button>
-        <MarkerDoodle kind="arrow" color={ink} weight={4} className="h-8 w-14 -scale-x-100 -rotate-6" />
+        <button
+          type="button"
+          tabIndex={interactive ? 0 : -1}
+          onClick={() => wipeTo(`/rounds?domain=${domain.id}`)}
+          className="rotate-2 cursor-pointer border-2 bg-[#F7DE55] px-4 py-2.5 text-sm font-extrabold tracking-widest transition-transform hover:-translate-y-1 hover:rotate-0"
+        >
+          ROUND 01 ↑
+        </button>
       </div>
     </div>
   );
