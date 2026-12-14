@@ -74,7 +74,7 @@ const shared = (() => {
 
     const grain = plasticTexture();
     const shell = new THREE.MeshPhysicalMaterial({
-      color: "#dcdad3",
+      color: "#3a3c43",
       map: grain,
       roughness: 0.72,
       roughnessMap: grain,
@@ -84,7 +84,7 @@ const shared = (() => {
     });
     const ribs = ribTexture();
     ribs.repeat.set(1, 1);
-    const ribMat = new THREE.MeshPhysicalMaterial({ color: "#c2bfb7", roughness: 0.8, bumpMap: ribs, bumpScale: 1.2, specularIntensity: 0.35 });
+    const ribMat = new THREE.MeshPhysicalMaterial({ color: "#2f3137", roughness: 0.8, bumpMap: ribs, bumpScale: 1.2, specularIntensity: 0.35 });
     const ribGeo = new THREE.PlaneGeometry(0.62, 0.11);
     const glassMat = new THREE.MeshPhysicalMaterial({ color: "#2b2d33", roughness: 0.8, specularIntensity: 0.3 });
     const windowGeo = new THREE.PlaneGeometry(WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0);

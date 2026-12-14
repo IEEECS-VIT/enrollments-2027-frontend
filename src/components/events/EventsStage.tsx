@@ -4,8 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { FlyerReel } from "@/components/events/FlyerReel";
-import { GRAFFITI_VARS } from "@/components/events/graffitiFonts";
-import { TapeTag } from "@/components/events/TapeTag";
 import { EVENTS } from "@/components/events/eventsData";
 import type { KeyPress, StageMode, TapeRequest } from "@/components/events/three/EventsCanvas";
 import type { KeyName } from "@/components/events/three/Player";
@@ -56,7 +54,6 @@ export function EventsStage() {
   const [request, setRequest] = useState<TapeRequest | null>(null);
   const [press, setPress] = useState<KeyPress | null>(null);
   const [ready, setReady] = useState(false);
-  const [hovered, setHovered] = useState<number | null>(null);
   const wide = useMedia(WIDE, true);
   const reduced = useMedia(REDUCE, false);
   const idle = useIdle();
@@ -256,7 +253,7 @@ export function EventsStage() {
   );
 
   return (
-    <section className={`events-wall ${GRAFFITI_VARS} relative flex-1 overflow-x-clip bg-[#1d1d20] text-[#15171C]`}>
+    <section className="events-wall relative flex-1 overflow-x-clip bg-[#2a292d] text-[#15171C]">
       <div aria-hidden="true" className="absolute inset-0">
         <div className="sticky top-[var(--navbar-height)] h-[calc(100dvh-var(--navbar-height))] w-full">
           {idle && (
@@ -276,7 +273,6 @@ export function EventsStage() {
               reduced={reduced}
               onReady={() => setReady(true)}
               onTapeClick={insert}
-              onHover={setHovered}
               onKey={onKey}
               onInserted={(i) => {
                 setLoaded(i);
@@ -308,30 +304,25 @@ export function EventsStage() {
         <div className="relative">
           {showPile && (
             <div className={`pb-[38dvh] pt-4 transition-opacity duration-500 ease-out md:pt-[10dvh] ${mode === "inserting" ? "opacity-0" : ""}`}>
-              <header className="relative mb-12 md:mb-20">
-                <p className="inline-block -rotate-2 bg-[#EFE7D6] px-2 py-0.5 font-chip text-[11px] tracking-[0.3em] text-[#15171C]">IEEE-CS · VIT VELLORE</p>
-                <h1 className="mt-2 -rotate-2 g-drip text-[clamp(4rem,10vw,8.5rem)] uppercase leading-[0.85] text-[#E5333A] [text-shadow:0_0_18px_rgba(229,51,58,0.35)]">
+              <header className="mb-10 inline-block -rotate-1 bg-[#EFE7D6] px-5 pb-4 pt-3 shadow-[6px_6px_0_#15171C] md:mb-16">
+                <p className="font-chip text-xs tracking-[0.3em] text-[#15171C]/60">IEEE-CS · VIT VELLORE</p>
+                <h1 className="font-display text-[clamp(3.4rem,8vw,7rem)] font-extrabold uppercase leading-[0.82] tracking-[-0.06em] [font-variation-settings:'wdth'_75]">
                   The tapes
                 </h1>
-                <p className="ml-2 mt-1 rotate-1 g-tag text-[clamp(1.6rem,3vw,2.4rem)] leading-none text-[#F26BE0]">
-                  pick one. pop it in.
-                </p>
+                <p className="mt-2 font-marker text-lg text-[#E5533D] md:text-xl">every one&apos;s a documentary. pick one, pop it in ←</p>
               </header>
 
               <ul className="flex flex-col items-center gap-10 md:items-start md:gap-12" aria-label="Event tapes">
                 {EVENTS.map((ev, i) => (
                   <li key={ev.id} className="w-[min(80vw,24rem)] md:w-[min(30vw,26rem)]" style={{ marginLeft: wide ? `${(i % 2) * 10}%` : undefined }}>
-                    <div className="relative">
-                      <div
-                        ref={(el) => {
-                          tapeSlots.current[i] = el;
-                        }}
-                        className="aspect-[1.5/0.82] w-full"
-                      />
-                      <TapeTag title={ev.title} active={mode === "browse" && hovered === i} />
-                    </div>
                     <div
-                      className={`mt-3 inline-flex -rotate-1 items-center gap-3 bg-[#EFE7D6] px-2 py-1 font-chip text-[11px] tracking-[0.2em] shadow-[3px_3px_0_#E5333A] transition-opacity duration-300 ${i === focus ? "opacity-100" : "opacity-70"}`}
+                      ref={(el) => {
+                        tapeSlots.current[i] = el;
+                      }}
+                      className="aspect-[1.5/0.82] w-full"
+                    />
+                    <div
+                      className={`mt-3 inline-flex items-center gap-3 bg-[#EFE7D6] px-2 py-1 font-chip text-[11px] tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-opacity duration-300 ${i === focus ? "opacity-100" : "opacity-70"}`}
                     >
                       <span className="whitespace-nowrap bg-[#15171C] px-2 py-0.5 text-[#EFE7D6]">{ev.date}</span>
                       <span className="whitespace-nowrap">{ev.chapters.length} CHAPTERS</span>
@@ -349,6 +340,17 @@ export function EventsStage() {
                 ))}
               </ul>
 
+              <p className="pointer-events-auto mt-16 inline-block max-w-md bg-[#EFE7D6]/90 px-2 py-1 font-chip text-[10px] leading-relaxed tracking-[0.12em] text-[#15171C]/70">
+                PLAYER MODEL ADAPTED FROM{" "}
+                <a className="underline" href="https://sketchfab.com/3d-models/sony-tps-l2-walkman-465a4367bca54b26ad103d7d9db53625" target="_blank" rel="noreferrer">
+                  &ldquo;SONY TPS-L2 WALKMAN&rdquo; BY AVONSAKU
+                </a>
+                ,{" "}
+                <a className="underline" href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                  CC BY 4.0
+                </a>
+                . BRANDING REPLACED.
+              </p>
             </div>
           )}
 

@@ -41,7 +41,6 @@ export interface EventsCanvasProps {
   reduced: boolean;
   onReady: () => void;
   onTapeClick: (i: number) => void;
-  onHover: (i: number | null) => void;
   onKey: (k: KeyName) => void;
   onInserted: (i: number) => void;
   onEjected: (i: number) => void;
@@ -106,7 +105,7 @@ function Backdrop({ color }: { color: string }) {
   const ground = useMemo(() => paperTexture(160), []);
   const [wall, setWall] = useState<THREE.Texture | null>(null);
   const mat = useRef<THREE.MeshStandardMaterial>(null);
-  const target = useMemo(() => new THREE.Color("#47464d").lerp(new THREE.Color(color), 0.1), [color]);
+  const target = useMemo(() => new THREE.Color("#ffffff").lerp(new THREE.Color(color), 0.28), [color]);
 
   useEffect(() => {
     let alive = true;
@@ -114,7 +113,7 @@ function Backdrop({ color }: { color: string }) {
     const make = () => {
       if (!alive) return;
       made = wallTexture();
-      made.repeat.set(14, 14);
+      made.repeat.set(16, 16);
       setWall(made);
     };
     if (document.fonts?.ready) document.fonts.ready.then(make);
@@ -135,12 +134,12 @@ function Backdrop({ color }: { color: string }) {
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[400, 400]} />
-      <meshStandardMaterial key={wall ? "wall" : "plain"} ref={mat} color="#47464d" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
+      <meshStandardMaterial key={wall ? "wall" : "plain"} ref={mat} color="#ffffff" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
     </mesh>
   );
 }
 
-function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, chapter, total, request, press, reduced, onReady, onTapeClick, onHover, onKey, onInserted, onEjected }: EventsCanvasProps) {
+function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, chapter, total, request, press, reduced, onReady, onTapeClick, onKey, onInserted, onEjected }: EventsCanvasProps) {
   const { camera, gl, size } = useThree();
   const player = useRef<PlayerParts>(null);
   const playerRoot = useRef<THREE.Group>(null);
@@ -446,16 +445,10 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
             e.stopPropagation();
             if (hover.current !== i && live.current.mode === "browse") tapeSound.hover();
             hover.current = i;
-            if (live.current.mode === "browse") {
-              document.body.style.cursor = "pointer";
-              onHover(i);
-            }
+            if (live.current.mode === "browse") document.body.style.cursor = "pointer";
           }}
           onPointerOut={() => {
-            if (hover.current === i) {
-              hover.current = null;
-              onHover(null);
-            }
+            if (hover.current === i) hover.current = null;
             document.body.style.cursor = "";
           }}
         />

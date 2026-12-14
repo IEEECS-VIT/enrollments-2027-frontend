@@ -157,9 +157,3 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .flyer-in { animation: none; }
 }
-.g-drip {
-  font-family: var(--font-drip), Impact, sans-serif;
-}
-.g-tag {
-  font-family: var(--font-tag), cursive;
-}

@@ -57,7 +57,7 @@ export function FlyerReel({ event, tapeNumber, next, onChapter, onEject, onNext 
     return () => io.disconnect();
   }, [onChapter, total]);
 
-  const palettes = [event.label, "#EFE7D6", "#E5333A", "#15171C"];
+  const palettes = [event.label, "#EFE7D6", "#15171C"];
 
   return (
     <div className="relative">
@@ -87,7 +87,7 @@ export function FlyerReel({ event, tapeNumber, next, onChapter, onEject, onNext 
                   {pad(i + 1)}/{pad(total)}
                 </span>
               </p>
-              <h2 className="mt-2 g-drip text-[clamp(2.6rem,5vw,4.6rem)] uppercase leading-[0.88]">
+              <h2 className="mt-2 font-display text-[clamp(2.8rem,5.4vw,5rem)] font-extrabold uppercase leading-[0.82] tracking-[-0.05em] [font-variation-settings:'wdth'_75]">
                 {c.title}
               </h2>
               <div className="relative mt-4 aspect-[16/10] max-h-[34dvh] w-full overflow-hidden border-[3px] border-current">
@@ -97,7 +97,7 @@ export function FlyerReel({ event, tapeNumber, next, onChapter, onEject, onNext 
                 <span aria-hidden="true" className="absolute inset-0 mix-blend-multiply" style={{ background: event.label, opacity: 0.55 }} />
                 <span aria-hidden="true" className="absolute inset-0 opacity-40 mix-blend-multiply [background-image:radial-gradient(#000_1.1px,transparent_1.3px)] [background-size:5px_5px]" />
               </div>
-              <p className="mt-4 -rotate-1 g-tag text-2xl leading-tight" style={{ color: bg === "#E5533D" ? "#F2D14B" : "#E5533D" }}>
+              <p className="mt-4 -rotate-1 font-marker text-xl leading-tight" style={{ color: bg === "#E5533D" ? "#F2D14B" : "#E5533D" }}>
                 &ldquo;{c.caption}&rdquo;
               </p>
               <p className="mt-2 text-[15px] leading-snug opacity-85">{c.body}</p>
@@ -110,7 +110,7 @@ export function FlyerReel({ event, tapeNumber, next, onChapter, onEject, onNext 
       <section data-index={total} className="relative h-[100dvh]" aria-label="End of tape">
         <article className="flyer-in sticky top-[calc(var(--navbar-height)+10dvh)] mx-auto w-full max-w-[30rem] rotate-1 bg-[#15171C] px-6 pb-8 pt-6 text-[#EFE7D6] shadow-[0_18px_40px_rgba(0,0,0,0.45)]" style={{ clipPath: torn(99) }}>
           <p className="font-chip text-[10px] tracking-[0.25em] text-[#EFE7D6]/70">END OF SIDE A</p>
-          <h2 className="mt-2 g-drip text-[clamp(2.6rem,5vw,4.4rem)] uppercase leading-[0.88] text-[#E5333A]">
+          <h2 className="mt-2 font-display text-[clamp(2.6rem,5vw,4.4rem)] font-extrabold uppercase leading-[0.85] tracking-[-0.05em] [font-variation-settings:'wdth'_75]">
             That&apos;s the tape.
           </h2>
           <div className="mt-6 flex flex-wrap gap-3">
