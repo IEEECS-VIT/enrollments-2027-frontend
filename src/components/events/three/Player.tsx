@@ -140,15 +140,16 @@ function prepare(model: THREE.Group): PlayerParts {
   };
   const body = new THREE.MeshPhysicalMaterial({
     ...common,
-    metalness: 0.35,
+    metalness: 0.12,
     roughness: 1,
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.3,
+    specularIntensity: 0.25,
   });
   const rail = new THREE.MeshPhysicalMaterial({
     ...common,
-    metalness: 0.6,
-    roughness: 0.8,
-    envMapIntensity: 0.6,
+    metalness: 0.4,
+    roughness: 0.85,
+    envMapIntensity: 0.35,
   });
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#2a3142",

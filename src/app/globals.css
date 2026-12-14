@@ -147,50 +147,22 @@ body {
   .doc-sheet { animation: none; }
 }
 
-.flyer-in {
-  animation: flyer-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+.tape-ribbon {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 220, 180, 0.035) 0 1px, transparent 1px 7px),
+    linear-gradient(90deg, #24140b 0%, #3d2415 7%, #4d2d1a 30%, #5a361f 50%, #4d2d1a 70%, #3d2415 93%, #24140b 100%);
+  box-shadow:
+    inset 2px 0 0 rgba(255, 210, 170, 0.18),
+    inset -2px 0 0 rgba(255, 210, 170, 0.18),
+    0 24px 50px rgba(0, 0, 0, 0.45);
 }
-@keyframes flyer-in {
-  from { opacity: 0; scale: 1.08; }
-  to { opacity: 1; scale: 1; }
+.tape-leader {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.03) 0 1px, transparent 1px 6px),
+    linear-gradient(90deg, #d9d2c2, #f3efe6 30%, #f7f4ec 50%, #f3efe6 70%, #d9d2c2);
 }
-.flyer-stack {
-  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.45));
-}
-.flyer-paste {
-  transform: translateY(-8px) rotate(2.5deg) scale(1.035);
-  transform-origin: 50% 0;
-}
-.flyer-paste::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 4.5rem;
-  height: 4.5rem;
-  background: linear-gradient(to top left, rgba(18, 18, 20, 0.7) 0 50%, #cfc6b2 50%, #f4efe3 78%, #e2d9c5 100%);
-  box-shadow: -3px -3px 8px rgba(0, 0, 0, 0.25);
-  transition: width 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) 0.18s, height 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) 0.18s;
-}
-.flyer-paste[data-pasted] {
-  animation: flyer-paste 0.55s cubic-bezier(0.25, 0.9, 0.3, 1) both;
-}
-.flyer-paste[data-pasted]::after {
-  width: 0;
-  height: 0;
-}
-@keyframes flyer-paste {
-  0% { transform: translateY(-8px) rotate(2.5deg) scale(1.035); }
-  55% { transform: translateY(1px) rotate(-0.3deg) scale(0.99); }
-  78% { transform: translateY(0) rotate(0.15deg) scale(1.004); }
-  100% { transform: none; }
-}
-.flyer-tape {
-  background: rgba(239, 231, 214, 0.72);
-  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.28);
-}
-@media (prefers-reduced-motion: reduce) {
-  .flyer-in, .flyer-paste[data-pasted] { animation: none; }
-  .flyer-paste { transform: none; }
-  .flyer-paste::after { display: none; }
+.tape-splice {
+  background: rgba(240, 233, 214, 0.92);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%);
 }

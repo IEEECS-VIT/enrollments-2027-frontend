@@ -52,73 +52,41 @@ export function labelTexture(event: TapeEvent, side: "A" | "B", seed: number) {
   const marker = fontVar("--font-marker-hand", "cursive");
   const chip = fontVar("--font-silkscreen", "monospace");
   const display = fontVar("--font-bricolage", "sans-serif");
-  const sans = fontVar("--font-national-park", "sans-serif");
 
   roundRect(ctx, 0, 0, w, h, 18);
   ctx.fillStyle = event.label;
   ctx.fill();
-
-  ctx.fillStyle = "#F6F0E2";
-  roundRect(ctx, 0, 0, w, 190, 18);
-  ctx.fill();
-  ctx.fillRect(0, 150, w, 40);
-  ctx.strokeStyle = "rgba(27,42,74,0.22)";
-  ctx.lineWidth = 2;
-  for (const y of [120, 160]) {
-    ctx.beginPath();
-    ctx.moveTo(40, y);
-    ctx.lineTo(w - 40, y);
-    ctx.stroke();
-  }
-
-  ctx.save();
-  ctx.translate(52, 112);
-  ctx.rotate(-0.025);
-  ctx.fillStyle = "#1B2A4A";
-  ctx.font = `92px ${marker}`;
-  ctx.fillText(side === "A" ? event.title : `${event.title} · b`, 0, 0, w - 200);
-  ctx.restore();
-
-  ctx.fillStyle = event.ink;
-  ctx.font = `bold 56px ${chip}`;
-  ctx.textAlign = "right";
-  ctx.fillText(side, w - 46, 70);
-  ctx.textAlign = "left";
 
   const wx = (WINDOW.x0 - LABEL.x0) * PX;
   const wy = (LABEL.y1 - WINDOW.y1) * PX;
   const ww = (WINDOW.x1 - WINDOW.x0) * PX;
   const wh = (WINDOW.y1 - WINDOW.y0) * PX;
 
-  ctx.fillStyle = event.ink;
-  ctx.globalAlpha = 0.85;
-  ctx.font = `600 30px ${sans}`;
-  ctx.fillText("IEEE·CS", 46, wy + 60);
-  ctx.font = `26px ${chip}`;
-  ctx.fillText(event.date, 46, wy + 104);
-  ctx.textAlign = "right";
-  ctx.font = `26px ${chip}`;
-  ctx.fillText(`${event.chapters.length} CH`, w - 46, wy + 60);
-  ctx.fillText(side === "A" ? "PLAY" : "FLIP", w - 46, wy + 104);
-  ctx.textAlign = "left";
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#F6F0E2";
+  roundRect(ctx, 0, 0, w, wy - 26, 18);
+  ctx.fill();
+  ctx.fillRect(0, wy - 60, w, 34);
+
+  ctx.save();
+  ctx.translate(50, wy - 74);
+  ctx.rotate(-0.02);
+  ctx.fillStyle = "#1B2A4A";
+  ctx.font = `108px ${marker}`;
+  ctx.fillText(side === "A" ? event.title : `${event.title} · b`, 0, 0, w - 190);
+  ctx.restore();
 
   ctx.fillStyle = event.ink;
-  ctx.font = `26px ${chip}`;
-  ctx.fillText(event.subtitle.toUpperCase(), 46, h - 40);
+  ctx.font = `bold 64px ${chip}`;
   ctx.textAlign = "right";
-  ctx.font = `800 64px ${display}`;
-  ctx.fillText(`DOC-${event.length}`, w - 40, h - 30);
-  ctx.textAlign = "left";
+  ctx.fillText(side, w - 44, 92);
 
-  ctx.strokeStyle = event.ink;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(46, h - 92);
-  ctx.lineTo(w - 46, h - 92);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.textAlign = "left";
+  ctx.font = `bold 38px ${chip}`;
+  ctx.fillText(event.date, 50, h - 44);
+  ctx.textAlign = "right";
+  ctx.font = `800 58px ${display}`;
+  ctx.fillText(`DOC-${event.length}`, w - 44, h - 38);
+  ctx.textAlign = "left";
 
   grain(ctx, w, h, 16, seed);
 

@@ -167,6 +167,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
   const hover = useRef<number | null>(null);
   const pointer = useRef(new THREE.Vector2());
   const mouse = useRef({ x: 0, y: 0, seen: false });
+  const scrollMemo = useRef(0);
   const spotTarget = useMemo(() => new THREE.Vector3(), []);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
   const timeline = useRef<gsap.core.Timeline | null>(null);
@@ -323,12 +324,14 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
         g.position.copy(seat.p);
         g.quaternion.copy(seat.q);
         g.scale.set(seat.s, seat.s, seat.s * SQUASH);
-        const target = L.reduced ? 0 : L.seeking === 1 ? 26 : L.seeking === -1 ? -26 : L.playing ? 2.4 : 0;
+        const vel = dt > 0 ? (window.scrollY - scrollMemo.current) / dt : 0;
+        const pull = THREE.MathUtils.clamp(vel * 0.025, -30, 30);
+        const target = L.reduced ? 0 : (L.playing ? 2.4 : 0) + pull;
         m.speed = THREE.MathUtils.lerp(m.speed, target, 1 - Math.exp(-dt * 5));
         m.progress = THREE.MathUtils.lerp(m.progress, L.total ? (L.chapter + 1) / L.total : 0, 1 - Math.exp(-dt * 2));
       }
     });
-
+    scrollMemo.current = window.scrollY;
   });
 
   const pressKey = (name: KeyName) => {
@@ -502,7 +505,7 @@ function Lights() {
   return (
     <>
       <Environment preset="studio" environmentIntensity={0.2} resolution={256}>
-        <Lightformer form="rect" intensity={1.4} position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 8, 1]} />
+        <Lightformer form="rect" intensity={0.7} position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 8, 1]} />
         <Lightformer form="rect" intensity={1} position={[-9, 4, 2]} rotation-y={Math.PI / 2} scale={[10, 3, 1]} />
         <Lightformer form="rect" intensity={0.7} position={[9, 3, -4]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
         <Lightformer form="ring" intensity={0.6} position={[2, 6, 8]} scale={3} />

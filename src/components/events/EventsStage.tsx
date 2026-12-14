@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { FlyerReel } from "@/components/events/FlyerReel";
+import { TapeRibbon } from "@/components/events/TapeRibbon";
 import { EVENTS } from "@/components/events/eventsData";
 import type { KeyPress, StageMode, TapeRequest } from "@/components/events/three/EventsCanvas";
 import type { KeyName } from "@/components/events/three/Player";
@@ -310,13 +310,6 @@ export function EventsStage() {
                       }}
                       className="aspect-[1.5/0.82] w-full"
                     />
-                    <div
-                      className={`mt-3 inline-flex items-center gap-3 bg-[#EFE7D6] px-2 py-1 font-chip text-[11px] tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-opacity duration-300 ${i === focus ? "opacity-100" : "opacity-70"}`}
-                    >
-                      <span className="whitespace-nowrap bg-[#15171C] px-2 py-0.5 text-[#EFE7D6]">{ev.date}</span>
-                      <span className="whitespace-nowrap">{ev.chapters.length} CHAPTERS</span>
-                      {i === focus && <span className="whitespace-nowrap text-[#E5533D]">{wide ? "CLICK TO PLAY" : "TAP TO PLAY"}</span>}
-                    </div>
                     <button
                       type="button"
                       onClick={() => insert(i)}
@@ -334,10 +327,12 @@ export function EventsStage() {
 
           {showReel && (
             <div ref={reelTop} className="pointer-events-auto pt-[4dvh]">
-              <FlyerReel
+              <TapeRibbon
                 key={event.id}
                 event={event}
                 tapeNumber={loaded + 1}
+                wide={wide}
+                playerSlot={playerSlot}
                 next={EVENTS[(loaded + 1) % EVENTS.length]}
                 onChapter={onChapter}
                 onEject={eject}
