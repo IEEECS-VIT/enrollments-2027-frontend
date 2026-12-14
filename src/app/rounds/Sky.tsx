@@ -49,15 +49,12 @@ export function Sky({ sub }: { sub?: Track }) {
           <text filter="url(#cloudEdges)" x="100" y="86" textAnchor="middle" fill="white" stroke="white" strokeWidth="4" fontFamily="Arial,sans-serif" fontWeight="900" fontSize="72">{clouds[sub][1]}</text>
         </svg>
       </div> : <>
-      <svg ref={placeCloud} className={s.aws} viewBox="0 0 200 120">
-        <g filter="url(#cloudEdges)" fill="white" stroke="white" strokeLinejoin="round" strokeLinecap="round">
-          <text x="100" y="73" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize="82" fontWeight="bold" strokeWidth="4">aws</text>
-          <path d="M20 80Q90 127 170 84M154 82l22-3-7 19" fill="none" strokeWidth="9" />
-        </g>
-      </svg>
-      <svg ref={placeCloud} className={s.azure} viewBox="0 0 140 112">
-        <path filter="url(#cloudEdges)" d="M11 97 50 13H89L128 97H91L62 68H83L69 34 44 97Z" fill="white" stroke="white" strokeWidth="10" strokeLinejoin="round"/>
-      </svg>
+        <svg ref={placeCloud} className={s.leftCloud} viewBox="0 0 200 120">
+          <path filter="url(#cloudEdges)" fill="white" d="M39 98a27 27 0 0 1 0-54 39 39 0 0 1 73-5 29 29 0 0 1 48 18 21 21 0 0 1 0 42Z" />
+        </svg>
+        <svg ref={placeCloud} className={s.rightCloud} viewBox="0 0 140 112">
+          <path filter="url(#cloudEdges)" fill="white" d="M27 89a18 18 0 0 1-1-36 24 24 0 0 1 31-20 32 32 0 0 1 59 16 20 20 0 0 1-2 40Z" />
+        </svg>
       </>}
       <svg className={s.plane} viewBox="0 0 300 170" fill="none" stroke="#15223a" strokeWidth="2.4" strokeLinejoin="round">
         <path d="M-5 115C110 200 151 53 91 86S145 185 222 61" strokeDasharray="8 8"/>

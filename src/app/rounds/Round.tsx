@@ -1,28 +1,33 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { picksStore } from "@/lib/subdomains";
 import { Sky } from "./Sky";
-import type { Domain, Question } from "./questions";
+import { questions, type Domain, type Question } from "./questions";
 import s from "./rounds.module.css";
 
-type Attempt = { index: number; end: number; answers: string[] };
+type Attempt = { index: number; end: number | null; answers: string[] };
 
-// Carry elapsed time across questions when a background tab wakes up.
+function deadline(question: Question | undefined, start: number) {
+  return question?.timed ? start + question.time_seconds * 1000 : null;
+}
+
+// Carry elapsed time across consecutive timed questions, stopping at an untimed one.
 function advance(current: Attempt, list: Question[], now: number, next = false) {
   let { index, end } = current;
-  if (next) end = Math.min(end, now);
-  while (index < list.length && now >= end) {
+  if (next && index < list.length) end = Math.min(end ?? now, now);
+  while (end !== null && now >= end && index < list.length) {
     index++;
-    if (list[index]) end += list[index].seconds * 1000;
+    end = deadline(list[index], end);
   }
   return index === current.index ? current : { ...current, index, end };
 }
 
 type Subdomain = Domain["subs"][number];
 
-export function Round({ domain, list }: { domain: Domain; list: Question[] }) {
+export function Round({ domain }: { domain: Domain }) {
   const picks = useSyncExternalStore(picksStore.subscribe, picksStore.get, picksStore.server);
   const [choice, setChoice] = useState<string>();
   const [started, setStarted] = useState(false);
@@ -33,13 +38,13 @@ export function Round({ domain, list }: { domain: Domain; list: Question[] }) {
   return <>
     <Sky sub={selected?.id} />
     {started && selected ? (
-      <Quiz key={selected.id} domain={domain} sub={selected} list={list} />
+      <Quiz key={selected.id} domain={domain} sub={selected} list={questions[selected.id]} />
     ) : (
       <article className={s.window}>
         <div className={s.bar}>Round 01 / {domain.name}</div>
         <div className={s.body}>
           <h1 id="pick">Choose a subdomain</h1>
-          <p>{eligible ? "Choose one of your applications. The timer starts when you begin."
+          <p>{eligible ? "Choose one of your applications. Some questions have a time limit."
             : "You haven’t applied to any " + domain.name + " subdomains yet."}</p>
           <fieldset aria-labelledby="pick" className={s.choices}>
             {domain.subs.map(sub => (
@@ -62,22 +67,26 @@ export function Round({ domain, list }: { domain: Domain; list: Question[] }) {
 }
 
 function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Question[] }) {
-  const key = "round-one:v2:" + domain.id + ":" + sub.id;
+  const key = "round-one:v3:" + domain.id + ":" + sub.id;
   const [attempt, setAttempt] = useState<Attempt>();
   const [now, setNow] = useState(0);
   const [saved, setSaved] = useState(true);
   const title = useRef<HTMLHeadingElement>(null);
   const index = attempt?.index ?? -1;
   const finished = index === list.length;
+  const question = list[index];
+  const timed = question?.timed;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const start = Date.now();
-      let current: Attempt = { index: 0, end: start + list[0].seconds * 1000, answers: list.map(() => "") };
+      let current: Attempt = { index: 0, end: deadline(list[0], start), answers: list.map(() => "") };
       try {
         const stored = JSON.parse(sessionStorage.getItem(key) ?? "null");
-        if (Number.isFinite(stored?.end) && Number.isInteger(stored.index) &&
-            stored.index >= 0 && stored.index <= list.length && Array.isArray(stored.answers) &&
+        if (Number.isInteger(stored?.index) &&
+            stored.index >= 0 && stored.index <= list.length &&
+            (list[stored.index]?.timed ? Number.isFinite(stored.end) : stored.end === null) &&
+            Array.isArray(stored.answers) &&
             stored.answers.length === list.length && stored.answers.every((a: unknown) => typeof a === "string")) {
           current = stored;
         }
@@ -89,7 +98,7 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
   }, [key, list]);
 
   useEffect(() => {
-    if (finished) return;
+    if (!timed) return;
     function tick() {
       const time = Date.now();
       setNow(time);
@@ -101,7 +110,7 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
       clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [finished, list]);
+  }, [timed, list]);
 
   useEffect(() => {
     if (!attempt) return;
@@ -121,13 +130,12 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
   if (!attempt) return null;
   const { answers } = attempt;
   const count = answers.filter(a => a.trim()).length;
-  const question = list[index];
-  const seconds = Math.max(0, Math.ceil((attempt.end - now) / 1000));
-  const time = "00:" + String(seconds).padStart(2, "0");
+  const seconds = attempt.end === null ? 0 : Math.max(0, Math.ceil((attempt.end - now) / 1000));
+  const time = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
 
   function handleAnswer(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const value = event.target.value;
-    if (!attempt || Date.now() >= attempt.end) return;
+    if (!attempt || (attempt.end !== null && Date.now() >= attempt.end)) return;
     setAttempt({ ...attempt, answers: answers.map((a, i) => i === index ? value : a) });
   }
 
@@ -139,7 +147,7 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
             <path d="M17 20V10m-5 5 5-5 5 5" fill="none" />
           </svg>
           Round 01 / {domain.name} / {sub.name}
-          {!finished && <span role="timer" aria-label="Time remaining" className={s.clock} data-low={seconds <= 10}>
+          {timed && <span role="timer" aria-label="Time remaining" className={s.clock} data-low={seconds <= 10}>
             <svg width="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="10" cy="10" r="8.5" /><path d="M10 4v6l4 2" />
             </svg>{time}
@@ -156,11 +164,14 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
               <div>{list.map((q,i) => <i key={q.prompt} data-active={i <= index} />)}</div>
             </div>
             <h1 id="prompt" ref={title} tabIndex={-1}>{question.prompt}</h1>
+            {question.image && <div className={s.questionImage}>
+              <Image src={question.image} alt={question.image_alt ?? "Question illustration"} fill unoptimized />
+            </div>}
             {question.options ? <fieldset aria-labelledby="prompt">
-              {question.options.map((option,i) => (
+              {Object.entries(question.options).map(([option, text]) => (
                 <label key={option}>
                   <input type="radio" name="choice" checked={answers[index] === option} value={option} onChange={handleAnswer} />
-                  <b>{String.fromCharCode(65+i)}</b>{option}
+                  <b>{option}</b>{text}
                 </label>
               ))}
             </fieldset> : <div>
@@ -169,7 +180,7 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
               <p className="text-right text-sm">{answers[index].length} / 1000</p>
             </div>}
             <footer>
-              <span className="text-sm">Answers lock when you advance or time runs out.</span>
+              <span className="text-sm">Answers lock when you advance{timed && " or time runs out"}.</span>
               <button className={s.primary} onClick={() => {
                 const now = Date.now();
                 setAttempt(current => current?.index === index ? advance(current, list, now, true) : current);
