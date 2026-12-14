@@ -242,3 +242,137 @@ export function ribTexture(size = 256) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+
+const WALL_INK = ["#F27A1A", "#E5533D", "#2BA3A0", "#F2D14B", "#EFE7D6", "#EFE7D6", "#15171C", "#F3A23A", "#1B2A4A", "#F4B6C2"];
+const WALL_WORDS = ["ALL NIGHT", "LIVE", "SOUND SYSTEM", "HACK", "IEEE-CS", "DOC-90", "SIDE A", "NO SLEEP", "VIT", "RIVERSIDE", "BYTE CLUB", "CODE RUSH", "FRESHERS", "TECH TALK", "DESIGN JAM", "TAPE 01", "LOUD", "BUILD", "SHIP IT", "SUBS", "AFTERS", "RSVP"];
+
+function tornRect(ctx: CanvasRenderingContext2D, w: number, h: number, r: () => number) {
+  const step = 14;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, -h / 2);
+  for (let x = -w / 2; x <= w / 2; x += step) ctx.lineTo(x, -h / 2 + (r() - 0.5) * 6);
+  for (let y = -h / 2; y <= h / 2; y += step) ctx.lineTo(w / 2 + (r() - 0.5) * 6, y);
+  for (let x = w / 2; x >= -w / 2; x -= step) ctx.lineTo(x, h / 2 + (r() - 0.5) * 9);
+  for (let y = h / 2; y >= -h / 2; y -= step) ctx.lineTo(-w / 2 + (r() - 0.5) * 6, y);
+  ctx.closePath();
+}
+
+function ink(bg: string) {
+  return bg === "#15171C" || bg === "#1B2A4A" || bg === "#E5533D" ? "#EFE7D6" : "#15171C";
+}
+
+export function wallTexture(size = 2048, seed = 41) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const r = rng(seed);
+  const display = fontVar("--font-bricolage", "Arial Black");
+  const chip = fontVar("--font-silkscreen", "monospace");
+  const marker = fontVar("--font-marker-hand", "cursive");
+  ctx.fillStyle = "#2a292d";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 9000; i++) {
+    const v = 30 + r() * 40;
+    ctx.fillStyle = `rgba(${v},${v},${v + 4},0.5)`;
+    ctx.fillRect(r() * size, r() * size, 2, 2);
+  }
+  const draw = (cx: number, cy: number) => {
+    const w = 220 + r() * 300;
+    const h = w * (1.2 + r() * 0.35);
+    const bg = WALL_INK[Math.floor(r() * WALL_INK.length)];
+    const fg = ink(bg);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((r() - 0.5) * 0.3);
+    ctx.shadowColor = "rgba(0,0,0,0.35)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    tornRect(ctx, w, h, r);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.save();
+    ctx.clip();
+    if (r() < 0.55) {
+      ctx.fillStyle = fg;
+      ctx.globalAlpha = 0.85;
+      const top = -h / 2 + h * 0.34;
+      for (let y = top; y < top + h * 0.34; y += 9) for (let x = -w / 2 + 16; x < w / 2 - 16; x += 9) {
+        const d = Math.sin(x * 0.02 + seed) * Math.cos(y * 0.025) * 0.5 + 0.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 0.5 + d * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    const word = WALL_WORDS[Math.floor(r() * WALL_WORDS.length)];
+    ctx.fillStyle = fg;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    let fs = w * 0.24;
+    ctx.font = `800 ${fs}px ${display}`;
+    while (ctx.measureText(word).width > w * 0.86 && fs > 20) {
+      fs -= 4;
+      ctx.font = `800 ${fs}px ${display}`;
+    }
+    ctx.save();
+    ctx.translate(-w / 2 + 16, -h / 2 + 18);
+    ctx.scale(1, 1.35);
+    ctx.fillText(word, 0, 0);
+    ctx.restore();
+    ctx.font = `${Math.max(12, w * 0.045)}px ${chip}`;
+    const lines = ["DOORS 10PM", "FREE ENTRY", "+ GUESTS", "VIT VELLORE", "SAT", "TILL LATE"];
+    for (let k = 0; k < 3; k++) ctx.fillText(lines[Math.floor(r() * lines.length)], -w / 2 + 16, h / 2 - 30 - k * w * 0.06);
+    if (r() < 0.4) {
+      ctx.font = `${w * 0.1}px ${marker}`;
+      ctx.fillStyle = "#E5533D";
+      ctx.rotate(-0.1);
+      ctx.fillText(r() < 0.5 ? "tonight!" : "be there", -w * 0.1, h * 0.05);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -h / 2 + h * r());
+    ctx.lineTo(w / 2, -h / 2 + h * r());
+    ctx.lineTo(w / 2, -h / 2 + h * r() + 6);
+    ctx.lineTo(-w / 2, -h / 2 + h * r() + 6);
+    ctx.fill();
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = "#e9dfc6";
+    for (const sx of [-1, 1]) {
+      ctx.save();
+      ctx.translate(sx * w * 0.42, -h / 2);
+      ctx.rotate(sx * 0.6 + (r() - 0.5) * 0.3);
+      ctx.fillRect(-34, -10, 68, 20);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  };
+  const cell = 230;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = -cell; y < size + cell; y += cell) {
+      for (let x = -cell; x < size + cell; x += cell) {
+        if (pass === 1 && r() < 0.5) continue;
+        draw(x + (r() - 0.5) * cell, y + (r() - 0.5) * cell);
+      }
+    }
+  }
+  for (let i = 0; i < 40; i++) {
+    ctx.save();
+    ctx.translate(r() * size, r() * size);
+    ctx.rotate(r() * Math.PI);
+    ctx.fillStyle = "#2a292d";
+    tornRect(ctx, 60 + r() * 140, 30 + r() * 90, r);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = "rgba(20,18,24,0.18)";
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}

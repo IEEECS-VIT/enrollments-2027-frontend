@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { EVENTS } from "@/components/events/eventsData";
 import { Player, PLAYER, type KeyName, type PlayerParts } from "@/components/events/three/Player";
 import { TAPE, Tape, type TapeMotion } from "@/components/events/three/Tape";
-import { paperTexture } from "@/components/events/three/textures";
+import { paperTexture, wallTexture } from "@/components/events/three/textures";
 import { tapeSound } from "@/utils/tapeSound";
 
 export type StageMode = "browse" | "inserting" | "playing" | "ejecting";
@@ -102,74 +102,40 @@ function seatPose(parts: PlayerParts, out: Pose) {
 }
 
 function Backdrop({ color }: { color: string }) {
-  const { camera, size } = useThree();
-  const paper = useMemo(() => paperTexture(), []);
   const ground = useMemo(() => paperTexture(160), []);
-  const mats = useMemo(
-    () => ({
-      base: new THREE.MeshStandardMaterial({ color: "#EADCC0", roughness: 0.92, roughnessMap: ground, bumpMap: ground, bumpScale: 0.6 }),
-      main: new THREE.MeshStandardMaterial({ color: "#2BA3A0", roughness: 0.88, roughnessMap: paper, bumpMap: paper, bumpScale: 0.6 }),
-      orange: new THREE.MeshStandardMaterial({ color: "#EE6410", roughness: 0.88, roughnessMap: paper, bumpMap: paper, bumpScale: 0.6 }),
-      red: new THREE.MeshStandardMaterial({ color: "#D63B26", roughness: 0.88, roughnessMap: paper, bumpMap: paper, bumpScale: 0.6 }),
-    }),
-    [paper, ground],
-  );
-  const target = useMemo(() => new THREE.Color(color), [color]);
-  const main = useRef<THREE.Group>(null);
-  const orange = useRef<THREE.Group>(null);
-  const red = useRef<THREE.Group>(null);
+  const [wall, setWall] = useState<THREE.Texture | null>(null);
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  const target = useMemo(() => new THREE.Color("#ffffff").lerp(new THREE.Color(color), 0.28), [color]);
 
-  useLayoutEffect(() => {
-    const rect = new DOMRect(0, 0, size.width, size.height);
-    const tl = toGround(0, 0, rect, camera, new THREE.Vector3());
-    const br = toGround(size.width, size.height, rect, camera, new THREE.Vector3());
-    const bl = toGround(0, size.height, rect, camera, new THREE.Vector3());
-    if (!tl || !br || !bl) return;
-    const wide = size.width >= 768;
-    const left = bl.x;
-    const right = br.x;
-    const top = tl.z;
-    const bottom = br.z;
-    const w = right - left;
-    const h = bottom - top;
-    if (main.current) {
-      main.current.position.set(wide ? left + w * 0.2 : left + w * 0.5, 0.024, wide ? top + h * 0.45 : top + h * 0.12);
-      main.current.scale.set(wide ? w * 0.62 : w * 1.6, 1, wide ? h * 2.2 : h * 0.5);
-      main.current.rotation.y = wide ? -0.14 : -0.06;
-    }
-    if (orange.current) {
-      orange.current.position.set(left + w * 0.06, 0.048, bottom + h * 0.02);
-      orange.current.scale.set(w * 0.5, 1, h * 0.36);
-      orange.current.rotation.y = 0.24;
-    }
-    if (red.current) {
-      red.current.position.set(right - w * 0.02, 0.0, top + h * 0.02);
-      red.current.scale.set(w * 0.28, 1, h * 0.34);
-      red.current.rotation.y = -0.3;
-    }
-  }, [camera, size]);
+  useEffect(() => {
+    let alive = true;
+    let made: THREE.Texture | null = null;
+    const make = () => {
+      if (!alive) return;
+      made = wallTexture();
+      made.repeat.set(16, 16);
+      setWall(made);
+    };
+    if (document.fonts?.ready) document.fonts.ready.then(make);
+    else make();
+    return () => {
+      alive = false;
+      made?.dispose();
+    };
+  }, []);
 
   useFrame((_, dt) => {
-    mats.main.color.lerp(target, 1 - Math.exp(-dt * 4));
+    const m = mat.current;
+    if (!m) return;
+    m.color.lerp(target, 1 - Math.exp(-dt * 3));
+    if (m.map) m.map.offset.y = -window.scrollY / 9000;
   });
 
   return (
-    <group>
-      <mesh rotation-x={-Math.PI / 2} material={mats.base} receiveShadow>
-        <planeGeometry args={[400, 400]} />
-      </mesh>
-      {[
-        [main, mats.main],
-        [orange, mats.orange],
-        [red, mats.red],
-      ].map(([ref, mat], i) => (
-        <group key={i} ref={ref as RefObject<THREE.Group>}>
-          <mesh position-y={0.012} material={mat as THREE.Material}>
-            <boxGeometry args={[1, 0.024, 1]} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+    <mesh rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[400, 400]} />
+      <meshStandardMaterial key={wall ? "wall" : "plain"} ref={mat} color="#ffffff" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
+    </mesh>
   );
 }
 
@@ -250,7 +216,9 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
     if (slotPose(playerSlot.current, rect, camera, PLAYER.w, playerPose)) {
       const s = playerPose.s;
       root.scale.setScalar(THREE.MathUtils.lerp(root.scale.x || s, s, k));
-      root.position.lerp(tmp.a.set(playerPose.p.x, PLAYER.back * s, playerPose.p.z), k);
+      const t = state.clock.elapsedTime;
+      const bob = L.reduced ? 0 : Math.sin(t * 1.4) * 0.05 * s;
+      root.position.lerp(tmp.a.set(playerPose.p.x, PLAYER.back * s + 0.06 * s + bob, playerPose.p.z), k);
       const d = drag.current;
       if (!d.active) {
         d.yaw *= 1 - Math.min(1, dt * 2.5);
@@ -258,7 +226,8 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
       }
       const tiltX = L.reduced ? 0 : pointer.current.y * 0.08 + d.pitch;
       const tiltY = L.reduced ? 0 : pointer.current.x * 0.12 + d.yaw;
-      tmp.e.set(-Math.PI / 2 + tiltX, -0.16 + tiltY, 0, "YXZ");
+      const sway = L.reduced ? 0 : Math.sin(t * 0.8) * 0.025;
+      tmp.e.set(-Math.PI / 2 + tiltX, -0.16 + tiltY, sway, "YXZ");
       tmp.q.setFromEuler(tmp.e);
       root.quaternion.slerp(tmp.q, k);
       if (!ready.current) {
@@ -289,7 +258,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
       const m = motions[i].current;
       if (st === "pile") {
         const pose = pilePoses[i];
-        g.visible = !(L.mode === "playing" && g.position.distanceTo(pose.p) < 2);
+        g.visible = L.mode !== "playing";
         if (pileTarget(i, rect, pose)) {
           if (g.userData.placed) {
             g.position.lerp(pose.p, k);
@@ -316,7 +285,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
       }
     });
 
-    void state;
   });
 
   const pressKey = (name: KeyName) => {
