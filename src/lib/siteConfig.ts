@@ -43,6 +43,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "home", label: "HOME", href: ROUTES.HOME },
   { id: "about", label: "ABOUT", href: ROUTES.ABOUT },
   { id: "domains", label: "DOMAINS", href: ROUTES.DOMAINS },
+  { id: "events", label: "EVENTS", href: ROUTES.EVENTS },
   { id: "enroll", label: "ENROLL", href: ROUTES.ENROLL },
   { id: "contact", label: "CONTACT", href: ROUTES.CONTACT },
 ];
