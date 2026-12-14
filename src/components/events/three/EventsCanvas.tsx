@@ -4,7 +4,7 @@ import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef, useSt
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { FilmSpill } from "@/components/events/three/FilmSpill";
+import { TapeSpill } from "@/components/events/three/TapeSpill";
 import gsap from "gsap";
 import * as THREE from "three";
 import { EVENTS } from "@/components/events/eventsData";
@@ -300,10 +300,10 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       const goal = L.mode === "playing" ? 0.12 + 0.88 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
       spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 6 : 2.5)));
       const s = root.scale.x;
-      const pr = playerSlot.current?.getBoundingClientRect();
-      if (pr && toGround(pr.left + pr.width * 0.55, pr.bottom - pr.height * 0.06, rect, camera, tmp.v)) sg.position.set(tmp.v.x, 0.3 * s, tmp.v.z);
-      sg.rotation.set(-Math.PI / 2, -0.16, 0, "YXZ");
-      sg.scale.setScalar(PLAYER.h * s * 1.15);
+      tmp.v.set(0.22, -PLAYER.h / 2 - 0.01, 0).applyQuaternion(root.quaternion).multiplyScalar(s).add(root.position);
+      sg.position.set(tmp.v.x, 0, tmp.v.z);
+      sg.rotation.set(0, -0.16, 0);
+      sg.scale.setScalar(s);
     }
 
     const ledOn = L.mode === "playing" && L.playing;
@@ -323,6 +323,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       if (!g) return;
       const st = states.current[i];
       const m = motions[i].current;
+      if (st !== "pile") m.spill = 0;
       if (st === "pile") {
         const pose = pilePoses[i];
         g.visible = L.mode !== "playing";
@@ -340,7 +341,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         }
         const lifted = (i === L.focus || i === hover.current) && L.mode === "browse";
         const spilling = i === hover.current && L.mode === "browse" && mouse.current.seen && !L.reduced;
-        m.spill = THREE.MathUtils.lerp(m.spill, spilling ? 0.5 : 0, 1 - Math.exp(-dt * (spilling ? 3 : 7)));
+        m.spill = THREE.MathUtils.lerp(m.spill, spilling ? 1 : 0, 1 - Math.exp(-dt * (spilling ? 2.2 : 6)));
         m.speed = THREE.MathUtils.lerp(m.speed, lifted && !L.reduced ? 1.2 : 0, k);
       } else if (st === "seated") {
         g.visible = true;
@@ -487,7 +488,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
   return (
     <>
       <group ref={spillGroup}>
-        <FilmSpill amount={() => spillAmt.current} length={1} />
+        <TapeSpill amount={() => spillAmt.current} shape={{ kind: "trail", rise: PLAYER.back + 0.06 }} width={0.1} />
       </group>
       <group ref={playerRoot}>
         <Player

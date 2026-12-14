@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { TapeEvent } from "@/components/events/eventsData";
-import { FilmSpill } from "@/components/events/three/FilmSpill";
+import { TapeSpill } from "@/components/events/three/TapeSpill";
 import { LABEL, WINDOW, labelTexture, plasticTexture, ribTexture } from "@/components/events/three/textures";
 
 export const TAPE = { w: 1.5, h: 0.953, t: 0.18 } as const;
@@ -165,8 +165,8 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
 
   return (
     <group ref={ref} onClick={onClick} onPointerOver={onPointerOver} onPointerOut={onPointerOut}>
-      <group position={[0.15, -TAPE.h / 2 + 0.06, -0.35]}>
-        <FilmSpill amount={() => motion.current.spill} length={1.3} flatten={0.3} />
+      <group position={[0.12, -TAPE.h / 2, -(TAPE.t / 2 + 0.22)]} rotation={[Math.PI / 2, 0, 0]}>
+        <TapeSpill amount={() => motion.current.spill} shape={{ kind: "ring", rise: TAPE.t / 2 + 0.22, rx: TAPE.w / 2 + 0.26, rz: TAPE.h / 2 + 0.2, cz: -TAPE.h / 2 }} width={0.085} />
       </group>
       <mesh geometry={g.shellGeo} material={g.shell} />
       <mesh geometry={g.lipGeo} material={g.shell} />
