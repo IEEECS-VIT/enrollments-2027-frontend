@@ -159,7 +159,7 @@ export function IpodPlayer() {
   const progress = duration > 0 ? time / duration : 0;
 
   return (
-    <div className={`${pathname === "/rounds" && !open ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] select-none`} style={{ right: 28, bottom: onDesk && !open ? 96 : 26 }}>
+    <div className={`${(pathname === "/rounds" || pathname === "/enroll") && !open ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] select-none`} style={{ right: 28, bottom: onDesk && !open ? 96 : 26 }}>
       <style>{`
         /* Pulled up out of a pocket: rises from below the screen edge with a
            slight tilt, overshoots a touch, then settles. */

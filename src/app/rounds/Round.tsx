@@ -44,7 +44,7 @@ export function Round({ domain }: { domain: Domain }) {
         <div className={s.bar}>Round 01 / {domain.name}</div>
         <div className={s.body}>
           <h1 id="pick">Choose a subdomain</h1>
-          <p>{eligible ? "Choose one of your applications. Some questions have a time limit."
+          <p>{eligible ? "Choose a subdomain you applied for. Some questions have a time limit."
             : "You haven’t applied to any " + domain.name + " subdomains yet."}</p>
           <fieldset aria-labelledby="pick" className={s.choices}>
             {domain.subs.map(sub => (
@@ -58,7 +58,7 @@ export function Round({ domain }: { domain: Domain }) {
           <footer>
             <Link className="underline" href="/domains">Back to domains</Link>
             {eligible ? <button className={s.primary} disabled={!selected} onClick={() => setStarted(true)}>Start round →</button>
-              : <Link className={s.primary} href="/enroll">Enroll →</Link>}
+              : <Link className={s.primary} href={`/enroll?domain=${domain.id}`}>Enroll in {domain.name} →</Link>}
           </footer>
         </div>
       </article>
