@@ -173,6 +173,14 @@ body {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
+.load-bar {
+  animation: load-bar 1.2s ease-in-out infinite;
+}
+@keyframes load-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
 @media (prefers-reduced-motion: reduce) {
   .chapter-in { animation: none; }
+  .load-bar { animation: none; width: 100%; }
 }

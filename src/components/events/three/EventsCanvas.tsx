@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
@@ -108,7 +108,7 @@ function seatPose(parts: PlayerParts, out: Pose) {
 
 const spot = { uniforms: { uSpot: { value: new THREE.Vector2(0, 0) }, uSpotR: { value: 4.6 }, uSpotOn: { value: 0 } } };
 
-function Backdrop({ color }: { color: string }) {
+function Backdrop({ color, onLoaded }: { color: string; onLoaded: () => void }) {
   const ground = useMemo(() => paperTexture(160), []);
   const [wall, setWall] = useState<THREE.Texture | null>(null);
   const mat = useRef<THREE.MeshStandardMaterial>(null);
@@ -130,6 +130,10 @@ function Backdrop({ color }: { color: string }) {
       made?.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    if (wall) onLoaded();
+  }, [wall, onLoaded]);
 
   const wallScroll = useRef({ last: typeof window === "undefined" ? 0 : window.scrollY, target: 0, value: 0 });
 
@@ -454,15 +458,13 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         return;
       }
       const tl = gsap.timeline({ onComplete: finish });
-      tl.call(() => tapeSound.doorOpen())
-        .to(parts.door.rotation, { y: DOOR_OPEN, duration: 0.5, ease: "power3.out" }, 0)
+      tl.to(parts.door.rotation, { y: DOOR_OPEN, duration: 0.5, ease: "power3.out" }, 0)
         .to(f, { a: 1, duration: 0.3, ease: "power2.out", onUpdate: apply }, 0)
         .to(f, { b: 1, duration: 0.85, ease: "power3.inOut", onUpdate: apply }, 0.25)
         .call(() => parts.cavity.forEach((o) => (o.visible = false)))
         .to(f, { c: 1, duration: 0.32, ease: "power2.in", onUpdate: apply })
         .call(() => tapeSound.seat())
-        .to(parts.door.rotation, { y: 0, duration: 0.38, ease: "back.in(1.4)" }, "+=0.06")
-        .call(() => tapeSound.doorClose());
+        .to(parts.door.rotation, { y: 0, duration: 0.38, ease: "back.in(1.4)" }, "+=0.06");
       timeline.current = tl;
     } else {
       states.current[i] = "flight";
@@ -506,8 +508,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         .call(() => parts.cavity.forEach((o) => (o.visible = true)))
         .to(f, { b: 0, duration: 0.8, ease: "power3.inOut", onUpdate: apply })
         .to(f, { d: 1, duration: 0.26, ease: "power2.in", onUpdate: apply })
-        .to(parts.door.rotation, { y: 0, duration: 0.36, ease: "power2.in" }, "-=0.6")
-        .call(() => tapeSound.doorClose(), undefined, "-=0.25");
+        .to(parts.door.rotation, { y: 0, duration: 0.36, ease: "power2.in" }, "-=0.6");
       timeline.current = tl;
     }
   }, [request]);
@@ -581,6 +582,21 @@ function Lights() {
 }
 
 export default function EventsCanvas(props: EventsCanvasProps) {
+  const { onReady } = props;
+  const gate = useRef({ rig: false, wall: false, sent: false });
+  const mark = useCallback(
+    (k: "rig" | "wall") => {
+      const g = gate.current;
+      g[k] = true;
+      if (g.rig && g.wall && !g.sent) {
+        g.sent = true;
+        onReady();
+      }
+    },
+    [onReady],
+  );
+  const rigReady = useCallback(() => mark("rig"), [mark]);
+  const wallReady = useCallback(() => mark("wall"), [mark]);
   return (
     <Canvas
       dpr={[1, 2]}
@@ -592,9 +608,9 @@ export default function EventsCanvas(props: EventsCanvasProps) {
       }}
     >
       <Lights />
-      <Backdrop color={props.backdrop} />
+      <Backdrop color={props.backdrop} onLoaded={wallReady} />
       <Suspense fallback={null}>
-        <Rig {...props} />
+        <Rig {...props} onReady={rigReady} />
       </Suspense>
     </Canvas>
   );

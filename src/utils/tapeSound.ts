@@ -1,19 +1,15 @@
 import { Howl } from "howler";
 
-type Cue = "key" | "doorOpen" | "doorClose" | "seat" | "eject";
+type Cue = "key" | "seat" | "eject";
 
 const FILES: Record<Cue, string> = {
   key: "/sounds/key.wav",
-  doorOpen: "/sounds/door-open.wav",
-  doorClose: "/sounds/door-close.wav",
   seat: "/sounds/seat.wav",
   eject: "/sounds/eject.wav",
 };
 
 const VOLUME: Record<Cue, number> = {
   key: 0.5,
-  doorOpen: 0.45,
-  doorClose: 0.55,
   seat: 0.7,
   eject: 0.55,
 };
@@ -39,8 +35,6 @@ function play(cue: Cue) {
 
 export const tapeSound = {
   key: () => play("key"),
-  doorOpen: () => play("doorOpen"),
-  doorClose: () => play("doorClose"),
   seat: () => play("seat"),
   eject: () => play("eject"),
 };

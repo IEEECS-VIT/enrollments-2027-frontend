@@ -50,6 +50,7 @@ export function EventsStage() {
   const [request, setRequest] = useState<TapeRequest | null>(null);
   const [press, setPress] = useState<KeyPress | null>(null);
   const [ready, setReady] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const wide = useMedia(WIDE, true);
   const reduced = useMedia(REDUCE, false);
   const idle = useIdle();
@@ -102,6 +103,13 @@ export function EventsStage() {
   }, [mode, wide]);
 
   const stageTop = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setTimedOut(true), 20000);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const covered = !ready && !timedOut;
 
   const [lead, setLead] = useState(0);
 
@@ -273,11 +281,6 @@ export function EventsStage() {
               }}
             />
           )}
-          <p
-            className={`pointer-events-none absolute left-6 top-6 bg-[#EFE7D6] px-2 py-1 font-chip text-[11px] tracking-[0.3em] text-[#15171C]/70 transition-opacity duration-500 ${ready ? "opacity-0" : "opacity-100"}`}
-          >
-            WARMING UP THE DECK…
-          </p>
         </div>
       </div>
 
@@ -343,6 +346,22 @@ export function EventsStage() {
         </div>
       </div>
 
+
+      <div
+        role="status"
+        aria-hidden={!covered}
+        className={`absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] z-30 bg-[#2a292d] transition-opacity duration-700 ease-out ${covered ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        <div className="sticky top-0 flex h-[100lvh] items-center justify-center pt-[var(--navbar-height)]">
+          <div className="w-[min(80vw,22rem)] -rotate-1 border-2 border-[#15171C] bg-[#EFE7D6] px-6 pb-5 pt-4 text-[#15171C] shadow-[7px_7px_0_#15171C]">
+            <p className="font-chip text-[10px] tracking-[0.3em] text-[#15171C]/60">IEEE-CS · EVENTS · DOC-90</p>
+            <p className="mt-2 font-display text-3xl font-extrabold uppercase leading-none tracking-[-0.04em] [font-variation-settings:'wdth'_75]">Warming up the deck</p>
+            <div className="mt-4 h-2.5 overflow-hidden border border-[#15171C]">
+              <div className="load-bar h-full w-1/3 bg-[#F27A1A]" />
+            </div>
+          </div>
+        </div>
+      </div>
 
       <p className="sr-only" aria-live="polite">
         {showReel && event ? `Playing ${event.title}, chapter ${chapter + 1} of ${total}: ${event.chapters[chapter].title}` : ""}
