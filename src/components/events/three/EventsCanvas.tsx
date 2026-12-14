@@ -50,7 +50,7 @@ export interface EventsCanvasProps {
 
 const TILTS = [-0.07, 0.05, -0.035, 0.06, -0.05];
 const SQUASH = 0.17;
-const DOOR_OPEN = -1.95;
+const DOOR_OPEN = -1.2;
 
 type TapeState = "pile" | "flight" | "seated";
 
@@ -130,11 +130,18 @@ function Backdrop({ color }: { color: string }) {
     };
   }, []);
 
+  const wallScroll = useRef({ last: typeof window === "undefined" ? 0 : window.scrollY, target: 0, value: 0 });
+
   useFrame((_, dt) => {
     const m = mat.current;
     if (!m) return;
     m.color.lerp(target, 1 - Math.exp(-dt * 3));
-    if (m.map) m.map.offset.y = -window.scrollY / 9000;
+    const w = wallScroll.current;
+    const dy = window.scrollY - w.last;
+    w.last = window.scrollY;
+    if (Math.abs(dy) < 260) w.target += dy;
+    w.value = THREE.MathUtils.lerp(w.value, w.target, 1 - Math.exp(-dt * 6));
+    if (m.map) m.map.offset.y = -w.value / 9000;
   });
 
   return (
@@ -171,8 +178,8 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
   const mouse = useRef({ x: 0, y: 0, seen: false });
   const scrollMemo = useRef(0);
   const look = useMemo(() => new THREE.Vector3(0, 0, 0.6), []);
-  const spillGroup = useRef<THREE.Group>(null);
   const spillAmt = useRef(0);
+  const camT = useRef(0);
   const spotTarget = useMemo(() => new THREE.Vector3(), []);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
   const timeline = useRef<gsap.core.Timeline | null>(null);
@@ -248,9 +255,11 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     const k = 1 - Math.exp(-dt * 7);
     const L = live.current;
     const focused = L.mode === "playing" || L.mode === "inserting";
-    const kc = 1 - Math.exp(-dt * 2.2);
-    camera.position.lerp(tmp.c.set(focused ? -1.2 : 0, focused ? 12.6 : 15.5, focused ? 13.4 : 9.2), L.reduced ? 1 : kc);
-    look.lerp(tmp.a.set(focused ? -0.4 : 0, 0, focused ? 1.6 : 0.6), L.reduced ? 1 : kc);
+    camT.current = L.reduced ? (focused ? 1 : 0) : THREE.MathUtils.clamp(camT.current + (focused ? dt : -dt) / 1.3, 0, 1);
+    const ct = camT.current;
+    const ce = ct < 0.5 ? 4 * ct * ct * ct : 1 - Math.pow(-2 * ct + 2, 3) / 2;
+    camera.position.set(THREE.MathUtils.lerp(0, -1.2, ce), THREE.MathUtils.lerp(15.5, 12.6, ce), THREE.MathUtils.lerp(9.2, 13.4, ce));
+    look.set(THREE.MathUtils.lerp(0, -0.4, ce), 0, THREE.MathUtils.lerp(0.6, 1.6, ce));
     camera.lookAt(look);
     camera.updateMatrixWorld();
 
@@ -270,7 +279,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       const sway = L.reduced ? 0 : Math.sin(t * 0.8) * 0.025;
       tmp.e.set(-Math.PI / 2 + tiltX, -0.16 + tiltY, sway, "YXZ");
       tmp.q.setFromEuler(tmp.e);
-      root.quaternion.slerp(tmp.q, k);
+      root.quaternion.slerp(tmp.q, 1 - Math.exp(-dt * 3.5));
       if (!ready.current) {
         root.scale.setScalar(s);
         root.position.copy(tmp.a);
@@ -295,16 +304,8 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     u.uSpotOn.value = THREE.MathUtils.lerp(u.uSpotOn.value, aim ? 1 : 0, 1 - Math.exp(-dt * 3));
     u.uSpotR.value = Math.max(3.2, Math.min(6, rect.width / 260));
 
-    const sg = spillGroup.current;
-    if (sg) {
-      const goal = L.mode === "playing" ? 0.12 + 0.88 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
-      spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 6 : 2.5)));
-      const s = root.scale.x;
-      tmp.v.set(0.22, -PLAYER.h / 2 - 0.01, 0).applyQuaternion(root.quaternion).multiplyScalar(s).add(root.position);
-      sg.position.set(tmp.v.x, 0, tmp.v.z);
-      sg.rotation.set(0, -0.16, 0);
-      sg.scale.setScalar(s);
-    }
+    const goal = L.mode === "playing" ? 0.12 + 0.88 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
+    spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 6 : 2.5)));
 
     const ledOn = L.mode === "playing" && L.playing;
     const ledMat = parts.led.material;
@@ -387,7 +388,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     const approach = (out: Pose) => {
       seatPose(parts, out);
       tmp.c.set(0, 0, 1).applyQuaternion(out.q);
-      out.p.addScaledVector(tmp.c, 1.6 * out.s);
+      out.p.addScaledVector(tmp.c, 1.05 * out.s);
       return out;
     };
 
@@ -399,7 +400,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       const apply = () => {
         approach(ap);
         seatPose(parts, st);
-        above.p.copy(start.p).setY(start.p.y + 1.3 * start.s * f.a);
+        above.p.copy(start.p).setY(start.p.y + 0.7 * start.s * f.a);
         above.q.copy(start.q);
         above.s = start.s;
         g.position.copy(above.p).lerp(ap.p, f.b);
@@ -447,7 +448,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         const rect = gl.domElement.getBoundingClientRect();
         const dest = pileTarget(i, rect, home) ? home : start;
         tmp.a.copy(dest.p);
-        tmp.a.y += 1.3 * dest.s;
+        tmp.a.y += 0.7 * dest.s;
         g.position.copy(tmp.a).lerp(ap.p, f.b);
         g.quaternion.copy(dest.q).slerp(ap.q, f.b);
         let s = THREE.MathUtils.lerp(dest.s, ap.s, f.b);
@@ -487,10 +488,13 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
 
   return (
     <>
-      <group ref={spillGroup}>
-        <TapeSpill amount={() => spillAmt.current} shape={{ kind: "trail", rise: PLAYER.back + 0.06 }} width={0.115} />
-      </group>
       <group ref={playerRoot}>
+        <TapeSpill
+          amount={() => spillAmt.current}
+          shape={{ kind: "player", w: PLAYER.w, h: PLAYER.h, t: PLAYER.t, floor: -(PLAYER.back + 0.06), exitX: 0.22 }}
+          width={0.08}
+          samples={1400}
+        />
         <Player
           ref={player}
           onKey={onKey}

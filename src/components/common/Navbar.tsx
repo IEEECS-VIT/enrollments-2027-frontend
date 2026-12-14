@@ -11,7 +11,7 @@ export function Navbar() {
   const isLoginRoute = pathname === ROUTES.LOGIN;
 
   return (
-    <header className="w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]">
+    <header className="relative z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]">
       <div className="mx-auto flex h-full w-full items-center justify-between px-6 lg:px-10 xl:px-14">
         <BrandLogo />
 

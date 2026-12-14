@@ -240,7 +240,7 @@ export function EventsStage() {
 
   return (
     <section className="events-wall relative flex-1 overflow-x-clip [overflow-anchor:none] bg-[#2a292d] text-[#15171C]">
-      <div aria-hidden="true" className="absolute inset-0">
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))]">
         <div className="sticky top-0 h-[100lvh] w-full">
           {idle && (
             <EventsCanvas
