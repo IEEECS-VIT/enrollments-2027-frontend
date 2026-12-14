@@ -103,14 +103,12 @@ export function EventsStage() {
 
   const stageTop = useRef<HTMLDivElement>(null);
 
+  const [lead, setLead] = useState(0);
+
   useLayoutEffect(() => {
-    const smooth: ScrollBehavior = reduced ? "instant" : "smooth";
-    if (mode === "inserting" && stageTop.current) {
-      window.scrollTo({ top: stageTop.current.getBoundingClientRect().top + window.scrollY, behavior: smooth });
-    }
     if (mode === "playing") spill.current = 0;
-    if (mode === "ejecting") window.scrollTo({ top: savedScroll.current, behavior: smooth });
-  }, [mode, reduced]);
+    if (mode === "ejecting") window.scrollTo({ top: savedScroll.current, behavior: "instant" });
+  }, [mode]);
 
   const pressKey = useCallback((key: KeyName) => {
     ids.current += 1;
@@ -241,9 +239,9 @@ export function EventsStage() {
   const backdrop = event?.label ?? "#EFE7D6";
 
   return (
-    <section className="events-wall relative flex-1 overflow-x-clip bg-[#2a292d] text-[#15171C]">
+    <section className="events-wall relative flex-1 overflow-x-clip [overflow-anchor:none] bg-[#2a292d] text-[#15171C]">
       <div aria-hidden="true" className="absolute inset-0">
-        <div className="sticky top-0 h-[100dvh] w-full">
+        <div className="sticky top-0 h-[100lvh] w-full">
           {idle && (
             <EventsCanvas
               spill={spill}
@@ -264,6 +262,7 @@ export function EventsStage() {
               onTapeClick={insert}
               onKey={onKey}
               onInserted={(i) => {
+                setLead(Math.max(0, -(stageTop.current?.getBoundingClientRect().top ?? 0)));
                 setLoaded(i);
                 setPlaying(true);
                 setMode("playing");
@@ -291,7 +290,7 @@ export function EventsStage() {
 
         <div className="relative">
           {showPile && (
-            <div className={`pb-[38dvh] pt-4 transition-opacity duration-500 ease-out md:pt-[10dvh] ${mode === "inserting" ? "opacity-0" : ""}`}>
+            <div className={`pb-[38svh] pt-4 transition-opacity duration-500 ease-out md:pt-[10dvh] ${mode === "inserting" ? "opacity-0" : ""}`}>
               <header className="mb-10 inline-block -rotate-1 bg-[#EFE7D6] px-5 pb-4 pt-3 shadow-[6px_6px_0_#15171C] md:mb-16">
                 <p className="font-chip text-xs tracking-[0.3em] text-[#15171C]/60">IEEE-CS · VIT VELLORE</p>
                 <h1 className="font-display text-[clamp(3.4rem,8vw,7rem)] font-extrabold uppercase leading-[0.82] tracking-[-0.06em] [font-variation-settings:'wdth'_75]">
@@ -325,7 +324,10 @@ export function EventsStage() {
           )}
 
           {showReel && event && loaded !== null && (
-            <div ref={reel} style={{ height: `${(total + 0.4) * 85}dvh` }}>
+            <div style={{ height: lead }} />
+          )}
+          {showReel && event && loaded !== null && (
+            <div ref={reel} style={{ height: `${(total + 0.4) * 85}svh` }}>
               <div className="sticky top-[14rem] flex justify-center pb-6 md:top-[var(--navbar-height)] md:h-[calc(100dvh-var(--navbar-height))] md:items-center md:pb-0">
                 <ChapterCard
                   event={event}

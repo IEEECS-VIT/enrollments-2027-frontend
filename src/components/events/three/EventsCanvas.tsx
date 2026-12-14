@@ -488,7 +488,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
   return (
     <>
       <group ref={spillGroup}>
-        <TapeSpill amount={() => spillAmt.current} shape={{ kind: "trail", rise: PLAYER.back + 0.06 }} width={0.1} />
+        <TapeSpill amount={() => spillAmt.current} shape={{ kind: "trail", rise: PLAYER.back + 0.06 }} width={0.115} />
       </group>
       <group ref={playerRoot}>
         <Player
