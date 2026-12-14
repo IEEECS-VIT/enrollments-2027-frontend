@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { NAV_ITEMS } from "@/lib/siteConfig";
 
 const HOLD_MS = 320;
-const RADIUS = 92;
+const RADIUS = 84;
+const PAD = 70;
 const MARGIN = 140;
 const DEAD_ZONE = 34;
 const SKIP = "a, button, input, textarea, select, label, img, video, [contenteditable], [role='button'], [data-no-ring]";
@@ -173,16 +174,16 @@ export function QuickRing() {
       <div className={`absolute inset-0 bg-[#15171C]/15 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`} />
       <svg
         className="absolute overflow-visible"
-        style={{ left: origin.x - RADIUS, top: origin.y - RADIUS }}
-        width={RADIUS * 2}
-        height={RADIUS * 2}
-        viewBox={`${-RADIUS} ${-RADIUS} ${RADIUS * 2} ${RADIUS * 2}`}
+        style={{ left: origin.x - RADIUS - PAD, top: origin.y - RADIUS - PAD }}
+        width={(RADIUS + PAD) * 2}
+        height={(RADIUS + PAD) * 2}
+        viewBox={`${-RADIUS - PAD} ${-RADIUS - PAD} ${(RADIUS + PAD) * 2} ${(RADIUS + PAD) * 2}`}
       >
         <circle
-          r={RADIUS - 40}
+          r={RADIUS}
           fill="none"
           stroke="#E5533D"
-          strokeWidth="5"
+          strokeWidth="4"
           strokeLinecap="round"
           pathLength={100}
           strokeDasharray="100"
@@ -195,15 +196,15 @@ export function QuickRing() {
           <line
             x1="0"
             y1="0"
-            x2={Math.cos(angle) * (RADIUS - 46)}
-            y2={Math.sin(angle) * (RADIUS - 46)}
+            x2={Math.cos(angle) * (RADIUS - 16)}
+            y2={Math.sin(angle) * (RADIUS - 16)}
             stroke="#15171C"
             strokeWidth="3"
             strokeLinecap="round"
             strokeDasharray="2 7"
           />
         )}
-        <circle r="5" fill="#15171C" />
+        <circle r="4" fill="#15171C" />
       </svg>
 
       {open && (
@@ -227,10 +228,10 @@ export function QuickRing() {
                     data-quick-ring
                     onClick={() => go(i)}
                     onPointerEnter={() => setActive(i)}
-                    className={`pointer-events-auto relative block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap border-2 border-[#15171C] px-3 py-1.5 font-chip text-[11px] tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-[transform,background-color] duration-150 ${on ? "bg-[#F27A1A] text-[#15171C]" : "bg-[#EFE7D6] text-[#15171C]"}`}
-                    style={{ transform: `translate(-50%, -50%) rotate(${tilt}deg) scale(${on ? 1.12 : 1})` }}
+                    className={`pointer-events-auto relative block whitespace-nowrap border-2 border-[#15171C] px-2.5 py-1 font-chip text-[10px] tracking-[0.18em] shadow-[2px_2px_0_#15171C] transition-[transform,background-color] duration-150 ${on ? "bg-[#F27A1A] text-[#15171C]" : "bg-[#EFE7D6] text-[#15171C]"}`}
+                    style={{ transform: `translate(-50%, -50%) rotate(${tilt}deg) scale(${on ? 1.1 : 1})` }}
                   >
-                    <span aria-hidden="true" className="absolute -top-2 left-1/2 h-3 w-8 -translate-x-1/2 rotate-[-4deg] bg-[#F3E9A9]/80" />
+                    <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-2.5 w-6 -translate-x-1/2 rotate-[-4deg] bg-[#F3E9A9]/80" />
                     {here && <span aria-hidden="true" className="absolute -inset-x-2 -inset-y-1.5 rounded-[50%] border-2 border-[#E5533D]" />}
                     <span className="relative">{item.label}</span>
                   </button>
@@ -244,7 +245,7 @@ export function QuickRing() {
       {open && !moved && (
         <p
           className="absolute -translate-x-1/2 text-sm text-[#E5533D]"
-          style={{ left: origin.x, top: origin.y + RADIUS + 28, fontFamily: "var(--font-marker-hand)" }}
+          style={{ left: origin.x, top: origin.y + RADIUS + 30, fontFamily: "var(--font-marker-hand)" }}
         >
           drag &amp; let go, or click one
         </p>
