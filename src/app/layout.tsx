@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Bricolage_Grotesque, National_Park, Permanent_Marker, Silkscreen } from "next/font/google";
 import { SiteShell } from "@/components/common";
+import { QuickRing } from "@/components/common/QuickRing";
 import { ASSETS, SITE_META } from "@/lib/siteConfig";
 import "./globals.css";
 
@@ -51,6 +52,7 @@ export default function RootLayout({
     <html lang="en" className={`${bricolage.variable} ${nationalPark.variable} ${chipFont.variable} ${marker.variable}`}>
       <body>
         <SiteShell>{children}</SiteShell>
+        <QuickRing />
       </body>
     </html>
   );
