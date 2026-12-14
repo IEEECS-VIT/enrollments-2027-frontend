@@ -384,7 +384,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
         finish();
         return;
       }
-      tapeSound.key();
+      tapeSound.pickup();
       const tl = gsap.timeline({ onComplete: finish });
       tl.call(() => tapeSound.doorOpen())
         .to(parts.door.rotation, { y: DOOR_OPEN, duration: 0.5, ease: "power3.out" }, 0)
@@ -438,7 +438,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
         .call(() => parts.cavity.forEach((o) => (o.visible = true)))
         .to(f, { b: 0, duration: 0.8, ease: "power3.inOut", onUpdate: apply })
         .to(f, { d: 1, duration: 0.26, ease: "power2.in", onUpdate: apply })
-        .call(() => tapeSound.seat())
+        .call(() => tapeSound.land())
         .to(parts.door.rotation, { y: 0, duration: 0.36, ease: "power2.in" }, "-=0.6")
         .call(() => tapeSound.doorClose(), undefined, "-=0.25");
       timeline.current = tl;
@@ -475,6 +475,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
           }}
           onPointerOver={(e) => {
             e.stopPropagation();
+            if (hover.current !== i && live.current.mode === "browse") tapeSound.hover();
             hover.current = i;
             if (live.current.mode === "browse") document.body.style.cursor = "pointer";
           }}
@@ -491,7 +492,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
 function Lights() {
   return (
     <>
-      <Environment preset="studio" environmentIntensity={0.15} resolution={256}>
+      <Environment preset="studio" environmentIntensity={0.2} resolution={256}>
         <Lightformer form="rect" intensity={1.4} position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 8, 1]} />
         <Lightformer form="rect" intensity={1} position={[-9, 4, 2]} rotation-y={Math.PI / 2} scale={[10, 3, 1]} />
         <Lightformer form="rect" intensity={0.7} position={[9, 3, -4]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
@@ -499,7 +500,7 @@ function Lights() {
       </Environment>
       <directionalLight
         position={[-9, 12, -5]}
-        intensity={1.35}
+        intensity={1.3}
         color="#fff4e6"
       />
       <hemisphereLight args={["#fff7ee", "#c9b89c", 0.08]} />

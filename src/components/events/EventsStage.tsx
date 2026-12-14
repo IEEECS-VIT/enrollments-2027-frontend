@@ -116,7 +116,10 @@ export function EventsStage() {
       setSeeking(step);
       setChapter(next);
       setPlaying(true);
-      window.setTimeout(() => setSeeking(0), 520);
+      window.setTimeout(() => {
+        setSeeking(0);
+        tapeSound.chapter();
+      }, 520);
     },
     [mode, event, chapter, total],
   );
@@ -146,7 +149,7 @@ export function EventsStage() {
 
   const eject = useCallback(() => {
     if (mode !== "playing" || loaded === null) return;
-    pressKey("stop");
+    pressKey("hold");
     ids.current += 1;
     setMode("ejecting");
     setPlaying(false);
@@ -162,10 +165,10 @@ export function EventsStage() {
     } else if (k === "ff") {
       pressKey("ff");
       seek(1);
-    } else if (k === "play" || k === "hold") {
+    } else if (k === "play") {
       pressKey(k);
       setPlaying((p) => !p);
-    } else if (k === "stop") {
+    } else if (k === "stop" || k === "hold") {
       eject();
     }
   };
@@ -329,7 +332,7 @@ export function EventsStage() {
           {showDoc && wide && (
             <div className="absolute inset-0">
               <div className="doc-enter sticky top-[var(--navbar-height)] flex h-[calc(100dvh-var(--navbar-height))] flex-col py-[6dvh]">
-                <DocScreen event={event} tapeNumber={loaded + 1} chapter={chapter} playing={playing} seeking={seeking} />
+                <DocScreen event={event} tapeNumber={loaded + 1} chapter={chapter} playing={playing} seeking={seeking} onEject={eject} />
               </div>
             </div>
           )}
@@ -355,7 +358,7 @@ export function EventsStage() {
         !wide &&
         createPortal(
           <div className="doc-sheet fixed inset-x-0 bottom-0 z-[55] h-[60dvh] overflow-y-auto rounded-t-2xl border-t-4 border-[#15171C] bg-[#EFE7D6] p-5 text-[#15171C]">
-            <DocScreen event={event} tapeNumber={loaded + 1} chapter={chapter} playing={playing} seeking={seeking} />
+            <DocScreen event={event} tapeNumber={loaded + 1} chapter={chapter} playing={playing} seeking={seeking} onEject={eject} />
           </div>,
           document.body,
         )}

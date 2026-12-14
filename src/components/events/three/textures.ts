@@ -196,3 +196,49 @@ export function paperTexture(repeat = 6, size = 512, seed = 5) {
   tex.repeat.set(repeat, repeat);
   return tex;
 }
+
+export function plasticTexture(size = 512, seed = 23) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const r = rng(seed);
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const p = (y * size + x) * 4;
+      const v = 128 + (r() - 0.5) * 70;
+      img.data[p] = img.data[p + 1] = img.data[p + 2] = v;
+      img.data[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 260; i++) {
+    const v = r() < 0.5 ? 70 : 190;
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.beginPath();
+    ctx.arc(r() * size, r() * size, 0.6 + r() * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function ribTexture(size = 256) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  for (let y = 0; y < size; y++) {
+    const v = 128 + Math.sin((y / size) * Math.PI * 2 * 24) * 90;
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(0, y, size, 1);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}

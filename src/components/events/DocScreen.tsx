@@ -10,6 +10,7 @@ interface DocScreenProps {
   chapter: number;
   playing: boolean;
     seeking: -1 | 0 | 1;
+    onEject: () => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -45,7 +46,7 @@ function ChapterOverlay({ caption, playing, chapter }: { caption: string; playin
   );
 }
 
-export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocScreenProps) {
+export function DocScreen({ event, tapeNumber, chapter, playing, seeking, onEject }: DocScreenProps) {
   const ch = event.chapters[chapter];
   const total = event.chapters.length;
   const mode = seeking === 1 ? "▶▶ FF" : seeking === -1 ? "◀◀ REW" : playing ? "▶ PLAY" : "❚❚ PAUSE";
@@ -56,7 +57,7 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
         TAPE {pad(tapeNumber)} · {event.date} · CHAPTER {pad(chapter + 1)}/{pad(total)}
       </p>
 
-      <div className="relative mt-3 aspect-[4/3] max-h-[52dvh] w-full overflow-hidden rounded-[14px] border-[6px] border-[#15171C] bg-black shadow-[10px_12px_0_rgba(20,23,30,0.35)]">
+      <div className="relative mt-3 aspect-[4/3] max-h-[44dvh] w-full overflow-hidden rounded-[14px] border-[6px] border-[#15171C] bg-black shadow-[10px_12px_0_rgba(20,23,30,0.35)]">
         <div key={`${event.id}-${chapter}`} className={`absolute inset-0 doc-roll ${seeking ? "doc-seek" : ""}`}>
           <div className="doc-footage absolute inset-0">
             <Footage scene={ch.scene} tint={event.label} seed={tapeNumber * 10 + chapter} />
@@ -79,7 +80,7 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
         </div>
       </div>
 
-      <div key={`txt-${event.id}-${chapter}`} className="doc-text-in mt-5 min-h-0">
+      <div key={`txt-${event.id}-${chapter}`} className="doc-text-in mt-4 min-h-0">
         <h2 className="font-display text-[clamp(2rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.04em] text-[#15171C] [font-variation-settings:'wdth'_75]">
           <span className="mr-3 font-chip text-[0.32em] tracking-[0.2em] align-middle text-[#E5533D]">{pad(chapter + 1)}</span>
           {ch.title}
@@ -101,9 +102,19 @@ export function DocScreen({ event, tapeNumber, chapter, playing, seeking }: DocS
             />
           ))}
         </div>
-        <p className="mt-3 font-chip text-[10px] tracking-[0.25em] text-[#15171C]/60">
-          {chapter + 1 < total ? "SCROLL TO FAST-FORWARD · ORANGE KEY TO EJECT" : "END OF TAPE · ORANGE KEY TO EJECT"}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={onEject}
+            className="pointer-events-auto group inline-flex items-center gap-2 border-2 border-[#15171C] bg-[#F27A1A] px-4 py-2 font-chip text-xs tracking-[0.25em] text-[#15171C] shadow-[3px_3px_0_#15171C] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
+          >
+            <span className="font-sans text-base leading-none" aria-hidden="true">&#9167;</span>
+            EJECT TAPE
+          </button>
+          <p className="font-chip text-[10px] tracking-[0.25em] text-[#15171C]/60">
+            {chapter + 1 < total ? "SCROLL TO FAST-FORWARD · ESC OR ORANGE KEY EJECTS" : "END OF TAPE · ESC OR ORANGE KEY EJECTS"}
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -151,10 +151,13 @@ function prepare(model: THREE.Group): PlayerParts {
     envMapIntensity: 0.6,
   });
   const glass = new THREE.MeshPhysicalMaterial({
-    color: "#1f2430",
+    color: "#2a3142",
     roughness: 0.7,
     metalness: 0,
     specularIntensity: 0.3,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
     side: THREE.FrontSide,
   });
 
