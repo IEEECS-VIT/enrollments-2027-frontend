@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { TapeRibbon } from "@/components/events/TapeRibbon";
+import { TapePrint } from "@/components/events/TapePrint";
+import type { TapePrintHandle } from "@/components/events/TapePrint";
 import { EVENTS } from "@/components/events/eventsData";
 import type { KeyPress, StageMode, TapeRequest } from "@/components/events/three/EventsCanvas";
 import type { KeyName } from "@/components/events/three/Player";
@@ -60,7 +61,7 @@ export function EventsStage() {
 
   const playerSlot = useRef<HTMLDivElement>(null);
   const tapeSlots = useRef<(HTMLElement | null)[]>([]);
-  const reelTop = useRef<HTMLDivElement>(null);
+  const print = useRef<TapePrintHandle>(null);
   const savedScroll = useRef(0);
   const pendingNext = useRef<number | null>(null);
   const chapterRef = useRef(0);
@@ -105,10 +106,7 @@ export function EventsStage() {
   }, [mode, wide]);
 
   useLayoutEffect(() => {
-    if (mode === "playing" && reelTop.current) {
-      const top = reelTop.current.getBoundingClientRect().top + window.scrollY - (wide ? 0 : 80);
-      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
-    }
+    if (mode === "playing" && print.current) window.scrollTo({ top: Math.max(0, print.current.top()), behavior: "instant" });
     if (mode === "ejecting") window.scrollTo({ top: savedScroll.current, behavior: "instant" });
   }, [mode, wide]);
 
@@ -130,12 +128,7 @@ export function EventsStage() {
     seekTimer.current = window.setTimeout(() => setSeeking(0), 450);
   }, []);
 
-  const jumpTo = useCallback((i: number) => {
-    const el = document.querySelector<HTMLElement>(`[data-index="${i}"]`);
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - (wide ? 0 : 80) + 2;
-    window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
-  }, [wide, reduced]);
+  const jumpTo = useCallback((i: number) => print.current?.jump(i), []);
 
   useEffect(
     () => () => window.clearTimeout(seekTimer.current),
@@ -282,12 +275,30 @@ export function EventsStage() {
         </div>
       </div>
 
-      <div className="pointer-events-none relative z-10 mx-auto grid w-full max-w-7xl gap-6 px-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-10 lg:px-10">
+      {showReel && event && loaded !== null && (
+        <div className="pointer-events-none relative z-10">
+          <TapePrint
+            ref={print}
+            key={event.id}
+            event={event}
+            tapeNumber={loaded + 1}
+            wide={wide}
+            reduced={reduced}
+            playerSlot={playerSlot}
+            nowPlaying={nowPlaying}
+            next={EVENTS[(loaded + 1) % EVENTS.length]}
+            onChapter={onChapter}
+            onEject={eject}
+            onNext={playNext}
+          />
+        </div>
+      )}
+
+      <div className={`pointer-events-none relative z-10 mx-auto ${showReel ? "hidden" : "grid"} w-full max-w-7xl gap-6 px-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-10 lg:px-10`}>
         <div
           className={`${showReel && !wide ? "relative" : "sticky"} top-[var(--navbar-height)] z-20 flex flex-col items-center justify-center gap-6 py-4 md:h-[calc(100dvh-var(--navbar-height))] md:py-0`}
         >
-          <div ref={playerSlot} className="aspect-[1.33/1.75] w-[min(34vw,9rem)] md:w-[min(22vw,calc((100dvh-var(--navbar-height)-17rem)*0.62))]" />
-          {showReel && wide && nowPlaying}
+          <div ref={showReel ? undefined : playerSlot} className="aspect-[1.33/1.75] w-[min(34vw,9rem)] md:w-[min(22vw,calc((100dvh-var(--navbar-height)-17rem)*0.62))]" />
         </div>
 
         <div className="relative">
@@ -325,21 +336,6 @@ export function EventsStage() {
             </div>
           )}
 
-          {showReel && (
-            <div ref={reelTop} className="pointer-events-auto pt-[4dvh]">
-              <TapeRibbon
-                key={event.id}
-                event={event}
-                tapeNumber={loaded + 1}
-                wide={wide}
-                playerSlot={playerSlot}
-                next={EVENTS[(loaded + 1) % EVENTS.length]}
-                onChapter={onChapter}
-                onEject={eject}
-                onNext={playNext}
-              />
-            </div>
-          )}
         </div>
       </div>
 

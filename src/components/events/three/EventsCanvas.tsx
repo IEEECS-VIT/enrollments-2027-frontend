@@ -168,6 +168,8 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
   const pointer = useRef(new THREE.Vector2());
   const mouse = useRef({ x: 0, y: 0, seen: false });
   const scrollMemo = useRef(0);
+  const look = useMemo(() => new THREE.Vector3(0, 0, 0.6), []);
+  const turn = useRef(0);
   const spotTarget = useMemo(() => new THREE.Vector3(), []);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
   const timeline = useRef<gsap.core.Timeline | null>(null);
@@ -242,8 +244,15 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
     const rect = gl.domElement.getBoundingClientRect();
     const k = 1 - Math.exp(-dt * 7);
     const L = live.current;
+    const focused = L.mode === "playing";
+    const kc = 1 - Math.exp(-dt * 2.2);
+    camera.position.lerp(tmp.c.set(focused ? -1.2 : 0, focused ? 12.6 : 15.5, focused ? 13.4 : 9.2), L.reduced ? 1 : kc);
+    look.lerp(tmp.a.set(focused ? -0.4 : 0, 0, focused ? 1.6 : 0.6), L.reduced ? 1 : kc);
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+    turn.current = THREE.MathUtils.lerp(turn.current, focused ? 1 : 0, L.reduced ? 1 : 1 - Math.exp(-dt * 3.2));
 
-    if (slotPose(playerSlot.current, rect, camera, PLAYER.w, playerPose)) {
+    if (slotPose(playerSlot.current, rect, camera, focused ? PLAYER.h : PLAYER.w, playerPose)) {
       const s = playerPose.s;
       root.scale.setScalar(THREE.MathUtils.lerp(root.scale.x || s, s, k));
       const t = state.clock.elapsedTime;
@@ -257,7 +266,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
       const tiltX = L.reduced ? 0 : pointer.current.y * 0.08 + d.pitch;
       const tiltY = L.reduced ? 0 : pointer.current.x * 0.12 + d.yaw;
       const sway = L.reduced ? 0 : Math.sin(t * 0.8) * 0.025;
-      tmp.e.set(-Math.PI / 2 + tiltX, -0.16 + tiltY, sway, "YXZ");
+      tmp.e.set(-Math.PI / 2 + tiltX * (1 - turn.current), -0.16 + tiltY * (1 - turn.current) - turn.current * (Math.PI / 2 - 0.16), sway * (1 - turn.current), "YXZ");
       tmp.q.setFromEuler(tmp.e);
       root.quaternion.slerp(tmp.q, k);
       if (!ready.current) {
