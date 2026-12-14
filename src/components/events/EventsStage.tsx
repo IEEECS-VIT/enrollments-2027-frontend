@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { TapePrint } from "@/components/events/TapePrint";
-import type { TapePrintHandle } from "@/components/events/TapePrint";
+import { ChapterCard } from "@/components/events/ChapterCard";
 import { EVENTS } from "@/components/events/eventsData";
 import type { KeyPress, StageMode, TapeRequest } from "@/components/events/three/EventsCanvas";
 import type { KeyName } from "@/components/events/three/Player";
@@ -41,9 +39,6 @@ function useIdle() {
   return idle;
 }
 
-function pad(n: number) {
-  return String(n).padStart(2, "0");
-}
 
 export function EventsStage() {
   const [mode, setMode] = useState<StageMode>("browse");
@@ -61,7 +56,8 @@ export function EventsStage() {
 
   const playerSlot = useRef<HTMLDivElement>(null);
   const tapeSlots = useRef<(HTMLElement | null)[]>([]);
-  const print = useRef<TapePrintHandle>(null);
+  const reel = useRef<HTMLDivElement>(null);
+  const spill = useRef(0);
   const savedScroll = useRef(0);
   const pendingNext = useRef<number | null>(null);
   const chapterRef = useRef(0);
@@ -105,10 +101,16 @@ export function EventsStage() {
     };
   }, [mode, wide]);
 
+  const stageTop = useRef<HTMLDivElement>(null);
+
   useLayoutEffect(() => {
-    if (mode === "playing" && print.current) window.scrollTo({ top: Math.max(0, print.current.top()), behavior: "instant" });
-    if (mode === "ejecting") window.scrollTo({ top: savedScroll.current, behavior: "instant" });
-  }, [mode, wide]);
+    const smooth: ScrollBehavior = reduced ? "instant" : "smooth";
+    if (mode === "inserting" && stageTop.current) {
+      window.scrollTo({ top: stageTop.current.getBoundingClientRect().top + window.scrollY, behavior: smooth });
+    }
+    if (mode === "playing") spill.current = 0;
+    if (mode === "ejecting") window.scrollTo({ top: savedScroll.current, behavior: smooth });
+  }, [mode, reduced]);
 
   const pressKey = useCallback((key: KeyName) => {
     ids.current += 1;
@@ -128,7 +130,45 @@ export function EventsStage() {
     seekTimer.current = window.setTimeout(() => setSeeking(0), 450);
   }, []);
 
-  const jumpTo = useCallback((i: number) => print.current?.jump(i), []);
+  const reelRange = () => {
+    const el = reel.current;
+    if (!el) return null;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    return { top, span: Math.max(1, el.offsetHeight - window.innerHeight) };
+  };
+
+  const jumpTo = useCallback(
+    (i: number) => {
+      const r = reelRange();
+      if (!r || !total) return;
+      window.scrollTo({ top: r.top + ((i + 0.5) / total) * r.span, behavior: reduced ? "instant" : "smooth" });
+    },
+    [total, reduced],
+  );
+
+  useEffect(() => {
+    if (mode !== "playing" || !total) return;
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const r = reelRange();
+      if (!r) return;
+      const p = Math.min(1, Math.max(0, (window.scrollY - r.top) / r.span));
+      spill.current = p;
+      onChapter(Math.min(total - 1, Math.floor(p * total)));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [mode, total, onChapter]);
 
   useEffect(
     () => () => window.clearTimeout(seekTimer.current),
@@ -200,46 +240,13 @@ export function EventsStage() {
 
   const backdrop = event?.label ?? "#EFE7D6";
 
-  const nowPlaying = event && loaded !== null && (
-    <div className="pointer-events-auto w-full max-w-[19rem] -rotate-1 border-2 border-[#15171C] bg-[#EFE7D6] p-4 text-[#15171C] shadow-[5px_5px_0_#15171C]">
-      <p className="flex items-center gap-2 font-chip text-[10px] tracking-[0.25em]">
-        <span className={`inline-block size-2 rounded-full bg-[#E5533D] ${playing && !seeking ? "doc-blink" : ""}`} />
-        NOW PLAYING · TAPE {pad(loaded + 1)}
-      </p>
-      <p className="mt-1 font-marker text-2xl leading-tight">{event.title}</p>
-      <div className="mt-3 flex items-center gap-2" role="group" aria-label="Chapters">
-        {event.chapters.map((c, i) => (
-          <button
-            key={c.title}
-            type="button"
-            onClick={() => jumpTo(i)}
-            aria-label={`Go to chapter ${i + 1}: ${c.title}`}
-            aria-current={i === chapter ? "step" : undefined}
-            className={`h-2.5 flex-1 border border-[#15171C] transition-colors ${i <= chapter ? "bg-[#F27A1A]" : "bg-transparent hover:bg-[#15171C]/15"}`}
-          />
-        ))}
-      </div>
-      <p className="mt-1 font-chip text-[10px] tracking-[0.2em] text-[#15171C]/70">
-        CH {pad(chapter + 1)}/{pad(total)} · {event.chapters[chapter].title.toUpperCase()}
-      </p>
-      <button
-        type="button"
-        onClick={eject}
-        className="mt-3 inline-flex w-full items-center justify-center gap-2 border-2 border-[#15171C] bg-[#F27A1A] px-4 py-2 font-chip text-xs tracking-[0.25em] shadow-[3px_3px_0_#15171C] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
-      >
-        <span className="font-sans text-base leading-none" aria-hidden="true">&#9167;</span>
-        EJECT TAPE
-      </button>
-      <p className="mt-2 text-center font-chip text-[9px] tracking-[0.2em] text-[#15171C]/55">SCROLL TO PLAY · ESC EJECTS</p>
-    </div>
-  );
-
   return (
     <section className="events-wall relative flex-1 overflow-x-clip bg-[#2a292d] text-[#15171C]">
       <div aria-hidden="true" className="absolute inset-0">
         <div className="sticky top-0 h-[100dvh] w-full">
           {idle && (
             <EventsCanvas
+              spill={spill}
               playerSlot={playerSlot}
               tapeSlots={tapeSlots}
               mode={mode}
@@ -275,30 +282,11 @@ export function EventsStage() {
         </div>
       </div>
 
-      {showReel && event && loaded !== null && (
-        <div className="pointer-events-none relative z-10">
-          <TapePrint
-            ref={print}
-            key={event.id}
-            event={event}
-            tapeNumber={loaded + 1}
-            wide={wide}
-            reduced={reduced}
-            playerSlot={playerSlot}
-            nowPlaying={nowPlaying}
-            next={EVENTS[(loaded + 1) % EVENTS.length]}
-            onChapter={onChapter}
-            onEject={eject}
-            onNext={playNext}
-          />
-        </div>
-      )}
-
-      <div className={`pointer-events-none relative z-10 mx-auto ${showReel ? "hidden" : "grid"} w-full max-w-7xl gap-6 px-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-10 lg:px-10`}>
+      <div ref={stageTop} className={`pointer-events-none relative z-10 mx-auto grid w-full max-w-7xl gap-6 px-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-10 lg:px-10`}>
         <div
-          className={`${showReel && !wide ? "relative" : "sticky"} top-[var(--navbar-height)] z-20 flex flex-col items-center justify-center gap-6 py-4 md:h-[calc(100dvh-var(--navbar-height))] md:py-0`}
+          className={`sticky top-[var(--navbar-height)] z-20 flex flex-col items-center justify-center gap-6 py-4 md:h-[calc(100dvh-var(--navbar-height))] md:py-0`}
         >
-          <div ref={showReel ? undefined : playerSlot} className="aspect-[1.33/1.75] w-[min(34vw,9rem)] md:w-[min(22vw,calc((100dvh-var(--navbar-height)-17rem)*0.62))]" />
+          <div ref={playerSlot} className="aspect-[1.33/1.75] w-[min(34vw,9rem)] md:w-[min(22vw,calc((100dvh-var(--navbar-height)-17rem)*0.62))]" />
         </div>
 
         <div className="relative">
@@ -336,26 +324,25 @@ export function EventsStage() {
             </div>
           )}
 
+          {showReel && event && loaded !== null && (
+            <div ref={reel} style={{ height: `${(total + 0.4) * 85}dvh` }}>
+              <div className="sticky top-[14rem] flex justify-center pb-6 md:top-[var(--navbar-height)] md:h-[calc(100dvh-var(--navbar-height))] md:items-center md:pb-0">
+                <ChapterCard
+                  event={event}
+                  tapeNumber={loaded + 1}
+                  chapter={chapter}
+                  playing={playing && !seeking}
+                  next={EVENTS[(loaded + 1) % EVENTS.length]}
+                  onJump={jumpTo}
+                  onEject={eject}
+                  onNext={playNext}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {showReel &&
-        !wide &&
-        createPortal(
-          <div className="fixed inset-x-3 bottom-3 z-[55] flex items-center gap-3 border-2 border-[#15171C] bg-[#EFE7D6] px-3 py-2 text-[#15171C] shadow-[4px_4px_0_#15171C]">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-marker text-lg leading-tight">{event.title}</p>
-              <p className="font-chip text-[9px] tracking-[0.2em] text-[#15171C]/70">
-                CH {pad(chapter + 1)}/{pad(total)} · SCROLL TO PLAY
-              </p>
-            </div>
-            <button type="button" onClick={eject} className="inline-flex items-center gap-1 border-2 border-[#15171C] bg-[#F27A1A] px-3 py-2 font-chip text-[10px] tracking-[0.2em]">
-              <span className="font-sans text-sm leading-none" aria-hidden="true">&#9167;</span>
-              EJECT
-            </button>
-          </div>,
-          document.body,
-        )}
 
       <p className="sr-only" aria-live="polite">
         {showReel && event ? `Playing ${event.title}, chapter ${chapter + 1} of ${total}: ${event.chapters[chapter].title}` : ""}

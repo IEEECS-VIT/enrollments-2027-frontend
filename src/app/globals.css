@@ -166,11 +166,13 @@ body {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
   clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%);
 }
-.tape-window::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 22px;
-  background: linear-gradient(to top, rgba(10, 8, 6, 0.75), transparent);
-  pointer-events: none;
+.chapter-in {
+  animation: chapter-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes chapter-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter-in { animation: none; }
 }

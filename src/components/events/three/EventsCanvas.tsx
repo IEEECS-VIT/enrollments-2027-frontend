@@ -4,6 +4,7 @@ import { Suspense, createRef, useEffect, useLayoutEffect, useMemo, useRef, useSt
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
+import { FilmSpill } from "@/components/events/three/FilmSpill";
 import gsap from "gsap";
 import * as THREE from "three";
 import { EVENTS } from "@/components/events/eventsData";
@@ -41,6 +42,7 @@ export interface EventsCanvasProps {
   reduced: boolean;
   onReady: () => void;
   onTapeClick: (i: number) => void;
+  spill: MutableRefObject<number>;
   onKey: (k: KeyName) => void;
   onInserted: (i: number) => void;
   onEjected: (i: number) => void;
@@ -157,19 +159,20 @@ function Backdrop({ color }: { color: string }) {
   );
 }
 
-function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, chapter, total, request, press, reduced, onReady, onTapeClick, onKey, onInserted, onEjected }: EventsCanvasProps) {
+function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, chapter, total, request, press, reduced, onReady, onTapeClick, onKey, onInserted, onEjected }: EventsCanvasProps) {
   const { camera, gl, size } = useThree();
   const player = useRef<PlayerParts>(null);
   const playerRoot = useRef<THREE.Group>(null);
   const tapeRefs = useMemo(() => EVENTS.map(() => createRef<THREE.Group>()), []);
-  const motions = useMemo(() => EVENTS.map((_, i) => ({ current: { speed: 0, progress: 0.15 + i * 0.12 } }) as MutableRefObject<TapeMotion>), []);
+  const motions = useMemo(() => EVENTS.map((_, i) => ({ current: { speed: 0, progress: 0.15 + i * 0.12, spill: 0 } }) as MutableRefObject<TapeMotion>), []);
   const states = useRef<TapeState[]>(EVENTS.map(() => "pile"));
   const hover = useRef<number | null>(null);
   const pointer = useRef(new THREE.Vector2());
   const mouse = useRef({ x: 0, y: 0, seen: false });
   const scrollMemo = useRef(0);
   const look = useMemo(() => new THREE.Vector3(0, 0, 0.6), []);
-  const turn = useRef(0);
+  const spillGroup = useRef<THREE.Group>(null);
+  const spillAmt = useRef(0);
   const spotTarget = useMemo(() => new THREE.Vector3(), []);
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
   const timeline = useRef<gsap.core.Timeline | null>(null);
@@ -244,15 +247,14 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
     const rect = gl.domElement.getBoundingClientRect();
     const k = 1 - Math.exp(-dt * 7);
     const L = live.current;
-    const focused = L.mode === "playing";
+    const focused = L.mode === "playing" || L.mode === "inserting";
     const kc = 1 - Math.exp(-dt * 2.2);
     camera.position.lerp(tmp.c.set(focused ? -1.2 : 0, focused ? 12.6 : 15.5, focused ? 13.4 : 9.2), L.reduced ? 1 : kc);
     look.lerp(tmp.a.set(focused ? -0.4 : 0, 0, focused ? 1.6 : 0.6), L.reduced ? 1 : kc);
     camera.lookAt(look);
     camera.updateMatrixWorld();
-    turn.current = THREE.MathUtils.lerp(turn.current, focused ? 1 : 0, L.reduced ? 1 : 1 - Math.exp(-dt * 3.2));
 
-    if (slotPose(playerSlot.current, rect, camera, focused ? PLAYER.h : PLAYER.w, playerPose)) {
+    if (slotPose(playerSlot.current, rect, camera, PLAYER.w, playerPose)) {
       const s = playerPose.s;
       root.scale.setScalar(THREE.MathUtils.lerp(root.scale.x || s, s, k));
       const t = state.clock.elapsedTime;
@@ -266,7 +268,7 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
       const tiltX = L.reduced ? 0 : pointer.current.y * 0.08 + d.pitch;
       const tiltY = L.reduced ? 0 : pointer.current.x * 0.12 + d.yaw;
       const sway = L.reduced ? 0 : Math.sin(t * 0.8) * 0.025;
-      tmp.e.set(-Math.PI / 2 + tiltX * (1 - turn.current), -0.16 + tiltY * (1 - turn.current) - turn.current * (Math.PI / 2 - 0.16), sway * (1 - turn.current), "YXZ");
+      tmp.e.set(-Math.PI / 2 + tiltX, -0.16 + tiltY, sway, "YXZ");
       tmp.q.setFromEuler(tmp.e);
       root.quaternion.slerp(tmp.q, k);
       if (!ready.current) {
@@ -292,6 +294,17 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
     if (aim) u.uSpot.value.lerp(tmp.v2.set(spotTarget.x, spotTarget.z), 1 - Math.exp(-dt * 6));
     u.uSpotOn.value = THREE.MathUtils.lerp(u.uSpotOn.value, aim ? 1 : 0, 1 - Math.exp(-dt * 3));
     u.uSpotR.value = Math.max(3.2, Math.min(6, rect.width / 260));
+
+    const sg = spillGroup.current;
+    if (sg) {
+      const goal = L.mode === "playing" ? 0.12 + 0.88 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
+      spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 6 : 2.5)));
+      const s = root.scale.x;
+      const pr = playerSlot.current?.getBoundingClientRect();
+      if (pr && toGround(pr.left + pr.width * 0.55, pr.bottom - pr.height * 0.06, rect, camera, tmp.v)) sg.position.set(tmp.v.x, 0.3 * s, tmp.v.z);
+      sg.rotation.set(-Math.PI / 2, -0.16, 0, "YXZ");
+      sg.scale.setScalar(PLAYER.h * s * 1.15);
+    }
 
     const ledOn = L.mode === "playing" && L.playing;
     const ledMat = parts.led.material;
@@ -326,6 +339,8 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
           }
         }
         const lifted = (i === L.focus || i === hover.current) && L.mode === "browse";
+        const spilling = i === hover.current && L.mode === "browse" && mouse.current.seen && !L.reduced;
+        m.spill = THREE.MathUtils.lerp(m.spill, spilling ? 0.5 : 0, 1 - Math.exp(-dt * (spilling ? 3 : 7)));
         m.speed = THREE.MathUtils.lerp(m.speed, lifted && !L.reduced ? 1.2 : 0, k);
       } else if (st === "seated") {
         g.visible = true;
@@ -471,6 +486,9 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
 
   return (
     <>
+      <group ref={spillGroup}>
+        <FilmSpill amount={() => spillAmt.current} length={1} />
+      </group>
       <group ref={playerRoot}>
         <Player
           ref={player}

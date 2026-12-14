@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { TapeEvent } from "@/components/events/eventsData";
+import { FilmSpill } from "@/components/events/three/FilmSpill";
 import { LABEL, WINDOW, labelTexture, plasticTexture, ribTexture } from "@/components/events/three/textures";
 
 export const TAPE = { w: 1.5, h: 0.953, t: 0.18 } as const;
@@ -15,6 +16,7 @@ const REEL_Y = 0.04;
 export interface TapeMotion {
   speed: number;
   progress: number;
+  spill: number;
 }
 
 function roundedRectShape(w: number, h: number, r: number) {
@@ -163,6 +165,9 @@ export const Tape = forwardRef<THREE.Group, TapeProps>(function Tape({ event, se
 
   return (
     <group ref={ref} onClick={onClick} onPointerOver={onPointerOver} onPointerOut={onPointerOut}>
+      <group position={[0.15, -TAPE.h / 2 + 0.06, -0.35]}>
+        <FilmSpill amount={() => motion.current.spill} length={1.3} flatten={0.3} />
+      </group>
       <mesh geometry={g.shellGeo} material={g.shell} />
       <mesh geometry={g.lipGeo} material={g.shell} />
       <mesh geometry={g.labelGeo} material={labels.front} position={[0, 0, TAPE.t / 2 + 0.0015]} />
