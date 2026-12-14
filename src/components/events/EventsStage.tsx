@@ -324,10 +324,8 @@ export function EventsStage() {
           )}
 
           {showReel && event && loaded !== null && (
-            <div style={{ height: lead }} />
-          )}
-          {showReel && event && loaded !== null && (
-            <div ref={reel} style={{ height: `${(total + 0.5) * 120}svh` }}>
+            <div className="relative" style={{ height: `calc(${lead}px + ${(total + 0.5) * 120}svh)` }}>
+              <div ref={reel} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={{ top: lead, height: `${(total + 0.5) * 120}svh` }} />
               <div className="sticky top-[14rem] flex justify-center pb-6 md:top-[var(--navbar-height)] md:h-[calc(100dvh-var(--navbar-height))] md:items-center md:pb-0">
                 <ChapterCard
                   event={event}

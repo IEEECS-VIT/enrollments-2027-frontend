@@ -151,6 +151,15 @@ function prepare(model: THREE.Group): PlayerParts {
     roughness: 0.85,
     envMapIntensity: 0.35,
   });
+  const eject = new THREE.MeshPhysicalMaterial({
+    color: "#E5533D",
+    emissive: new THREE.Color("#E5533D"),
+    emissiveIntensity: 0.35,
+    roughness: 0.45,
+    metalness: 0.1,
+    clearcoat: 0.5,
+    side: THREE.DoubleSide,
+  });
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#2a3142",
     roughness: 0.7,
@@ -192,6 +201,7 @@ function prepare(model: THREE.Group): PlayerParts {
   const keys = {} as Record<KeyName, KeyRig>;
   (Object.keys(KEY_MESH) as KeyName[]).forEach((k) => {
     const mesh = byName.get(KEY_MESH[k])!;
+    if (k === "stop") mesh.material = eject;
     mesh.userData.key = k;
     const rest = mesh.position.clone();
     const worldRest = mesh.getWorldPosition(new THREE.Vector3());

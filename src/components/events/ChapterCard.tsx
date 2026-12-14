@@ -62,7 +62,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump,
         <button
           type="button"
           onClick={onEject}
-          className="inline-flex items-center gap-2 border-2 border-[#15171C] bg-[#F27A1A] px-4 py-2 font-chip text-xs tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
+          className="inline-flex items-center gap-2 border-2 border-[#15171C] bg-[#E5533D] px-4 py-2 text-[#EFE7D6] font-chip text-xs tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
         >
           <span className="font-sans text-base leading-none" aria-hidden="true">
             &#9167;
