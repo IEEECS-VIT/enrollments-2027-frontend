@@ -243,22 +243,80 @@ export function ribTexture(size = 256) {
   return tex;
 }
 
-const WALL_INK = ["#F27A1A", "#E5533D", "#2BA3A0", "#F2D14B", "#EFE7D6", "#EFE7D6", "#15171C", "#F3A23A", "#1B2A4A", "#F4B6C2"];
-const WALL_WORDS = ["ALL NIGHT", "LIVE", "SOUND SYSTEM", "HACK", "IEEE-CS", "DOC-90", "SIDE A", "NO SLEEP", "VIT", "RIVERSIDE", "BYTE CLUB", "CODE RUSH", "FRESHERS", "TECH TALK", "DESIGN JAM", "TAPE 01", "LOUD", "BUILD", "SHIP IT", "SUBS", "AFTERS", "RSVP"];
+const WALL_WORDS = ["IEEE-CS", "DOC-90", "HACK", "VIT", "SHIP IT", "NO SLEEP", "BYTE", "LOUD", "SIDE A", "CODE", "RUSH", "LIVE", "BUILD", "AFTERS", "RSVP", "TAPES"];
+const TAG_INK = ["#E64FD0", "#C93BC0", "#F26BE0", "#2BD9FF", "#EFE7D6", "#E5533D"];
+
+function fam(name: string, fallback: string) {
+  if (typeof window === "undefined") return fallback;
+  const el = document.querySelector(".events-wall") ?? document.documentElement;
+  const v = getComputedStyle(el).getPropertyValue(name).trim();
+  return v || fallback;
+}
 
 function tornRect(ctx: CanvasRenderingContext2D, w: number, h: number, r: () => number) {
   const step = 14;
   ctx.beginPath();
   ctx.moveTo(-w / 2, -h / 2);
-  for (let x = -w / 2; x <= w / 2; x += step) ctx.lineTo(x, -h / 2 + (r() - 0.5) * 6);
-  for (let y = -h / 2; y <= h / 2; y += step) ctx.lineTo(w / 2 + (r() - 0.5) * 6, y);
-  for (let x = w / 2; x >= -w / 2; x -= step) ctx.lineTo(x, h / 2 + (r() - 0.5) * 9);
-  for (let y = h / 2; y >= -h / 2; y -= step) ctx.lineTo(-w / 2 + (r() - 0.5) * 6, y);
+  for (let x = -w / 2; x <= w / 2; x += step) ctx.lineTo(x, -h / 2 + (r() - 0.5) * 8);
+  for (let y = -h / 2; y <= h / 2; y += step) ctx.lineTo(w / 2 + (r() - 0.5) * 8, y);
+  for (let x = w / 2; x >= -w / 2; x -= step) ctx.lineTo(x, h / 2 + (r() - 0.5) * 12);
+  for (let y = h / 2; y >= -h / 2; y -= step) ctx.lineTo(-w / 2 + (r() - 0.5) * 8, y);
   ctx.closePath();
 }
 
-function ink(bg: string) {
-  return bg === "#15171C" || bg === "#1B2A4A" || bg === "#E5533D" ? "#EFE7D6" : "#15171C";
+function mist(ctx: CanvasRenderingContext2D, x: number, y: number, rad: number, color: string, r: () => number, n = 260) {
+  ctx.fillStyle = color;
+  for (let k = 0; k < n; k++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.pow(r(), 0.6) * rad;
+    ctx.globalAlpha = 0.25 + r() * 0.5;
+    ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drips(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, color: string, r: () => number) {
+  ctx.fillStyle = color;
+  const n = 2 + Math.floor(r() * 4);
+  for (let k = 0; k < n; k++) {
+    const x = x0 + r() * (x1 - x0);
+    const len = 12 + r() * 70;
+    const w = 2 + r() * 3;
+    ctx.fillRect(x, y, w, len);
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + len, w * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - s);
+  ctx.quadraticCurveTo(x, y, x + s * 0.55, y);
+  ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s * 0.55, y);
+  ctx.quadraticCurveTo(x, y, x, y - s);
+  ctx.fillStyle = "#EFE7D6";
+  ctx.fill();
+}
+
+function fence(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: () => number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, r(), 0, Math.PI * 2);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(239,231,214,0.55)";
+  ctx.lineWidth = 2;
+  const g = 34;
+  for (let k = -h; k < w + h; k += g) {
+    ctx.beginPath();
+    ctx.moveTo(x + k, y);
+    ctx.lineTo(x + k - h, y + h);
+    ctx.moveTo(x + k - h, y);
+    ctx.lineTo(x + k, y + h);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 export function wallTexture(size = 2048, seed = 41) {
@@ -266,110 +324,96 @@ export function wallTexture(size = 2048, seed = 41) {
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   const r = rng(seed);
-  const display = fontVar("--font-bricolage", "Arial Black");
+  const tag = fam("--font-tag", "cursive");
+  const drip = fam("--font-drip", "Impact");
+  const bubble = fam("--font-bubble", "Arial Black");
+  const spray = fam("--font-spray", "Impact");
   const chip = fontVar("--font-silkscreen", "monospace");
-  const marker = fontVar("--font-marker-hand", "cursive");
-  ctx.fillStyle = "#2a292d";
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+
+  ctx.fillStyle = "#2b2b2e";
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 9000; i++) {
-    const v = 30 + r() * 40;
-    ctx.fillStyle = `rgba(${v},${v},${v + 4},0.5)`;
-    ctx.fillRect(r() * size, r() * size, 2, 2);
+  for (let i = 0; i < 26000; i++) {
+    const v = 28 + r() * 34;
+    ctx.fillStyle = `rgba(${v},${v},${v + 3},0.55)`;
+    ctx.fillRect(r() * size, r() * size, 1 + r() * 2, 1 + r() * 2);
   }
-  const draw = (cx: number, cy: number) => {
-    const w = 220 + r() * 300;
-    const h = w * (1.2 + r() * 0.35);
-    const bg = WALL_INK[Math.floor(r() * WALL_INK.length)];
-    const fg = ink(bg);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate((r() - 0.5) * 0.3);
-    ctx.shadowColor = "rgba(0,0,0,0.35)";
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 4;
-    tornRect(ctx, w, h, r);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.shadowColor = "transparent";
-    ctx.save();
-    ctx.clip();
-    if (r() < 0.55) {
-      ctx.fillStyle = fg;
-      ctx.globalAlpha = 0.85;
-      const top = -h / 2 + h * 0.34;
-      for (let y = top; y < top + h * 0.34; y += 9) for (let x = -w / 2 + 16; x < w / 2 - 16; x += 9) {
-        const d = Math.sin(x * 0.02 + seed) * Math.cos(y * 0.025) * 0.5 + 0.5;
-        ctx.beginPath();
-        ctx.arc(x, y, 0.5 + d * 3.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    const word = WALL_WORDS[Math.floor(r() * WALL_WORDS.length)];
-    ctx.fillStyle = fg;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    let fs = w * 0.24;
-    ctx.font = `800 ${fs}px ${display}`;
-    while (ctx.measureText(word).width > w * 0.86 && fs > 20) {
-      fs -= 4;
-      ctx.font = `800 ${fs}px ${display}`;
-    }
-    ctx.save();
-    ctx.translate(-w / 2 + 16, -h / 2 + 18);
-    ctx.scale(1, 1.35);
-    ctx.fillText(word, 0, 0);
-    ctx.restore();
-    ctx.font = `${Math.max(12, w * 0.045)}px ${chip}`;
-    const lines = ["DOORS 10PM", "FREE ENTRY", "+ GUESTS", "VIT VELLORE", "SAT", "TILL LATE"];
-    for (let k = 0; k < 3; k++) ctx.fillText(lines[Math.floor(r() * lines.length)], -w / 2 + 16, h / 2 - 30 - k * w * 0.06);
-    if (r() < 0.4) {
-      ctx.font = `${w * 0.1}px ${marker}`;
-      ctx.fillStyle = "#E5533D";
-      ctx.rotate(-0.1);
-      ctx.fillText(r() < 0.5 ? "tonight!" : "be there", -w * 0.1, h * 0.05);
-    }
-    ctx.restore();
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.moveTo(-w / 2, -h / 2 + h * r());
-    ctx.lineTo(w / 2, -h / 2 + h * r());
-    ctx.lineTo(w / 2, -h / 2 + h * r() + 6);
-    ctx.lineTo(-w / 2, -h / 2 + h * r() + 6);
-    ctx.fill();
-    ctx.globalAlpha = 0.6;
-    ctx.fillStyle = "#e9dfc6";
-    for (const sx of [-1, 1]) {
-      ctx.save();
-      ctx.translate(sx * w * 0.42, -h / 2);
-      ctx.rotate(sx * 0.6 + (r() - 0.5) * 0.3);
-      ctx.fillRect(-34, -10, 68, 20);
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-  };
-  const cell = 230;
-  for (let pass = 0; pass < 2; pass++) {
-    for (let y = -cell; y < size + cell; y += cell) {
-      for (let x = -cell; x < size + cell; x += cell) {
-        if (pass === 1 && r() < 0.5) continue;
-        draw(x + (r() - 0.5) * cell, y + (r() - 0.5) * cell);
-      }
-    }
-  }
-  for (let i = 0; i < 40; i++) {
+
+  for (let i = 0; i < 14; i++) {
     ctx.save();
     ctx.translate(r() * size, r() * size);
-    ctx.rotate(r() * Math.PI);
-    ctx.fillStyle = "#2a292d";
-    tornRect(ctx, 60 + r() * 140, 30 + r() * 90, r);
+    ctx.rotate((r() - 0.5) * 0.25);
+    const w = 180 + r() * 240;
+    const h = w * 1.3;
+    tornRect(ctx, w, h, r);
+    ctx.fillStyle = pick(["#d9d0bb", "#c9c1ad", "#b8402f", "#3a3a3e"]);
+    ctx.globalAlpha = 0.55;
     ctx.fill();
+    ctx.clip();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#1a1a1d";
+    ctx.font = `${w * 0.06}px ${chip}`;
+    ctx.fillText(pick(["DOORS 10PM", "FREE ENTRY", "VIT VELLORE", "TILL LATE"]), -w / 2 + 14, h / 2 - 24);
+    ctx.font = `${w * 0.2}px ${spray}`;
+    ctx.fillText(pick(WALL_WORDS), -w / 2 + 14, -h / 2 + w * 0.24);
     ctx.restore();
   }
-  ctx.fillStyle = "rgba(20,18,24,0.18)";
-  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 4; i++) fence(ctx, r() * size, r() * size, 300 + r() * 300, 260 + r() * 200, r);
+
+  const piece = (x: number, y: number) => {
+    const kind = r();
+    const word = pick(WALL_WORDS);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((r() - 0.5) * 0.35);
+    ctx.textBaseline = "alphabetic";
+    if (kind < 0.42) {
+      const fs = 70 + r() * 90;
+      ctx.font = `${fs}px ${tag}`;
+      const ink = pick(TAG_INK);
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = "#9c2f95";
+      ctx.fillText(word, 5, 5);
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = ink;
+      ctx.fillText(word, 0, 0);
+    } else if (kind < 0.68) {
+      const fs = 80 + r() * 70;
+      ctx.font = `${fs}px ${drip}`;
+      const ink = pick(["#E5533D", "#EFE7D6", "#E64FD0"]);
+      const w = ctx.measureText(word).width;
+      mist(ctx, w / 2, -fs * 0.35, w * 0.6, ink, r, 220);
+      ctx.fillStyle = ink;
+      ctx.fillText(word, 0, 0);
+      drips(ctx, 0, w, -fs * 0.05, ink, r);
+    } else if (kind < 0.88) {
+      const fs = 90 + r() * 70;
+      ctx.font = `${fs}px ${bubble}`;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 16;
+      ctx.strokeStyle = "#111114";
+      ctx.strokeText(word, 0, 0);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#EFE7D6";
+      ctx.strokeText(word, 0, 0);
+      ctx.fillStyle = pick(["#E8B83A", "#3E6FA8", "#E86A6A", "#2BA3A0"]);
+      ctx.fillText(word, 0, 0);
+    } else {
+      sparkle(ctx, 0, 0, 30 + r() * 40);
+      if (r() < 0.6) sparkle(ctx, 60 + r() * 40, 40 + r() * 30, 14 + r() * 14);
+    }
+    ctx.restore();
+  };
+
+  const cell = 300;
+  for (let y = -cell / 2; y < size + cell; y += cell * 0.75) {
+    for (let x = -cell / 2; x < size + cell; x += cell) {
+      piece(x + (r() - 0.5) * cell, y + (r() - 0.5) * cell * 0.5);
+    }
+  }
+  for (let i = 0; i < 18; i++) mist(ctx, r() * size, r() * size, 40 + r() * 90, pick(TAG_INK), r, 140);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
