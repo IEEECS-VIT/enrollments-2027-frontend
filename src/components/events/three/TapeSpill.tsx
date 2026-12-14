@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-type Pt = [number, number];
 type Node = { p: THREE.Vector3; w: THREE.Vector3; o?: THREE.Vector3 };
 
 export interface Box {
@@ -16,17 +15,15 @@ export interface Box {
   t: number;
 }
 
-interface Trail {
-  spine: Pt[];
-  loops: number;
-  r: number;
-  spin: 1 | -1;
-}
-
-interface Wrap {
-  angle: number;
+interface Orbit {
   turns: number;
   spin: 1 | -1;
+  gap: number;
+  lift: number;
+  waves: number;
+  loops: number;
+  r: number;
+  curl: "flat" | "spring";
   seed: number;
 }
 
@@ -37,146 +34,115 @@ function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-function arc(cx: number, cz: number, rx: number, rz: number, from: number, to: number, grow = 0, steps = 10): Pt[] {
-  const out: Pt[] = [[0, 0.04]];
-  for (let i = 0; i <= steps; i++) {
-    const f = i / steps;
-    const a = THREE.MathUtils.degToRad(from + (to - from) * f);
-    const k = 1 + grow * f;
-    out.push([rx * k * Math.cos(a) + cx, cz + rz * k * Math.sin(a)]);
-  }
-  return out;
+const HOVER_ORBITS: Orbit[] = [
+  { turns: 1.1, spin: 1, gap: 0.18, lift: 0.16, waves: 2, loops: 8, r: 0.19, curl: "flat", seed: 1 },
+  { turns: 1.2, spin: -1, gap: 0.2, lift: 0.18, waves: 1.5, loops: 7, r: 0.2, curl: "spring", seed: 2 },
+  { turns: 1, spin: 1, gap: 0.16, lift: 0.15, waves: 2.5, loops: 9, r: 0.17, curl: "flat", seed: 3 },
+  { turns: 1.3, spin: -1, gap: 0.2, lift: 0.2, waves: 2, loops: 8, r: 0.18, curl: "spring", seed: 4 },
+  { turns: 0.95, spin: 1, gap: 0.19, lift: 0.16, waves: 1, loops: 7, r: 0.21, curl: "flat", seed: 5 },
+  { turns: 1.15, spin: -1, gap: 0.17, lift: 0.17, waves: 3, loops: 9, r: 0.18, curl: "spring", seed: 6 },
+];
+
+const PLAYER_ORBITS: Orbit[] = [
+  { turns: 1.05, spin: -1, gap: 0.26, lift: 0.16, waves: 2, loops: 9, r: 0.25, curl: "flat", seed: 1 },
+  { turns: 1.2, spin: 1, gap: 0.28, lift: 0.17, waves: 1.5, loops: 8, r: 0.26, curl: "spring", seed: 2 },
+  { turns: 0.95, spin: -1, gap: 0.24, lift: 0.15, waves: 2.5, loops: 10, r: 0.23, curl: "flat", seed: 3 },
+  { turns: 1.3, spin: 1, gap: 0.3, lift: 0.18, waves: 2, loops: 9, r: 0.24, curl: "spring", seed: 4 },
+  { turns: 1.1, spin: -1, gap: 0.27, lift: 0.16, waves: 1, loops: 8, r: 0.27, curl: "flat", seed: 5 },
+];
+
+function squircle(c: number, s: number): [number, number] {
+  return [Math.sign(c) * Math.sqrt(Math.abs(c)), Math.sign(s) * Math.sqrt(Math.abs(s))];
 }
 
-const TRAILS: Trail[] = [
-  { spine: [[0, 0.04], [0.9, 0.3], [1.8, 0.24], [2.7, 0.1]], loops: 7, r: 0.2, spin: 1 },
-  { spine: [[0, 0.04], [0.5, 0.38], [1.3, 0.48], [2.1, 0.3], [2.5, 0.05]], loops: 6, r: 0.21, spin: -1 },
-  { spine: [[0, 0.04], [-0.45, 0.22], [-0.75, 0.42], [0, 0.5], [1, 0.42], [1.9, 0.26]], loops: 7, r: 0.17, spin: 1 },
-  { spine: arc(0.55, 0.28, 0.12, 0.08, 200, 200 + 360 * 1.6, 2.4, 24), loops: 9, r: 0.13, spin: -1 },
-  { spine: [[0, 0.04], [0.6, 0.45], [1.3, 0.12], [2, 0.46], [2.6, 0.18]], loops: 5, r: 0.24, spin: 1 },
-];
-
-const HOVER_WRAPS: Wrap[] = [
-  { angle: 0, turns: 2.2, spin: 1, seed: 1 },
-  { angle: 90, turns: 1.6, spin: -1, seed: 2 },
-  { angle: 32, turns: 2.4, spin: -1, seed: 3 },
-  { angle: -38, turns: 2, spin: 1, seed: 4 },
-  { angle: 62, turns: 1.8, spin: 1, seed: 5 },
-  { angle: -70, turns: 2.6, spin: -1, seed: 6 },
-];
-
-const PLAYER_WRAPS: Wrap[] = [
-  { angle: 0, turns: 2, spin: 1, seed: 1 },
-  { angle: 24, turns: 1, spin: -1, seed: 2 },
-  { angle: -28, turns: 2, spin: 1, seed: 3 },
-  { angle: 12, turns: 3, spin: -1, seed: 4 },
-  { angle: -14, turns: 1, spin: 1, seed: 5 },
-];
-
-const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
-
-function onShell(c: THREE.Vector3, half: THREE.Vector3, from: THREE.Vector3, dir: THREE.Vector3) {
-  let best = Infinity;
-  let axis = 0;
-  for (let k = 0; k < 3; k++) {
-    const d = dir.getComponent(k);
-    if (Math.abs(d) < 1e-6) continue;
-    const bound = c.getComponent(k) + Math.sign(d) * half.getComponent(k);
-    const l = (bound - from.getComponent(k)) / d;
-    if (l > 0 && l < best) {
-      best = l;
-      axis = k;
-    }
-  }
-  const p = from.clone().addScaledVector(dir, best);
-  const n = AXES[axis].clone().multiplyScalar(Math.sign(dir.getComponent(axis)));
-  return { p, n };
+interface OrbitOpts {
+  exit: "bottom" | "right";
+  width: number;
+  floor: number;
+  count: number;
 }
 
-function wrapNodes(box: Box, wrap: Wrap, margin: number, tail: number, count: number): Node[] {
+function orbitNodes(box: Box, o: Orbit, opts: OrbitOpts): Node[] {
   const c = new THREE.Vector3(box.cx, box.cy, box.cz);
-  const half = new THREE.Vector3(box.w / 2 + margin, box.h / 2 + margin, box.t / 2 + margin);
-  const inner = new THREE.Vector3(box.w / 2, box.h / 2, box.t / 2).multiplyScalar(0.8);
-  const a = new THREE.Vector3(Math.cos(THREE.MathUtils.degToRad(wrap.angle)), Math.sin(THREE.MathUtils.degToRad(wrap.angle)), 0);
-  const b = new THREE.Vector3(-a.y, a.x, 0);
-  const extA = Math.abs(a.x) * (box.w / 2) + Math.abs(a.y) * (box.h / 2);
-  const startA = (a.y > 0.05 ? -1 : a.y < -0.05 ? 1 : -1) * 0.7 * extA;
-  const phase0 = b.y >= 0 ? Math.PI : 0;
-  const exit = onShell(c, half, c, new THREE.Vector3(0, -1, 0));
-  const o = new THREE.Vector3();
-  const d = new THREE.Vector3();
-  const out: Node[] = [];
-  for (let i = 0; i < count; i++) {
-    const t = i / (count - 1);
-    const phi = phase0 + wrap.spin * Math.PI * 2 * wrap.turns * t;
-    o.copy(c).addScaledVector(a, THREE.MathUtils.lerp(startA, -startA, t));
-    o.clamp(tmpMin.copy(c).sub(inner), tmpMax.copy(c).add(inner));
-    d.copy(b).multiplyScalar(Math.cos(phi)).addScaledVector(Z, Math.sin(phi)).normalize();
-    let hit = onShell(c, half, o, d);
-    const blend = smooth(0, 0.07, t);
-    if (blend < 1) {
-      const q = exit.p.clone().lerp(hit.p, blend);
-      hit = onShell(c, half, c, q.sub(c).normalize());
-    }
-    const lift = tail * smooth(0.84, 1, t);
-    if (lift > 0) hit.p.addScaledVector(hit.n, lift);
-    const w = a.clone().addScaledVector(hit.n, -a.dot(hit.n));
-    if (w.lengthSq() < 1e-4) w.copy(Z).cross(hit.n);
-    out.push({ p: hit.p, w: w.normalize(), o: hit.n });
+  const hx = box.w / 2;
+  const hy = box.h / 2;
+  const hz = box.t / 2;
+  const m = opts.width * 0.6 + 0.012;
+  const rx = hx + o.gap;
+  const ry = hy + o.gap;
+  const az = hz + o.lift;
+  const phi0 = opts.exit === "bottom" ? -Math.PI / 2 : 0.12;
+  const exit = opts.exit === "bottom" ? new THREE.Vector3(c.x, c.y - hy - m, c.z) : new THREE.Vector3(c.x + hx + m, c.y + hy * 0.1, c.z);
+  const zph = o.seed * 1.7;
+
+  const spine = (t: number, out: THREE.Vector3) => {
+    const phi = phi0 + o.spin * Math.PI * 2 * o.turns * t;
+    const [sx, sy] = squircle(Math.cos(phi), Math.sin(phi));
+    const wob = 1 + 0.08 * Math.sin(t * 5 + o.seed);
+    const z = az * (0.35 + 0.65 * Math.sin(Math.PI * 2 * o.waves * t + zph)) * smooth(0, 0.18, t);
+    return out.set(c.x + rx * wob * sx, c.y + ry * wob * sy, c.z + z);
+  };
+
+  const pts: THREE.Vector3[] = [];
+  const curlAxis: THREE.Vector3[] = [];
+  const S = new THREE.Vector3();
+  const A = new THREE.Vector3();
+  const B = new THREE.Vector3();
+  const T = new THREE.Vector3();
+  const R = new THREE.Vector3();
+  for (let i = 0; i < opts.count; i++) {
+    const t = i / (opts.count - 1);
+    spine(t, S);
+    T.subVectors(spine(Math.min(1, t + 1e-3), A), spine(Math.max(0, t - 1e-3), B)).normalize();
+    R.set(S.x - c.x, S.y - c.y, 0).normalize();
+    const u = Math.PI * 2 * o.loops * t;
+    const r = o.r * (0.85 + 0.3 * Math.sin(t * 13 + o.seed)) * smooth(0.03, 0.16, t);
+    const bend = o.curl === "flat" ? R.clone().negate() : Z.clone().multiplyScalar(Math.sin(u * 0.13 + o.seed) >= 0 ? 1 : -1);
+    const p = S.clone().addScaledVector(T, r * Math.sin(u)).addScaledVector(bend, r * (1 - Math.cos(u)));
+    p.lerp(exit, 1 - smooth(0, 0.08, t));
+    pts.push(p);
+    curlAxis.push(o.curl === "flat" ? Z.clone() : R.clone());
   }
-  return out;
-}
 
-const tmpMin = new THREE.Vector3();
-const tmpMax = new THREE.Vector3();
-
-function trailNodes(trail: Trail, width: number, count: number, from = 0): Node[] {
-  const curve = new THREE.CatmullRomCurve3(
-    trail.spine.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-    false,
-    "centripetal",
-  );
-  const s = new THREE.Vector3();
-  const out: Node[] = [];
-  for (let i = 0; i < count; i++) {
-    const t = THREE.MathUtils.lerp(from, 1, i / (count - 1));
-    curve.getPointAt(t, s);
-    const ramp = smooth(0.03, 0.16, t);
-    const u = t * Math.PI * 2 * trail.loops;
-    const r = trail.r * (0.8 + 0.25 * Math.sin(t * 23.7) + 0.15 * Math.sin(t * 7.1));
-    const x = s.x + ramp * r * trail.spin * Math.sin(u);
-    const z = s.z + ramp * r * (1 - Math.cos(u));
-    out.push({ p: new THREE.Vector3(x, width / 2 + 0.012 * Math.sin(u * 0.5), z), w: new THREE.Vector3(0, 1, 0) });
+  const normals: (THREE.Vector3 | undefined)[] = [];
+  for (const p of pts) {
+    if (p.z < opts.floor + opts.width * 0.6) p.z = opts.floor + opts.width * 0.6;
+    const q = p.clone().sub(c);
+    const ex = hx + m;
+    const ey = hy + m;
+    const ez = hz + m;
+    if (Math.abs(q.x) < ex && Math.abs(q.y) < ey && Math.abs(q.z) < ez) {
+      const dx = ex - Math.abs(q.x);
+      const dy = ey - Math.abs(q.y);
+      const dz = ez - Math.abs(q.z);
+      const n = new THREE.Vector3();
+      if (dz <= dx && dz <= dy) n.set(0, 0, q.z >= 0 ? 1 : -1);
+      else if (dx <= dy) n.set(q.x >= 0 ? 1 : -1, 0, 0);
+      else n.set(0, q.y >= 0 ? 1 : -1, 0);
+      if (n.z) p.z = c.z + n.z * ez;
+      else if (n.x) p.x = c.x + n.x * ex;
+      else p.y = c.y + n.y * ey;
+      normals.push(n);
+    } else normals.push(undefined);
   }
-  return out;
-}
 
-function playerNodes(box: Box, floorZ: number, exitX: number, wrap: Wrap, trail: Trail, width: number): Node[] {
-  const wrapped = wrapNodes(box, wrap, 0.045, 0, 1800);
-  const bottom = box.cy - box.h / 2 - 0.06;
-  const toPlayer = (n: Node): Node => ({
-    p: new THREE.Vector3(n.p.x + box.cx + exitX, bottom - 0.04 - n.p.z, floorZ + n.p.y),
-    w: new THREE.Vector3(n.w.x, -n.w.z, n.w.y),
+  const raw: THREE.Vector3[] = pts.map((p, i) => {
+    const n = normals[i];
+    if (!n) return curlAxis[i];
+    T.subVectors(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]);
+    const w = new THREE.Vector3().crossVectors(n, T);
+    return w.lengthSq() > 1e-8 ? w.normalize() : curlAxis[i];
   });
-  const floor = trailNodes(trail, width, 1800, 0.06).map(toPlayer);
-  const last = wrapped[wrapped.length - 1];
-  const end = last.p;
-  const land = floor[0].p;
-  const off = end.clone().addScaledVector(last.o ?? Z, 0.12);
-  const bridgeCurve = new THREE.CatmullRomCurve3([
-    end,
-    off,
-    new THREE.Vector3(off.x, Math.min(off.y, bottom), off.z),
-    new THREE.Vector3((off.x + land.x) / 2, bottom - 0.03, (Math.min(off.z, box.cz) + land.z) / 2),
-    land,
-  ], false, "centripetal");
-  const bridge: Node[] = [];
-  for (let i = 1; i < 160; i++) {
-    const f = i / 160;
-    const w = new THREE.Vector3().lerpVectors(last.w, Z, smooth(0.2, 0.9, f)).normalize();
-    bridge.push({ p: bridgeCurve.getPoint(f), w });
+  const out: Node[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const w = new THREE.Vector3();
+    for (let k = -8; k <= 8; k++) {
+      const v = raw[THREE.MathUtils.clamp(i + k, 0, raw.length - 1)];
+      w.addScaledVector(v, w.lengthSq() > 0 && w.dot(v) < 0 ? -1 : 1);
+    }
+    out.push({ p: pts[i], w: w.normalize(), o: normals[i] });
   }
-  return [...wrapped, ...bridge, ...floor];
+  return out;
 }
 
 function ribbon(nodes: Node[], width: number, samples: number) {
@@ -264,7 +230,7 @@ transformed += aSide * ((0.5 + 0.5 * sway) * uAmp * ft);`,
   return mat;
 }
 
-export type SpillShape = { kind: "player"; box: Box; floor: number; exitX: number } | { kind: "wrap"; box: Box };
+export type SpillShape = { kind: "orbit"; box: Box; exit: "bottom" | "right"; floor: number; set: "player" | "hover" };
 
 interface TapeSpillProps {
   amount: () => number;
@@ -278,8 +244,8 @@ export function TapeSpill({ amount, shape, width = 0.065, drift = 0, samples = 9
   const key = JSON.stringify(shape);
   const geos = useMemo(() => {
     const s = JSON.parse(key) as SpillShape;
-    if (s.kind === "player") return PLAYER_WRAPS.map((w, i) => ribbon(playerNodes(s.box, s.floor, s.exitX, w, TRAILS[i % TRAILS.length], width), width, samples));
-    return HOVER_WRAPS.map((w) => ribbon(wrapNodes(s.box, w, 0.03, 0.18, 2400), width, samples));
+    const list = s.set === "player" ? PLAYER_ORBITS : HOVER_ORBITS;
+    return list.map((o) => ribbon(orbitNodes(s.box, o, { exit: s.exit, width, floor: s.floor, count: 2600 }), width, samples));
   }, [key, width, samples]);
   const mat = useMemo(() => tapeMaterial(), []);
   const mesh = useRef<THREE.Mesh>(null);

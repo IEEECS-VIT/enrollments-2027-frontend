@@ -51,7 +51,7 @@ export interface EventsCanvasProps {
 const TILTS = [-0.07, 0.05, -0.035, 0.06, -0.05];
 const SQUASH = 0.17;
 const DOOR_OPEN = -1.2;
-const LIFT = 0.13;
+const LIFT = 0.22;
 
 type TapeState = "pile" | "flight" | "seated";
 
@@ -332,7 +332,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     u.uSpotOn.value = THREE.MathUtils.lerp(u.uSpotOn.value, aim ? 1 : 0, 1 - Math.exp(-dt * 3));
     u.uSpotR.value = Math.max(3.2, Math.min(6, rect.width / 260));
 
-    const goal = L.mode === "playing" ? 0.12 + 0.88 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
+    const goal = L.mode === "playing" ? 0.45 + 0.55 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
     spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 6 : 2.5)));
 
     const ledOn = L.mode === "playing" && L.playing;
@@ -519,8 +519,8 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
       <group ref={playerRoot}>
         <TapeSpill
           amount={() => spillAmt.current}
-          shape={{ kind: "player", box: playerBox, floor: -(PLAYER.back + LIFT), exitX: 0.22 }}
-          width={0.08}
+          shape={{ kind: "orbit", box: playerBox, exit: "right", floor: -(PLAYER.back + LIFT), set: "player" }}
+          width={0.1}
           samples={1400}
         />
         <Player
