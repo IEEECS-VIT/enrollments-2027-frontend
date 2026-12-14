@@ -244,7 +244,7 @@ export function EventsStage() {
   return (
     <section className="events-wall relative flex-1 overflow-x-clip bg-[#2a292d] text-[#15171C]">
       <div aria-hidden="true" className="absolute inset-0">
-        <div className="sticky top-[var(--navbar-height)] h-[calc(100dvh-var(--navbar-height))] w-full">
+        <div className="sticky top-0 h-[100dvh] w-full">
           {idle && (
             <EventsCanvas
               playerSlot={playerSlot}
