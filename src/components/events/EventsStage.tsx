@@ -123,15 +123,11 @@ export function EventsStage() {
     if (i === prev) return;
     chapterRef.current = i;
     const dir = i > prev ? 1 : -1;
-    tapeSound.whirr(dir < 0);
     setSeeking(dir);
     setChapter(i);
     setPlaying(true);
     window.clearTimeout(seekTimer.current);
-    seekTimer.current = window.setTimeout(() => {
-      setSeeking(0);
-      tapeSound.chapter();
-    }, 450);
+    seekTimer.current = window.setTimeout(() => setSeeking(0), 450);
   }, []);
 
   const jumpTo = useCallback((i: number) => {
@@ -141,15 +137,8 @@ export function EventsStage() {
     window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
   }, [wide, reduced]);
 
-  useEffect(() => {
-    tapeSound.motor(mode === "playing" && playing && !seeking);
-  }, [mode, playing, seeking]);
-
   useEffect(
-    () => () => {
-      tapeSound.motor(false);
-      window.clearTimeout(seekTimer.current);
-    },
+    () => () => window.clearTimeout(seekTimer.current),
     [],
   );
 

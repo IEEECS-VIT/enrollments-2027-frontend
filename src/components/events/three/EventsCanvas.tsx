@@ -352,7 +352,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
         finish();
         return;
       }
-      tapeSound.pickup();
       const tl = gsap.timeline({ onComplete: finish });
       tl.call(() => tapeSound.doorOpen())
         .to(parts.door.rotation, { y: DOOR_OPEN, duration: 0.5, ease: "power3.out" }, 0)
@@ -406,7 +405,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
         .call(() => parts.cavity.forEach((o) => (o.visible = true)))
         .to(f, { b: 0, duration: 0.8, ease: "power3.inOut", onUpdate: apply })
         .to(f, { d: 1, duration: 0.26, ease: "power2.in", onUpdate: apply })
-        .call(() => tapeSound.land())
         .to(parts.door.rotation, { y: 0, duration: 0.36, ease: "power2.in" }, "-=0.6")
         .call(() => tapeSound.doorClose(), undefined, "-=0.25");
       timeline.current = tl;
@@ -443,7 +441,6 @@ function Rig({ playerSlot, tapeSlots, mode, loaded, focus, playing, seeking, cha
           }}
           onPointerOver={(e) => {
             e.stopPropagation();
-            if (hover.current !== i && live.current.mode === "browse") tapeSound.hover();
             hover.current = i;
             if (live.current.mode === "browse") document.body.style.cursor = "pointer";
           }}
