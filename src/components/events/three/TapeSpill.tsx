@@ -44,11 +44,11 @@ const HOVER_ORBITS: Orbit[] = [
 ];
 
 const PLAYER_ORBITS: Orbit[] = [
-  { turns: 1.05, spin: -1, gap: 0.3, lift: 0.15, waves: 2, loops: 7, r: 0.28, curl: "flat", seed: 1 },
-  { turns: 1.2, spin: 1, gap: 0.32, lift: 0.16, waves: 1.5, loops: 7, r: 0.29, curl: "spring", seed: 2 },
-  { turns: 0.95, spin: -1, gap: 0.28, lift: 0.14, waves: 2.5, loops: 8, r: 0.26, curl: "flat", seed: 3 },
-  { turns: 1.3, spin: 1, gap: 0.33, lift: 0.17, waves: 2, loops: 8, r: 0.27, curl: "spring", seed: 4 },
-  { turns: 1.1, spin: -1, gap: 0.3, lift: 0.15, waves: 1, loops: 6, r: 0.31, curl: "flat", seed: 5 },
+  { turns: 1.05, spin: -1, gap: 0.1, lift: 0.13, waves: 2, loops: 11, r: 0.13, curl: "flat", seed: 1 },
+  { turns: 1.2, spin: 1, gap: 0.12, lift: 0.14, waves: 1.5, loops: 12, r: 0.14, curl: "spring", seed: 2 },
+  { turns: 0.95, spin: -1, gap: 0.09, lift: 0.12, waves: 2.5, loops: 12, r: 0.12, curl: "flat", seed: 3 },
+  { turns: 1.3, spin: 1, gap: 0.12, lift: 0.14, waves: 2, loops: 13, r: 0.13, curl: "spring", seed: 4 },
+  { turns: 1.1, spin: -1, gap: 0.11, lift: 0.13, waves: 1, loops: 10, r: 0.15, curl: "flat", seed: 5 },
 ];
 
 function squircle(c: number, s: number): [number, number] {
