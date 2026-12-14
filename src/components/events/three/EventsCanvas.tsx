@@ -332,8 +332,8 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     u.uSpotOn.value = THREE.MathUtils.lerp(u.uSpotOn.value, aim ? 1 : 0, 1 - Math.exp(-dt * 3));
     u.uSpotR.value = Math.max(3.2, Math.min(6, rect.width / 260));
 
-    const goal = L.mode === "playing" ? 0.45 + 0.55 * THREE.MathUtils.clamp(spill.current, 0, 1) : 0;
-    spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 6 : 2.5)));
+    const goal = L.mode === "playing" ? 0.1 + 0.9 * Math.pow(THREE.MathUtils.clamp(spill.current, 0, 1), 1.25) : 0;
+    spillAmt.current = L.reduced ? goal : THREE.MathUtils.lerp(spillAmt.current, goal, 1 - Math.exp(-dt * (goal < spillAmt.current ? 4 : 1.6)));
 
     const ledOn = L.mode === "playing" && L.playing;
     const ledMat = parts.led.material;
@@ -520,7 +520,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         <TapeSpill
           amount={() => spillAmt.current}
           shape={{ kind: "orbit", box: playerBox, exit: "right", floor: -(PLAYER.back + LIFT), set: "player" }}
-          width={0.1}
+          width={0.065}
           samples={1400}
         />
         <Player

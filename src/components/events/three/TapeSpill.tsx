@@ -35,20 +35,20 @@ function smooth(a: number, b: number, x: number) {
 }
 
 const HOVER_ORBITS: Orbit[] = [
-  { turns: 1.1, spin: 1, gap: 0.18, lift: 0.16, waves: 2, loops: 8, r: 0.19, curl: "flat", seed: 1 },
-  { turns: 1.2, spin: -1, gap: 0.2, lift: 0.18, waves: 1.5, loops: 7, r: 0.2, curl: "spring", seed: 2 },
-  { turns: 1, spin: 1, gap: 0.16, lift: 0.15, waves: 2.5, loops: 9, r: 0.17, curl: "flat", seed: 3 },
-  { turns: 1.3, spin: -1, gap: 0.2, lift: 0.2, waves: 2, loops: 8, r: 0.18, curl: "spring", seed: 4 },
-  { turns: 0.95, spin: 1, gap: 0.19, lift: 0.16, waves: 1, loops: 7, r: 0.21, curl: "flat", seed: 5 },
-  { turns: 1.15, spin: -1, gap: 0.17, lift: 0.17, waves: 3, loops: 9, r: 0.18, curl: "spring", seed: 6 },
+  { turns: 1.1, spin: 1, gap: 0.22, lift: 0.14, waves: 2, loops: 7, r: 0.22, curl: "flat", seed: 1 },
+  { turns: 1.2, spin: -1, gap: 0.24, lift: 0.16, waves: 1.5, loops: 6, r: 0.24, curl: "spring", seed: 2 },
+  { turns: 1, spin: 1, gap: 0.2, lift: 0.13, waves: 2.5, loops: 8, r: 0.2, curl: "flat", seed: 3 },
+  { turns: 1.3, spin: -1, gap: 0.24, lift: 0.17, waves: 2, loops: 7, r: 0.22, curl: "spring", seed: 4 },
+  { turns: 0.95, spin: 1, gap: 0.23, lift: 0.14, waves: 1, loops: 6, r: 0.25, curl: "flat", seed: 5 },
+  { turns: 1.15, spin: -1, gap: 0.21, lift: 0.15, waves: 3, loops: 8, r: 0.21, curl: "spring", seed: 6 },
 ];
 
 const PLAYER_ORBITS: Orbit[] = [
-  { turns: 1.05, spin: -1, gap: 0.26, lift: 0.16, waves: 2, loops: 9, r: 0.25, curl: "flat", seed: 1 },
-  { turns: 1.2, spin: 1, gap: 0.28, lift: 0.17, waves: 1.5, loops: 8, r: 0.26, curl: "spring", seed: 2 },
-  { turns: 0.95, spin: -1, gap: 0.24, lift: 0.15, waves: 2.5, loops: 10, r: 0.23, curl: "flat", seed: 3 },
-  { turns: 1.3, spin: 1, gap: 0.3, lift: 0.18, waves: 2, loops: 9, r: 0.24, curl: "spring", seed: 4 },
-  { turns: 1.1, spin: -1, gap: 0.27, lift: 0.16, waves: 1, loops: 8, r: 0.27, curl: "flat", seed: 5 },
+  { turns: 1.05, spin: -1, gap: 0.3, lift: 0.15, waves: 2, loops: 7, r: 0.28, curl: "flat", seed: 1 },
+  { turns: 1.2, spin: 1, gap: 0.32, lift: 0.16, waves: 1.5, loops: 7, r: 0.29, curl: "spring", seed: 2 },
+  { turns: 0.95, spin: -1, gap: 0.28, lift: 0.14, waves: 2.5, loops: 8, r: 0.26, curl: "flat", seed: 3 },
+  { turns: 1.3, spin: 1, gap: 0.33, lift: 0.17, waves: 2, loops: 8, r: 0.27, curl: "spring", seed: 4 },
+  { turns: 1.1, spin: -1, gap: 0.3, lift: 0.15, waves: 1, loops: 6, r: 0.31, curl: "flat", seed: 5 },
 ];
 
 function squircle(c: number, s: number): [number, number] {
@@ -83,8 +83,10 @@ function orbitNodes(box: Box, o: Orbit, opts: OrbitOpts): Node[] {
     return out.set(c.x + rx * wob * sx, c.y + ry * wob * sy, c.z + z);
   };
 
-  const pts: THREE.Vector3[] = [];
-  const curlAxis: THREE.Vector3[] = [];
+  const ex = hx + m;
+  const ey = hy + m;
+  const top = hz + m;
+  const out: Node[] = [];
   const S = new THREE.Vector3();
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
@@ -95,52 +97,26 @@ function orbitNodes(box: Box, o: Orbit, opts: OrbitOpts): Node[] {
     spine(t, S);
     T.subVectors(spine(Math.min(1, t + 1e-3), A), spine(Math.max(0, t - 1e-3), B)).normalize();
     R.set(S.x - c.x, S.y - c.y, 0).normalize();
-    const u = Math.PI * 2 * o.loops * t;
-    const r = o.r * (0.85 + 0.3 * Math.sin(t * 13 + o.seed)) * smooth(0.03, 0.16, t);
-    const bend = o.curl === "flat" ? R.clone().negate() : Z.clone().multiplyScalar(Math.sin(u * 0.13 + o.seed) >= 0 ? 1 : -1);
+    const u = Math.PI * 2 * o.loops * t + 1.4 * Math.sin(t * 3.1 + o.seed) + 0.7 * Math.sin(t * 7.3 + o.seed * 2);
+    const r = o.r * (0.92 + 0.16 * Math.sin(t * 4.3 + o.seed)) * smooth(0.03, 0.16, t);
+    const lean = Math.sin(u * 0.21 + o.seed);
+    const bend = o.curl === "flat" ? R.clone().negate() : R.clone().negate().multiplyScalar(0.55).addScaledVector(Z, 0.85 * lean).normalize();
     const p = S.clone().addScaledVector(T, r * Math.sin(u)).addScaledVector(bend, r * (1 - Math.cos(u)));
     p.lerp(exit, 1 - smooth(0, 0.08, t));
-    pts.push(p);
-    curlAxis.push(o.curl === "flat" ? Z.clone() : R.clone());
-  }
 
-  const normals: (THREE.Vector3 | undefined)[] = [];
-  for (const p of pts) {
-    if (p.z < opts.floor + opts.width * 0.6) p.z = opts.floor + opts.width * 0.6;
-    const q = p.clone().sub(c);
-    const ex = hx + m;
-    const ey = hy + m;
-    const ez = hz + m;
-    if (Math.abs(q.x) < ex && Math.abs(q.y) < ey && Math.abs(q.z) < ez) {
-      const dx = ex - Math.abs(q.x);
-      const dy = ey - Math.abs(q.y);
-      const dz = ez - Math.abs(q.z);
-      const n = new THREE.Vector3();
-      if (dz <= dx && dz <= dy) n.set(0, 0, q.z >= 0 ? 1 : -1);
-      else if (dx <= dy) n.set(q.x >= 0 ? 1 : -1, 0, 0);
-      else n.set(0, q.y >= 0 ? 1 : -1, 0);
-      if (n.z) p.z = c.z + n.z * ez;
-      else if (n.x) p.x = c.x + n.x * ex;
-      else p.y = c.y + n.y * ey;
-      normals.push(n);
-    } else normals.push(undefined);
-  }
-
-  const raw: THREE.Vector3[] = pts.map((p, i) => {
-    const n = normals[i];
-    if (!n) return curlAxis[i];
-    T.subVectors(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]);
-    const w = new THREE.Vector3().crossVectors(n, T);
-    return w.lengthSq() > 1e-8 ? w.normalize() : curlAxis[i];
-  });
-  const out: Node[] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const w = new THREE.Vector3();
-    for (let k = -8; k <= 8; k++) {
-      const v = raw[THREE.MathUtils.clamp(i + k, 0, raw.length - 1)];
-      w.addScaledVector(v, w.lengthSq() > 0 && w.dot(v) < 0 ? -1 : 1);
+    const qx = Math.abs(p.x - c.x) - ex;
+    const qy = Math.abs(p.y - c.y) - ey;
+    const d = qx > 0 || qy > 0 ? Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) : Math.max(qx, qy);
+    const f = smooth(0.1, 0, d);
+    const dz = p.z - c.z;
+    if (f > 0 && Math.abs(dz) < top) {
+      const side = Math.abs(dz) > hz ? Math.sign(dz) : 1;
+      const want = side * top;
+      p.z = c.z + THREE.MathUtils.lerp(dz, side > 0 ? Math.max(dz, want) : Math.min(dz, want), f);
     }
-    out.push({ p: pts[i], w: w.normalize(), o: normals[i] });
+    if (p.z < opts.floor + opts.width * 0.6) p.z = opts.floor + opts.width * 0.6;
+    const w = o.curl === "flat" ? Z.clone() : new THREE.Vector3().crossVectors(T, bend).normalize();
+    out.push({ p, w });
   }
   return out;
 }
@@ -199,11 +175,13 @@ function ribbon(nodes: Node[], width: number, samples: number) {
 function tapeMaterial() {
   const u = { uTime: { value: 0 }, uAmp: { value: 0 }, uSeed: { value: 0 } };
   const mat = new THREE.MeshPhysicalMaterial({
-    color: "#6e4428",
-    roughness: 0.3,
-    metalness: 0.25,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.35,
+    color: "#3d271a",
+    roughness: 0.46,
+    metalness: 0,
+    sheen: 0.35,
+    sheenColor: new THREE.Color("#8a6a52"),
+    sheenRoughness: 0.5,
+    envMapIntensity: 0.6,
     side: THREE.DoubleSide,
   });
   mat.userData.u = u;
