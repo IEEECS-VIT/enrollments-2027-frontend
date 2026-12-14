@@ -76,7 +76,7 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
         >
           {name}
         </span>
-        <MarkerCircle look={variant.circle} delay={0.35} />
+        <MarkerCircle look={variant.circle} delay={0.35} stretch />
       </h2>
 
       <p className="relative mt-5 inline-block text-xl font-bold">
