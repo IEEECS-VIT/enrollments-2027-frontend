@@ -5,8 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { NAV_ITEMS } from "@/lib/siteConfig";
 
 const HOLD_MS = 320;
-const RADIUS = 118;
-const MARGIN = 170;
+const RADIUS = 92;
+const MARGIN = 140;
 const DEAD_ZONE = 34;
 const SKIP = "a, button, input, textarea, select, label, img, video, [contenteditable], [role='button'], [data-no-ring]";
 
@@ -179,7 +179,7 @@ export function QuickRing() {
         viewBox={`${-RADIUS} ${-RADIUS} ${RADIUS * 2} ${RADIUS * 2}`}
       >
         <circle
-          r={RADIUS - 46}
+          r={RADIUS - 40}
           fill="none"
           stroke="#E5533D"
           strokeWidth="5"
@@ -195,8 +195,8 @@ export function QuickRing() {
           <line
             x1="0"
             y1="0"
-            x2={Math.cos(angle) * (RADIUS - 52)}
-            y2={Math.sin(angle) * (RADIUS - 52)}
+            x2={Math.cos(angle) * (RADIUS - 46)}
+            y2={Math.sin(angle) * (RADIUS - 46)}
             stroke="#15171C"
             strokeWidth="3"
             strokeLinecap="round"
@@ -244,7 +244,7 @@ export function QuickRing() {
       {open && !moved && (
         <p
           className="absolute -translate-x-1/2 text-sm text-[#E5533D]"
-          style={{ left: origin.x, top: origin.y + RADIUS + 34, fontFamily: "var(--font-marker-hand)" }}
+          style={{ left: origin.x, top: origin.y + RADIUS + 28, fontFamily: "var(--font-marker-hand)" }}
         >
           drag &amp; let go, or click one
         </p>
