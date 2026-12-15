@@ -1,5 +1,7 @@
 "use client";
 
+import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { ChapterCard } from "@/components/events/ChapterCard";
@@ -299,7 +301,11 @@ export function EventsStage() {
                 <h1 className="font-display text-[clamp(3.4rem,8vw,7rem)] font-extrabold uppercase leading-[0.82] tracking-[-0.06em] [font-variation-settings:'wdth'_75]">
                   The tapes
                 </h1>
-                <p className="mt-2 font-marker text-lg text-[#E5533D] md:text-xl">every one&apos;s a documentary. pick one, pop it in ←</p>
+                <p className="mt-2 flex items-center gap-1 font-marker text-base text-[#a33122] md:text-lg">
+                  <span className="pointer-coarse:hidden">Click a tape to play</span>
+                  <span className="hidden pointer-coarse:inline">Tap a tape to play</span>
+                  <MarkerDoodle kind="loopArrow" color="currentColor" weight={2.5} className="size-8 rotate-90" />
+                </p>
               </header>
 
               <ul className="flex flex-col items-center gap-10 md:items-start md:gap-12" aria-label="Event tapes">

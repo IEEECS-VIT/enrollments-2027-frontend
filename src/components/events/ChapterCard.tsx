@@ -69,6 +69,9 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump,
           </span>
           EJECT
         </button>
+        {chapter === 0 && !last && (
+          <span className="ml-auto font-marker text-sm">Scroll for chapters ↓</span>
+        )}
         {last && next && (
           <button
             type="button"

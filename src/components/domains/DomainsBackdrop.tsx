@@ -40,7 +40,7 @@ function compose() {
     for (let c = 0; c < cols; c++) {
       if (Math.random() < 0.3) continue;
       // Keep the title (top left) and the hint (top right) readable.
-      if (r === 0 && (c < 2 || c > 3)) continue;
+      if (r === 0 && (c < 2 || c > 3 || window.innerWidth < 640)) continue;
       const accent = Math.random() < 0.3;
       doodles.push({
         kind: pick(SCATTER_KINDS),

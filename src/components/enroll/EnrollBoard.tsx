@@ -1,5 +1,7 @@
 "use client";
 
+import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
+import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { CHIPS, MAX_DOMAINS, domainsOf, picksStore } from "@/lib/subdomains";
@@ -47,11 +49,17 @@ export function EnrollBoard({ domain }: { domain?: string }) {
 
   return (
     <section onPointerMove={watch} onKeyDown={(e) => e.key === "Escape" && back()}
-      className="relative flex-1 overflow-hidden bg-[#EEE6D8] px-5 py-8 md:px-12">
+      className="relative flex-1 overflow-hidden bg-[#EEE6D8] px-5 py-8 max-md:pb-32 md:px-12">
       <h1 className="text-5xl font-extrabold uppercase leading-none md:text-7xl">Enroll</h1>
       <p className="mt-2 font-bold" aria-live="polite">
-        {chosen.length}/{MAX_DOMAINS} domains, {picks.length} subdomains picked
+        {chosen.length}/{MAX_DOMAINS} domains, {picks.length} {picks.length === 1 ? "subdomain" : "subdomains"} picked
       </p>
+      {!chip && (
+        <p className="mt-2 flex w-fit -rotate-1 items-center gap-1 font-marker text-base">
+          Pick a chip to explore
+          <MarkerDoodle kind="loopArrow" weight={2.5} className="size-8 rotate-90" />
+        </p>
+      )}
       <div className={styles.board} data-focus={ !!focus}>
         <svg aria-hidden="true" viewBox="0 0 1000 600" preserveAspectRatio="none" className={styles.traces}>
           {TRACES.map((d) => <path key={d} d={d} />)}
@@ -93,7 +101,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
         {chip && sub && (
           <>
             <aside className={styles.sheet} aria-live="polite">
-              <p style={{ fontFamily: "var(--font-marker)" }}>{chip.name}</p>
+              <p className="font-marker">{chip.name}</p>
               <h2 className="text-3xl font-extrabold uppercase">{sub.name}</h2>
               <p className="mt-2">{sub.about}</p>
               <p className="mt-1 text-sm opacity-75">{sub.tools}</p>
@@ -102,6 +110,18 @@ export function EnrollBoard({ domain }: { domain?: string }) {
                 className="mt-4 cursor-pointer bg-[#111] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.18em] text-[#F7F3EA] disabled:cursor-not-allowed disabled:opacity-40">
                 {added ? "Remove" : "Add"} {sub.name}
               </button>
+              {!locked && !added && !picks.length && (
+                <span className="ml-3 inline-flex -rotate-3 items-center gap-1 font-marker text-sm">
+                  <MarkerDoodle kind="arrow" weight={2.5} className="size-6 rotate-180" />
+                  Start here
+                </span>
+              )}
+              {added && (
+                <Link href={`/rounds?domain=${chip.id}`} className="mt-3 flex min-h-11 w-fit -rotate-2 items-center gap-2 font-marker text-lg underline decoration-2 underline-offset-4">
+                  Go to Round 01
+                  <MarkerDoodle kind="loopArrow" weight={2.5} className="size-8" />
+                </Link>
+              )}
               {locked && <p className="mt-2 text-sm">Both sockets are full. Remove a domain to add {chip.name}.</p>}
             </aside>
             <div ref={pc} className={styles.pc}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { wipeTo } from "@/components/common/PageWipe";
 import type { DomainInfo } from "@/lib/siteConfig";
 import { MarkerCircle, type MarkerLook } from "@/components/landing/MarkerCircle";
 import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
@@ -22,18 +23,19 @@ interface DomainSheetProps {
   ink: string;
   variant: SheetVariant;
   interactive: boolean;
+  onClose: () => void;
   onApply: () => void;
 }
 
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
-export function DomainSheet({ index, domain, name, ink, variant, interactive, onApply }: DomainSheetProps) {
+export function DomainSheet({ index, domain, name, ink, variant, interactive, onClose, onApply }: DomainSheetProps) {
   const titleRef = useRef<HTMLSpanElement>(null);
   const [hovering, setHovering] = useState(false);
   useFontCycle(titleRef, hovering, "var(--font-display)");
 
   return (
     <div
-      className="relative border-2 border-[#111111] bg-[#F7F3EA] px-8 pt-9 pb-8 shadow-[10px_12px_0_rgb(17_17_17/0.9)]"
+      className="@container relative border-2 border-[#111111] bg-[#F7F3EA] px-8 pt-9 pb-8 shadow-[10px_12px_0_rgb(17_17_17/0.9)]"
       style={{ transform: `rotate(${variant.tilt}deg)` }}
     >
       {/* Tape holding it down. */}
@@ -43,10 +45,14 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
         style={{ transform: `translateX(-50%) rotate(${-variant.tilt * 2 - 3}deg)` }}
       />
 
-      <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em]">
+      <div className="flex items-center gap-2 whitespace-nowrap text-[11px] font-bold tracking-[0.15em] sm:tracking-[0.3em]">
         <span>DISK {String(index + 1).padStart(2, "0")}</span>
-        <MarkerDoodle kind="arrow" weight={3} className="h-5 w-10" />
-        <span>{domain.label}</span>
+        <MarkerDoodle kind="arrow" weight={3} className="hidden h-5 w-6 @[320px]:block" />
+        <span className="hidden @[320px]:inline">{domain.label}</span>
+        <button type="button" tabIndex={interactive ? 0 : -1} onClick={onClose}
+          className="-my-3 ml-auto min-h-11 cursor-pointer font-marker text-sm font-normal tracking-normal underline underline-offset-4">
+          Close
+        </button>
       </div>
 
       {/* Headline: heavy condensed letters over a highlighter swath, circled in marker. */}
@@ -101,7 +107,7 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
         ))}
       </ul>
 
-      <div className="mt-7 flex items-center gap-3">
+      <div className="mt-7 flex flex-wrap items-center gap-3">
         <button
           type="button"
           tabIndex={interactive ? 0 : -1}
@@ -110,7 +116,14 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
         >
           APPLY FOR {name.toUpperCase()}
         </button>
-        <MarkerDoodle kind="arrow" color={ink} weight={4} className="h-8 w-14 -scale-x-100 -rotate-6" />
+        <button
+          type="button"
+          tabIndex={interactive ? 0 : -1}
+          onClick={() => wipeTo(`/rounds?domain=${domain.id}`)}
+          className="rotate-2 cursor-pointer border-2 bg-[#F7DE55] px-4 py-2.5 text-sm font-extrabold tracking-widest transition-transform hover:-translate-y-1 hover:rotate-0"
+        >
+          ROUND 01 ↑
+        </button>
       </div>
     </div>
   );

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100">
+  <g fill="white" stroke="#141725" stroke-width="2">
+    <rect x="5" y="15" width="195" height="70" rx="9"/>
+    <rect x="220" y="15" width="195" height="70" rx="9"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="24" font-weight="bold" text-anchor="middle">
+    <text x="102" y="58" fill="#bcbcbc">A. Apply</text>
+    <text x="317" y="58" fill="#141725">B. Apply</text>
+  </g>
+</svg>
