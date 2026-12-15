@@ -32,7 +32,7 @@
 .sheet::before { content: ""; position: absolute; top: -12px; left: 35%; width: 30%; height: 24px; background: rgb(244 235 201 / 0.85); }
 
 /* The computer sits still in the corner and watches. */
-.pc { position: absolute; z-index: 4; right: 0; bottom: 0; width: 180px; }
+.pc { position: absolute; z-index: 4; right: 100px; bottom: 0; width: 180px; }
 .screen { display: flex; flex-direction: column; align-items: center; gap: 12px; border: 8px solid; border-radius: 12px; background: #111; padding: 14px 8px 8px; box-shadow: 6px 8px 0 rgb(17 17 17 / 0.3); }
 .eyes { display: flex; gap: 14px; }
 .eyes i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f7f3ea; }
@@ -47,7 +47,7 @@
   .board { display: grid; gap: 24px; height: auto; }
   .traces, .chip[data-faded="true"] { display: none; }
   .sheet { position: static; width: auto; }
-  .pc { position: sticky; bottom: 8px; justify-self: end; }
+  .pc { position: relative; right: auto; justify-self: start; }
   .chip, .chip[data-slot], .chip[data-selected="true"] { position: relative; top: 0; left: 0; width: auto; translate: none; margin: 0 14px; }
 }
 .label,

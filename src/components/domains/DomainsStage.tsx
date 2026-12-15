@@ -295,7 +295,7 @@ export function DomainsStage() {
       <DomainsBackdrop />
 
       <h1
-        className="absolute z-[1000] uppercase leading-[0.85]"
+        className="pointer-events-none absolute z-[1000] uppercase leading-[0.85]"
         style={{
           top: "5%",
           left: "5%",
@@ -311,13 +311,13 @@ export function DomainsStage() {
           <path d="M2 10 C40 3 90 16 130 8 S180 4 198 10" fill="none" stroke="#111" strokeWidth="5" strokeLinecap="round" />
         </svg>
       </h1>
-      <p
-        className="absolute z-[1000] flex -rotate-3 items-center gap-2 text-lg text-[#111111]"
-        style={{ top: "7%", right: "5%", fontFamily: "var(--font-marker)" }}
-      >
-        scroll to spin, click a disk
-        <MarkerDoodle kind="loopArrow" weight={3} className="h-8 w-12 rotate-90" />
-      </p>
+      {openSlot === null && (
+        <p className="pointer-events-none absolute top-[calc(5%+4rem)] left-[5%] z-[1000] flex -rotate-2 items-center gap-1 bg-[#eee6d8]/90 px-1 font-marker text-sm sm:top-[6%] sm:right-[5%] sm:left-auto sm:text-lg">
+          <span className="pointer-coarse:hidden">Scroll to spin, click a disk</span>
+          <span className="hidden pointer-coarse:inline">Swipe up, tap a disk</span>
+          <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />
+        </p>
+      )}
 
       {/* The loop of disks, in one shared 3D space. */}
       {/* The holders let clicks through: disks deeper than the screen plane
@@ -401,17 +401,17 @@ export function DomainsStage() {
 
       {/* Click off an open disk to put it back. */}
       {openSlot !== null && (
-        <button type="button" aria-label="Close" onClick={closeDisk} className="absolute inset-0 z-[950] cursor-default" />
+        <button type="button" aria-hidden="true" tabIndex={-1} onClick={closeDisk} className="absolute inset-0 z-[950] cursor-default" />
       )}
 
       {/* Details for the open disk. */}
       <div
         ref={detailRef}
         aria-hidden={openSlot === null}
-        style={{ top: 0, bottom: 0, right: "6%", width: "min(480px, 44vw)" }}
-        className="invisible absolute z-[1000] flex items-center"
+        style={{ top: 0, bottom: 0, right: "6%" }}
+        className="invisible absolute z-[1000] flex w-[88vw] items-center md:w-[min(480px,44vw)]"
       >
-        <div ref={fitRef} style={{ transformOrigin: "center right" }}>
+        <div ref={fitRef} className="w-full origin-center md:origin-right">
         {variant && (
           <DomainSheet
             index={shownSlot % DOMAINS.length}
@@ -420,6 +420,7 @@ export function DomainsStage() {
             ink={look.ink}
             variant={variant}
             interactive={openSlot !== null}
+            onClose={closeDisk}
             onApply={() => router.push(`${ROUTES.ENROLL}?domain=${domain.id}`)}
           />
         )}

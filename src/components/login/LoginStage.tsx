@@ -356,12 +356,14 @@ function Tonearm({
   dragging,
   canDrop,
   skip,
+  onActivate,
   onPointerDown,
 }: {
   angle: number;
   dragging: boolean;
   canDrop: boolean;
   skip: boolean;
+  onActivate: () => void;
   onPointerDown: (e: ReactPointerEvent) => void;
 }) {
   return (
@@ -411,6 +413,7 @@ function Tonearm({
         type="button"
         aria-label="Drop the needle to sign in with Google"
         disabled={!canDrop}
+        onClick={(event) => { if (event.detail === 0) onActivate(); }}
         onPointerDown={onPointerDown}
         className="absolute rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{
@@ -447,7 +450,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
       onSubmit={onSubmit}
       noValidate
       aria-hidden={!open}
-      className="absolute"
+      className="tt-sleeve absolute"
       style={{
         left: 690,
         top: 168,
@@ -485,7 +488,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
           ENROLL &apos;27
         </h2>
         <p className="mt-1 -rotate-2 text-[16px]" style={{ ...MARKER, color: PINK }}>
-          new here? write your tracklist
+          Add your details to continue
         </p>
 
         <div className="mt-4 flex flex-col" style={{ fontFamily: MONO }}>
@@ -538,7 +541,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
           className="mt-auto flex cursor-pointer items-center justify-center gap-2 self-start rounded-full px-6 py-2.5 text-[12px] font-bold tracking-[0.25em] text-white active:translate-y-[1px] disabled:opacity-60"
           style={{ background: INK, fontFamily: MONO }}
         >
-          {busy ? "PRESSING…" : "▶ PRESS IT"}
+          {busy ? "SAVING…" : "▶ SAVE & CONTINUE"}
         </button>
       </div>
     </form>
@@ -693,6 +696,14 @@ export function LoginStage() {
       }}
     >
       <style>{`
+        @media (max-width: 767px) {
+          .tt-sleeve {
+            left: 50% !important;
+            top: 50% !important;
+            translate: -50% -50%;
+            scale: min(2.75, calc(0.94 / var(--deck-scale)));
+          }
+        }
         @keyframes tt-spin { to { transform: rotate(360deg); } }
         @keyframes tt-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 2px } 50% { translate: 5px -3px } 75% { translate: -3px 2px } }
         @keyframes tt-glow { 0%,100% { fill: #1b1b1e } 50% { fill: #3d3f45 } }
@@ -710,11 +721,16 @@ export function LoginStage() {
         style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }}
       />
 
+      {canDrop && !dragging && (
+        <button type="button" onClick={drop} className="absolute top-[calc(50%+32vw)] left-1/2 z-10 flex min-h-11 -translate-x-1/2 -rotate-2 items-center gap-2 whitespace-nowrap font-marker text-lg underline underline-offset-4 md:hidden">
+          Sign in with Google <span aria-hidden="true">↗</span>
+        </button>
+      )}
       <div ref={boxRef} className="absolute inset-0 flex items-center justify-center p-4">
         <div
           ref={boardRef}
           className="relative shrink-0"
-          style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})` }}
+          style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})`, "--deck-scale": scale } as CSSProperties}
         >
           <div className="absolute" style={{ left: 690, top: 40, width: 360, color: INK }}>
             <span className="text-[20px] -rotate-2 inline-block" style={{ ...MARKER, color: PINK }}>
@@ -728,7 +744,7 @@ export function LoginStage() {
           <div aria-live="polite" className="absolute" style={{ left: 692, top: 190, width: 340, color: INK }}>
             {phase === "idle" && (
               <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                Drop the needle on the record to sign in with your Google account.
+                Use the needle to sign in with Google.
               </p>
             )}
             {phase === "reading" && (
@@ -792,7 +808,7 @@ export function LoginStage() {
           <div className="absolute inset-0" style={{ zIndex: 14, pointerEvents: "none" }}>
             <VinylRecord spinning={spinning} glitch={glitch} name={name} />
           </div>
-          <Tonearm angle={angle} dragging={dragging} canDrop={canDrop} skip={skip} onPointerDown={onArmDown} />
+          <Tonearm angle={angle} dragging={dragging} canDrop={canDrop} skip={skip} onActivate={drop} onPointerDown={onArmDown} />
 
           {/* Hand-written hint: arrow from the note to the headshell */}
           {phase === "idle" && !dragging && (
@@ -817,7 +833,8 @@ export function LoginStage() {
                 ))}
               </svg>
               <span className="absolute text-[24px]" style={{ ...MARKER, left: 680, top: 438, color: PINK }}>
-                drop the needle
+                <span className="pointer-coarse:hidden">click or drag the needle</span>
+                <span className="hidden pointer-coarse:inline">tap or drag the needle</span>
               </span>
             </div>
           )}
