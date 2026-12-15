@@ -16,6 +16,11 @@ export function isWipingTo(pathname: string) {
   return activeWipeTarget === pathname;
 }
 
+export function isDomainSlide(from: string, to: string) {
+  return (from === ROUTES.DOMAINS && to === ROUTES.ENROLL) ||
+    (from === ROUTES.ENROLL && to === ROUTES.DOMAINS);
+}
+
 /** Ask the shell to cover the screen, change page, then uncover it. */
 export function wipeTo(href: string) {
   if (typeof window === "undefined") return;
@@ -42,6 +47,48 @@ export function PageWipe() {
       if (!href || coveredFromRef.current) return;
       const targetPath = toPathname(href);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (isDomainSlide(window.location.pathname, targetPath)) {
+        if (reduce || !document.startViewTransition) {
+          router.push(href);
+          return;
+        }
+        const root = document.documentElement;
+        if (root.dataset.slide) return;
+        activeWipeTarget = targetPath;
+        root.dataset.slide = targetPath === ROUTES.ENROLL ? "forward" : "back";
+        const transition = document.startViewTransition(async () => {
+          // The dynamically loaded backdrop mounts after the route commits.
+          await new Promise<void>((resolve) => {
+            const ready = () => {
+              window.clearTimeout(timeout);
+              window.removeEventListener("domain-stage-ready", ready);
+              resolve();
+            };
+            const timeout = window.setTimeout(ready, 2500);
+            window.addEventListener("domain-stage-ready", ready);
+            router.push(href);
+          });
+          await document.fonts.ready;
+        });
+        // Snapshot capture can finish before the first CD textures reach the GPU.
+        // Keep the slide paused for a paint and a short raster warm-up.
+        let frame = 0;
+        transition.ready.then(() => {
+          let paints = 0;
+          const start = () => {
+            if (++paints < 5) frame = requestAnimationFrame(start);
+            else root.classList.add("slide-running");
+          };
+          frame = requestAnimationFrame(start);
+        }, () => { /* The browser skipped the transition. */ });
+        transition.finished.finally(() => {
+          cancelAnimationFrame(frame);
+          root.classList.remove("slide-running");
+          delete root.dataset.slide;
+          activeWipeTarget = null;
+        });
+        return;
+      }
       if (reduce || targetPath === window.location.pathname || targetPath === ROUTES.ENROLL) {
         router.push(href);
         return;
@@ -61,6 +108,11 @@ export function PageWipe() {
     window.addEventListener(EVENT, onWipe);
     return () => window.removeEventListener(EVENT, onWipe);
   }, [router]);
+
+  useEffect(() => {
+    if (pathname === ROUTES.DOMAINS) router.prefetch(ROUTES.ENROLL);
+    if (pathname === ROUTES.ENROLL) router.prefetch(ROUTES.DOMAINS);
+  }, [pathname, router]);
 
   // Once the new page is in, lift the sheets away.
   useEffect(() => {
