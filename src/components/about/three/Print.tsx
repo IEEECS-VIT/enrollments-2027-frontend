@@ -2,11 +2,28 @@
 
 import { forwardRef, useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { TEAM_CAPTION, TURN_CAPTION } from "@/components/about/copy";
 
 export const PRINT = { w: 0.92, h: 1.12, photo: 0.78, top: 0.07 };
 export const PHOTO_URL: string | null = null;
 
-function placeholder() {
+export type PrintKind = "team" | "turn";
+
+const CAPTION = { w: 0.86, h: 0.24 };
+
+function cssFont(name: string, fallback: string) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v ? `${v}, ${fallback}` : fallback;
+}
+
+function canvasTexture(cv: HTMLCanvasElement) {
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function teamPlaceholder() {
   const cv = document.createElement("canvas");
   cv.width = 1024;
   cv.height = 1024;
@@ -30,9 +47,53 @@ function placeholder() {
   g.font = "700 64px Arial, sans-serif";
   g.textAlign = "center";
   g.fillText("YOUR TEAM PHOTO", 512, 200);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return canvasTexture(cv);
+}
+
+function turnCard() {
+  const cv = document.createElement("canvas");
+  cv.width = 1024;
+  cv.height = 1024;
+  const g = cv.getContext("2d")!;
+  g.fillStyle = "#15171C";
+  g.fillRect(0, 0, 1024, 1024);
+  const bands = ["#1D5FA8", "#F27A1A", "#F3C623"];
+  bands.forEach((c, i) => {
+    g.fillStyle = c;
+    g.fillRect(96 + i * 34, 0, 34, 1024);
+  });
+  const display = cssFont("--font-bricolage", "Arial Black, sans-serif");
+  g.fillStyle = "#EFE7D6";
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  g.font = `800 172px ${display}`;
+  g.fillText("NOW IT'S", 250, 400);
+  g.font = `800 236px ${display}`;
+  g.fillText("YOUR", 246, 620);
+  g.fillStyle = "#F27A1A";
+  g.fillText("TURN.", 246, 840);
+  return canvasTexture(cv);
+}
+
+function captionTexture(lines: string[]) {
+  const cv = document.createElement("canvas");
+  cv.width = 1024;
+  cv.height = Math.round((1024 * CAPTION.h) / CAPTION.w);
+  const g = cv.getContext("2d")!;
+  const hand = cssFont("--font-marker-hand", "'Comic Sans MS', cursive");
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = "#1A1C22";
+  g.font = `400 76px ${hand}`;
+  g.save();
+  g.translate(512, cv.height * 0.36);
+  g.rotate(-0.02);
+  g.fillText(lines[0], 0, 0, 940);
+  g.restore();
+  g.fillStyle = "#3a3d46";
+  g.font = `400 44px ${hand}`;
+  g.fillText(lines[1] ?? "", 512, cv.height * 0.76, 940);
+  return canvasTexture(cv);
 }
 
 function developMaterial() {
@@ -69,39 +130,62 @@ function developMaterial() {
   return mat;
 }
 
-export const Print = forwardRef<THREE.Group>(function Print(_, ref) {
+export const Print = forwardRef<THREE.Group, { kind: PrintKind }>(function Print({ kind }, ref) {
   const paper = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f4f1ea", roughness: 0.85, emissive: new THREE.Color("#f4f1ea"), emissiveIntensity: 0.45 }), []);
   const photo = useMemo(() => developMaterial(), []);
+  const caption = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), []);
 
   useEffect(() => {
     let alive = true;
-    let tex: THREE.Texture | null = null;
-    const apply = (t: THREE.Texture) => {
-      if (!alive) return t.dispose();
-      tex = t;
-      photo.userData.u.uPhoto.value = t;
+    const owned: THREE.Texture[] = [];
+    const keep = (t: THREE.Texture) => {
+      if (!alive) {
+        t.dispose();
+        return null;
+      }
+      owned.push(t);
+      return t;
     };
-    if (PHOTO_URL) {
-      new THREE.TextureLoader().load(PHOTO_URL, (t) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        apply(t);
+    const setPhoto = (t: THREE.Texture) => {
+      if (keep(t)) photo.userData.u.uPhoto.value = t;
+    };
+    const fonts = document.fonts ? Promise.all([document.fonts.load(`76px ${cssFont("--font-marker-hand", "cursive")}`), document.fonts.load(`800 172px ${cssFont("--font-bricolage", "sans-serif")}`)]) : Promise.resolve();
+    fonts
+      .catch(() => undefined)
+      .then(() => {
+        if (!alive) return;
+        const c = keep(captionTexture(kind === "team" ? TEAM_CAPTION : TURN_CAPTION));
+        if (c) {
+          caption.map = c;
+          caption.needsUpdate = true;
+        }
+        if (kind === "turn") setPhoto(turnCard());
       });
-    } else apply(placeholder());
+    if (kind === "team") {
+      if (PHOTO_URL) {
+        new THREE.TextureLoader().load(PHOTO_URL, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace;
+          setPhoto(t);
+        });
+      } else setPhoto(teamPlaceholder());
+    }
     return () => {
       alive = false;
-      tex?.dispose();
+      owned.forEach((t) => t.dispose());
     };
-  }, [photo]);
+  }, [kind, photo, caption]);
 
   useEffect(
     () => () => {
       paper.dispose();
       photo.dispose();
+      caption.dispose();
     },
-    [paper, photo],
+    [paper, photo, caption],
   );
 
   const photoY = PRINT.h / 2 - PRINT.top - PRINT.photo / 2;
+  const captionY = -PRINT.h / 2 + (PRINT.h - PRINT.top - PRINT.photo) / 2;
   return (
     <group ref={ref} visible={false}>
       <mesh material={paper} castShadow>
@@ -109,6 +193,9 @@ export const Print = forwardRef<THREE.Group>(function Print(_, ref) {
       </mesh>
       <mesh name="photo" material={photo} position={[0, photoY, 0.0065]}>
         <planeGeometry args={[PRINT.photo, PRINT.photo]} />
+      </mesh>
+      <mesh name="caption" material={caption} position={[0, captionY, 0.0068]}>
+        <planeGeometry args={[CAPTION.w, CAPTION.h]} />
       </mesh>
     </group>
   );
