@@ -1,11 +1,9 @@
 "use client";
 
+import { normalizeSubdomainSlug } from "@/lib/subdomains";
 import s from "./rounds.module.css";
 
-import type { Domain } from "./questions";
-
-type Track = Domain["subs"][number]["id"];
-const clouds: Record<Track, [string, string]> = {
+const clouds: Record<string, [string, string]> = {
   web: ["M60 30 22 60 60 90M140 30 178 60 140 90M114 16 86 104", "www"],
   app: ["M76 12H124Q134 12 134 22V98Q134 108 124 108H76Q66 108 66 98V22Q66 12 76 12ZM94 90H106", "app"],
   aiml: ["M44 33 100 18 156 33 100 99 44 33 100 60 156 33M100 18V99M44 33V87L100 99 156 87V33", "AI"],
@@ -23,7 +21,9 @@ function placeCloud(node: SVGSVGElement | null) {
   node.style.setProperty("--y", String(Math.random()));
 }
 
-export function Sky({ sub }: { sub?: Track }) {
+export function Sky({ sub }: { sub?: string }) {
+  const cloud = sub ? clouds[normalizeSubdomainSlug(sub)] : undefined;
+
   return (
     <div aria-hidden="true" className={s.sky}>
       <svg className={s.bank} viewBox="0 0 1440 400" preserveAspectRatio="none">
@@ -41,36 +41,46 @@ export function Sky({ sub }: { sub?: Track }) {
         <use href="#bank" transform="translate(1440 110) scale(-1 .82)" fill="#eaf5ff" />
         <use href="#bank" y="194" fill="#fffefa" />
       </svg>
-      {sub ? <div key={sub}>
-        <svg ref={placeCloud} className={s.symbol} viewBox="0 0 200 120">
-          <path filter="url(#cloudEdges)" d={clouds[sub][0]} fill="none" stroke="white" strokeWidth="11" strokeLinejoin="round" strokeLinecap="round" />
-        </svg>
-        <svg ref={placeCloud} className={s.word} viewBox="0 0 200 120">
-          <text filter="url(#cloudEdges)" x="100" y="86" textAnchor="middle" fill="white" stroke="white" strokeWidth="4" fontFamily="Arial,sans-serif" fontWeight="900" fontSize="72">{clouds[sub][1]}</text>
-        </svg>
-      </div> : <>
-        <svg ref={placeCloud} className={s.leftCloud} viewBox="0 0 200 120">
-          <path filter="url(#cloudEdges)" fill="white" d="M39 98a27 27 0 0 1 0-54 39 39 0 0 1 73-5 29 29 0 0 1 48 18 21 21 0 0 1 0 42Z" />
-        </svg>
-        <svg ref={placeCloud} className={s.rightCloud} viewBox="0 0 140 112">
-          <path filter="url(#cloudEdges)" fill="white" d="M27 89a18 18 0 0 1-1-36 24 24 0 0 1 31-20 32 32 0 0 1 59 16 20 20 0 0 1-2 40Z" />
-        </svg>
-      </>}
+      {cloud ? (
+        <div key={sub}>
+          <svg ref={placeCloud} className={s.symbol} viewBox="0 0 200 120">
+            <path filter="url(#cloudEdges)" d={cloud[0]} fill="none" stroke="white" strokeWidth="11" strokeLinejoin="round" strokeLinecap="round" />
+          </svg>
+          <svg ref={placeCloud} className={s.word} viewBox="0 0 200 120">
+            <text filter="url(#cloudEdges)" x="100" y="86" textAnchor="middle" fill="white" stroke="white" strokeWidth="4" fontFamily="Arial,sans-serif" fontWeight="900" fontSize="72">
+              {cloud[1]}
+            </text>
+          </svg>
+        </div>
+      ) : (
+        <>
+          <svg ref={placeCloud} className={s.leftCloud} viewBox="0 0 200 120">
+            <path filter="url(#cloudEdges)" fill="white" d="M39 98a27 27 0 0 1 0-54 39 39 0 0 1 73-5 29 29 0 0 1 48 18 21 21 0 0 1 0 42Z" />
+          </svg>
+          <svg ref={placeCloud} className={s.rightCloud} viewBox="0 0 140 112">
+            <path filter="url(#cloudEdges)" fill="white" d="M27 89a18 18 0 0 1-1-36 24 24 0 0 1 31-20 32 32 0 0 1 59 16 20 20 0 0 1-2 40Z" />
+          </svg>
+        </>
+      )}
       <svg className={s.plane} viewBox="0 0 300 170" fill="none" stroke="#15223a" strokeWidth="2.4" strokeLinejoin="round">
-        <path d="M-5 115C110 200 151 53 91 86S145 185 222 61" strokeDasharray="8 8"/>
-        <path d="M196 39 286 9 248 83 229 54Z" fill="#fffdf4"/>
-        <path d="M229 54 286 9 218 48 220 73Z" fill="#accff7"/>
-        <path d="M220 73 235 63 229 54Z" fill="#15223a"/>
+        <path d="M-5 115C110 200 151 53 91 86S145 185 222 61" strokeDasharray="8 8" />
+        <path d="M196 39 286 9 248 83 229 54Z" fill="#fffdf4" />
+        <path d="M229 54 286 9 218 48 220 73Z" fill="#accff7" />
+        <path d="M220 73 235 63 229 54Z" fill="#15223a" />
       </svg>
       <svg className={s.wisps} viewBox="0 0 1440 840" preserveAspectRatio="none" fill="white">
         <defs>
-          <path id="spark" d="M0-16Q1-1 12 0Q1 1 0 16Q-1 1-12 0Q-1-1 0-16"/>
-          <path id="wisp" d="M0 40Q4 26 23 28Q42-11 74 19Q96 12 104 33Q130 29 138 40Z"/>
+          <path id="spark" d="M0-16Q1-1 12 0Q1 1 0 16Q-1 1-12 0Q-1-1 0-16" />
+          <path id="wisp" d="M0 40Q4 26 23 28Q42-11 74 19Q96 12 104 33Q130 29 138 40Z" />
         </defs>
-        <use href="#spark" x="294" y="110"/><use href="#spark" x="1200" y="450"/>
-        <use href="#spark" x="1270" y="127"/><use href="#spark" x="169" y="355"/>
-        <use href="#wisp" x="-35" y="45"/><use href="#wisp" x="1090" y="66"/>
-        <use href="#wisp" x="1290" y="390"/><use href="#wisp" x="236" y="520"/>
+        <use href="#spark" x="294" y="110" />
+        <use href="#spark" x="1200" y="450" />
+        <use href="#spark" x="1270" y="127" />
+        <use href="#spark" x="169" y="355" />
+        <use href="#wisp" x="-35" y="45" />
+        <use href="#wisp" x="1090" y="66" />
+        <use href="#wisp" x="1290" y="390" />
+        <use href="#wisp" x="236" y="520" />
       </svg>
     </div>
   );

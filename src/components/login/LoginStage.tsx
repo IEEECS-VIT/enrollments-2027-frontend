@@ -4,11 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { wipeTo } from "@/components/common/PageWipe";
 import { FILM_GRAIN } from "@/components/login/textures";
+import { ApiError } from "@/lib/api";
 import {
   mobileError,
   normaliseMobile,
+  resolveAuthSession,
   saveProfile,
   signInWithGoogle,
+  signOutPortal,
   usernameError,
 } from "@/lib/auth";
 import { ROUTES } from "@/lib/siteConfig";
@@ -436,7 +439,7 @@ interface SleeveProps {
   busy: boolean;
   username: string;
   mobile: string;
-  errors: { username?: string; mobile?: string };
+  errors: { username?: string; mobile?: string; form?: string };
   onUsername: (v: string) => void;
   onMobile: (v: string) => void;
   onSubmit: (e: FormEvent) => void;
@@ -534,15 +537,22 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
           </span>
         </div>
 
-        <button
-          type="submit"
-          disabled={busy}
-          tabIndex={open ? 0 : -1}
-          className="mt-auto flex cursor-pointer items-center justify-center gap-2 self-start rounded-full px-6 py-2.5 text-[12px] font-bold tracking-[0.25em] text-white active:translate-y-[1px] disabled:opacity-60"
-          style={{ background: INK, fontFamily: MONO }}
-        >
-          {busy ? "SAVING…" : "▶ SAVE & CONTINUE"}
-        </button>
+        <div className="mt-auto flex flex-col gap-1.5">
+          {errors.form && (
+            <span className="text-[12px]" style={{ ...MARKER, color: "#d4145a" }}>
+              {errors.form}
+            </span>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            tabIndex={open ? 0 : -1}
+            className="flex cursor-pointer items-center justify-center gap-2 self-start rounded-full px-6 py-2.5 text-[12px] font-bold tracking-[0.25em] text-white active:translate-y-[1px] disabled:opacity-60"
+            style={{ background: INK, fontFamily: MONO }}
+          >
+            {busy ? "SAVING…" : "▶ SAVE & CONTINUE"}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -564,15 +574,34 @@ export function LoginStage() {
   const [skip, setSkip] = useState(false);
   const [glitch, setGlitch] = useState(false);
   const [name, setName] = useState("");
+  const [rejectReason, setRejectReason] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [alreadySignedIn, setAlreadySignedIn] = useState(false);
 
   const [username, setUsername] = useState("");
   const [mobile, setMobile] = useState("");
-  const [errors, setErrors] = useState<{ username?: string; mobile?: string }>({});
+  const [errors, setErrors] = useState<{ username?: string; mobile?: string; form?: string }>({});
 
   const audio = useTurntableAudio();
 
   useEffect(() => {
     aliveRef.current = true;
+    void resolveAuthSession()
+      .then((session) => {
+        if (!aliveRef.current) return;
+        if (session.status === "registered") {
+          setName(session.user.username ?? session.user.email);
+          setAngle(DROP_ANGLE);
+          setAlreadySignedIn(true);
+          setPhase("welcome");
+        } else if (session.status === "registration_required") {
+          setAngle(DROP_ANGLE);
+          setPhase("sleeve");
+        }
+      })
+      .catch(() => {
+        // Ignore silent session check failures on initial load.
+      });
     return () => {
       aliveRef.current = false;
     };
@@ -595,37 +624,62 @@ export function LoginStage() {
   const spinning = phase !== "idle";
 
   const drop = async () => {
+    setRejectReason(null);
+    setAuthError(null);
+    setAlreadySignedIn(false);
     setAngle(DROP_ANGLE);
     setPhase("reading");
     void audio.play();
-    await wait(900);
 
-    const [result] = await Promise.all([signInWithGoogle(), wait(2200)]);
+    // Trigger Firebase popup immediately inside the user gesture before awaiting animation delays.
+    const authPromise = signInWithGoogle();
 
-    if (result.status === "not_listed") {
-      audio.scratch();
-      setSkip(true);
-      setGlitch(true);
-      setPhase("rejected");
-      await wait(500);
-      setSkip(false);
-      setAngle(0);
-      await wait(500);
-      setGlitch(false);
-      return;
-    }
-
-    if (result.user.username) {
-      setName(result.user.username);
-      setPhase("welcome");
-      await wait(2400);
-      await audio.fadeOut();
+    try {
+      const [result] = await Promise.all([authPromise, wait(2200)]);
       if (!aliveRef.current) return;
-      wipeTo(ROUTES.DOMAINS);
-      return;
-    }
 
-    setPhase("sleeve");
+      if (result.status === "not_listed") {
+        audio.scratch();
+        setRejectReason(result.reason ?? null);
+        setSkip(true);
+        setGlitch(true);
+        setPhase("rejected");
+        await wait(500);
+        if (!aliveRef.current) return;
+        setSkip(false);
+        setAngle(0);
+        await wait(500);
+        if (!aliveRef.current) return;
+        setGlitch(false);
+        return;
+      }
+
+      if (result.status === "registered") {
+        setName(result.user.username ?? result.user.email);
+        setPhase("welcome");
+        await wait(2400);
+        await audio.fadeOut();
+        if (!aliveRef.current) return;
+        wipeTo(ROUTES.DOMAINS);
+        return;
+      }
+
+      setPhase("sleeve");
+    } catch (err) {
+      if (!aliveRef.current) return;
+      setAngle(0);
+      setPhase("idle");
+      const code = (err as { code?: string } | null)?.code;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        setAuthError("Sign-in popup closed. Drop the needle to try again.");
+      } else if (err instanceof ApiError) {
+        setAuthError(err.detail ?? err.message);
+      } else if (err instanceof Error) {
+        setAuthError(err.message);
+      } else {
+        setAuthError("Could not complete Google sign-in.");
+      }
+    }
   };
 
   // Drag the arm across and let go past halfway to drop it, or just click it.
@@ -674,16 +728,41 @@ export function LoginStage() {
     setErrors(next);
     if (next.username || next.mobile) return;
     setPhase("saving");
-    await Promise.all([
-      saveProfile({ username: username.trim(), mobile: normaliseMobile(mobile) }),
-      wait(1200),
-    ]);
-    setName(username.trim());
-    setPhase("done");
-    await wait(1800);
-    await audio.fadeOut();
-    if (!aliveRef.current) return;
-    wipeTo(ROUTES.DOMAINS);
+
+    const cleanUsername = username.trim().toLowerCase();
+    try {
+      await Promise.all([
+        saveProfile({ username: cleanUsername, mobile: normaliseMobile(mobile) }),
+        wait(1200),
+      ]);
+      if (!aliveRef.current) return;
+      setName(cleanUsername);
+      setPhase("done");
+      await wait(1800);
+      await audio.fadeOut();
+      if (!aliveRef.current) return;
+      wipeTo(ROUTES.DOMAINS);
+    } catch (err) {
+      if (!aliveRef.current) return;
+      setPhase("sleeve");
+      if (err instanceof ApiError) {
+        if (err.status === 409 && err.detail === "username_taken") {
+          setErrors({ username: "username already taken" });
+          return;
+        }
+        if (err.status === 409 && err.detail === "already_registered") {
+          setName(cleanUsername);
+          setPhase("done");
+          await wait(1400);
+          if (!aliveRef.current) return;
+          wipeTo(ROUTES.DOMAINS);
+          return;
+        }
+        setErrors({ form: err.detail ?? err.message });
+        return;
+      }
+      setErrors({ form: err instanceof Error ? err.message : "Could not save profile." });
+    }
   };
 
   return (
@@ -743,9 +822,16 @@ export function LoginStage() {
 
           <div aria-live="polite" className="absolute" style={{ left: 692, top: 190, width: 340, color: INK }}>
             {phase === "idle" && (
-              <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                Use the needle to sign in with Google.
-              </p>
+              <div>
+                <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
+                  Use the needle to sign in with Google.
+                </p>
+                {authError && (
+                  <p className="mt-2 max-w-[300px] text-[13px] leading-relaxed" style={{ ...MARKER, color: "#d4145a" }}>
+                    {authError}
+                  </p>
+                )}
+              </div>
             )}
             {phase === "reading" && (
               <p className="text-[13px] tracking-[0.2em]" style={{ fontFamily: MONO }}>
@@ -758,15 +844,43 @@ export function LoginStage() {
                   scratch! not on the list
                 </p>
                 <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                  That Google account isn&apos;t on the enrollment list. Drop the needle again with the email you
-                  enrolled with.
+                  {rejectReason ??
+                    "That Google account isn't on the enrollment list. Drop the needle again with the email you enrolled with."}
                 </p>
               </div>
             )}
             {phase === "welcome" && (
-              <p className="text-[36px] leading-tight" style={MARKER}>
-                welcome back, {name} ♪
-              </p>
+              <div>
+                <p className="text-[36px] leading-tight" style={MARKER}>
+                  welcome back, {name} ♪
+                </p>
+                {alreadySignedIn && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3" style={{ fontFamily: MONO }}>
+                    <button
+                      type="button"
+                      onClick={() => wipeTo(ROUTES.DOMAINS)}
+                      className="cursor-pointer rounded-full bg-[#111111] px-4 py-2 text-[11px] font-bold tracking-[0.2em] text-white"
+                    >
+                      DOMAINS →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void signOutPortal().then(() => {
+                          if (!aliveRef.current) return;
+                          setAlreadySignedIn(false);
+                          setName("");
+                          setAngle(0);
+                          setPhase("idle");
+                        });
+                      }}
+                      className="cursor-pointer text-[11px] underline underline-offset-4"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
             {phase === "done" && (
               <p className="text-[36px] leading-tight" style={MARKER}>
