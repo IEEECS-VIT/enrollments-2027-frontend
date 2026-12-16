@@ -39,6 +39,15 @@ export function AboutStage() {
   const [built, setBuilt] = useState(false);
 
   useEffect(() => {
+    const prev = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+    return () => {
+      history.scrollRestoration = prev;
+    };
+  }, []);
+
+  useEffect(() => {
     const id = window.setTimeout(() => setTimedOut(true), 20000);
     return () => window.clearTimeout(id);
   }, []);
