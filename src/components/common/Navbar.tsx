@@ -9,9 +9,10 @@ import { ArrowUpRightIcon } from "@/components/common/Icons";
 export function Navbar() {
   const pathname = usePathname();
   const isLoginRoute = pathname === ROUTES.LOGIN;
+  const pinned = pathname === ROUTES.ABOUT;
 
   return (
-    <header className="relative z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]">
+    <header className={`${pinned ? "sticky top-0" : "relative"} z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]`}>
       <div className="mx-auto flex h-full w-full items-center justify-between gap-2 px-2 sm:px-6 lg:px-10 xl:px-14">
         <BrandLogo />
 

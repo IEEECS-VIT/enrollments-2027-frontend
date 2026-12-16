@@ -6,95 +6,108 @@ import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { InstantCamera, type CameraRig } from "@/components/about/three/InstantCamera";
 import { PRINT, Print } from "@/components/about/three/Print";
-import { PHASE } from "@/components/about/phases";
+import { CARD_MOVE, type AboutProgress } from "@/components/about/phases";
+import { ABOUT_CARDS } from "@/components/about/copy";
 
 export interface AboutCanvasProps {
-  progress: MutableRefObject<number>;
+  progress: MutableRefObject<AboutProgress>;
   reduced: boolean;
   onReady: () => void;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const span = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 const VIEWS = {
-  wide: { pos: new THREE.Vector3(-3.2, 3.6, 7.8), look: new THREE.Vector3(1.2, 0.8, 0) },
-  built: { pos: new THREE.Vector3(-1.6, 1.9, 6.6), look: new THREE.Vector3(1.35, 0.8, 0) },
-  eject: { pos: new THREE.Vector3(-1.1, 1.75, 6.3), look: new THREE.Vector3(1.4, 0.62, 0.5) },
-  final: { pos: new THREE.Vector3(-0.6, 1.6, 7.6), look: new THREE.Vector3(2.15, 0.95, 0.4) },
-  final2: { pos: new THREE.Vector3(-0.4, 1.65, 8.5), look: new THREE.Vector3(2.65, 0.95, 0.4) },
-  portrait: { pos: new THREE.Vector3(-0.3, 2.3, 8.2), look: new THREE.Vector3(0.6, 0.55, 0.6) },
+  wide: { pos: new THREE.Vector3(-3.2, 3.6, 7.8), look: new THREE.Vector3(1.0, 0.8, 0) },
+  built: { pos: new THREE.Vector3(-1.4, 1.9, 6.4), look: new THREE.Vector3(0.9, 0.8, 0) },
+  eject: { pos: new THREE.Vector3(-0.9, 1.75, 6.2), look: new THREE.Vector3(1.0, 0.7, 0.8) },
+  focus: { pos: new THREE.Vector3(0.2, 1.75, 8.1), look: new THREE.Vector3(1.35, 1.35, 3.4) },
+  portrait: { pos: new THREE.Vector3(0.7, 3.0, 11.0), look: new THREE.Vector3(0.75, 0.2, 2.6) },
+  wideP: { pos: new THREE.Vector3(-2.6, 4.4, 13.5), look: new THREE.Vector3(0.3, 0.9, 0) },
+  builtP: { pos: new THREE.Vector3(-0.6, 2.4, 10.5), look: new THREE.Vector3(0.3, 0.9, 0) },
+  ejectP: { pos: new THREE.Vector3(-0.2, 2.4, 10.0), look: new THREE.Vector3(0.45, 0.7, 0.8) },
 };
 
-const HELD = {
-  team: { pos: new THREE.Vector3(1.55, 1.2, 2.9), tilt: -0.06, twist: -0.45, scale: 1.12 },
-  turn: { pos: new THREE.Vector3(2.62, 1.02, 3.15), tilt: 0.07, twist: 0.4, scale: 1.12 },
-  teamPortrait: { pos: new THREE.Vector3(-0.05, 0.05, 3.9), tilt: -0.07, twist: -0.4, scale: 1.15 },
-  turnPortrait: { pos: new THREE.Vector3(1.0, -0.05, 4.2), tilt: 0.08, twist: 0.4, scale: 1.15 },
+const FOCUS = {
+  land: { pos: new THREE.Vector3(1.6, 1.42, 3.4), scale: 1.55 },
+  portrait: { pos: new THREE.Vector3(0.8, 0.9, 6.0), scale: 1.1 },
 };
 
 const YAW = 0.36;
 const UP = new THREE.Vector3(0, 1, 0);
 const TURN = new THREE.Quaternion().setFromAxisAngle(UP, YAW);
 
-type Held = (typeof HELD)[keyof typeof HELD];
-
 interface Scratch {
   out: THREE.Vector3;
   q: THREE.Quaternion;
-  q2: THREE.Quaternion;
   e: THREE.Euler;
   o: THREE.Object3D;
 }
 
-function placePrint(pr: THREE.Group, rig: CameraRig, S: Scratch, eject: number, lift: number, dev: number, write: number, held: Held, viewer: THREE.Vector3) {
+function cardMove(c: number, k: number) {
+  return clamp01((c - k) / CARD_MOVE);
+}
+
+function placeCard(pr: THREE.Group, rig: CameraRig, S: Scratch, a: number, behind: number, focus: { pos: THREE.Vector3; scale: number }, viewer: THREE.Vector3, k: number) {
+  const eject = easeInOut(clamp01(a / 0.35));
+  const lift = easeInOut(clamp01((a - 0.35) / 0.65));
   const s = rig.slot.center;
   const inside = s.z - PRINT.h / 2 - 0.04;
   const outZ = s.z + PRINT.h / 2 - 0.16;
   S.out.set(s.x, s.y - eject * 0.03, THREE.MathUtils.lerp(inside, outZ, eject)).applyAxisAngle(UP, YAW);
   S.e.set(-Math.PI / 2 + 0.08 * eject, 0, 0);
   S.q.setFromEuler(S.e).premultiply(TURN);
-  S.o.position.copy(held.pos);
+
+  const m = behind / (1 + 0.3 * behind);
+  S.o.position.copy(focus.pos);
   S.o.lookAt(viewer);
-  S.o.rotateZ(held.tilt);
-  S.q2.copy(S.o.quaternion);
-  pr.position.lerpVectors(S.out, held.pos, lift);
-  pr.position.y += Math.sin(lift * Math.PI) * 0.25;
-  pr.quaternion.slerpQuaternions(S.q, S.q2, lift);
-  pr.rotateY(Math.sin(lift * Math.PI) * held.twist);
-  pr.scale.setScalar(THREE.MathUtils.lerp(1, held.scale, lift));
-  pr.visible = eject > 0.001;
+  S.o.translateX(0.62 * m);
+  S.o.translateY(-0.08 * m);
+  S.o.translateZ(-0.16 * behind);
+  S.o.rotateZ(-0.05 - 0.16 * m + (k % 2 ? 0.02 : -0.02));
+
+  pr.position.lerpVectors(S.out, S.o.position, lift);
+  const arc = Math.sin(lift * Math.PI);
+  pr.position.y += arc * 0.3;
+  S.out.subVectors(viewer, focus.pos).normalize();
+  pr.position.addScaledVector(S.out, arc * 1.1);
+  pr.quaternion.slerpQuaternions(S.q, S.o.quaternion, lift);
+  pr.rotateY(Math.sin(lift * Math.PI) * -0.4);
+  pr.scale.setScalar(THREE.MathUtils.lerp(1, focus.scale * (1 - 0.07 * m), lift));
+  pr.visible = eject > 0.001 && behind < 4.5;
+
+  const dev = clamp01((a - 0.45) / 0.55);
   const photo = pr.getObjectByName("photo") as THREE.Mesh | undefined;
   const u = (photo?.material as THREE.ShaderMaterial | undefined)?.userData.u;
   if (u) u.uDev.value = dev;
   const cap = pr.getObjectByName("caption") as THREE.Mesh | undefined;
-  if (cap) (cap.material as THREE.MeshBasicMaterial).opacity = write;
+  if (cap) (cap.material as THREE.MeshBasicMaterial).opacity = clamp01((a - 0.8) / 0.2);
+  return lift;
 }
 
 function Rig({ progress, reduced, onReady }: AboutCanvasProps) {
   const cam = useRef<CameraRig>(null);
-  const team = useRef<THREE.Group>(null);
-  const turn = useRef<THREE.Group>(null);
+  const cards = useRef<(THREE.Group | null)[]>([]);
   const { camera, size } = useThree();
   const ready = useRef(false);
+  const smooth = useRef(-1);
   const tmp = useRef({
     pos: new THREE.Vector3(),
     look: new THREE.Vector3(),
-    viewer: new THREE.Vector3(),
-    s: { out: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), e: new THREE.Euler(), o: new THREE.Object3D() },
+    s: { out: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler(), o: new THREE.Object3D() },
   });
 
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const rig = cam.current;
-    const p1 = team.current;
-    const p2 = turn.current;
-    if (!rig || !p1 || !p2) return;
+    if (!rig) return;
     const T = tmp.current;
     const t = state.clock.elapsedTime;
-    const p = progress.current;
+    const target = progress.current.cards;
+    smooth.current = smooth.current < 0 || reduced ? target : THREE.MathUtils.damp(smooth.current, target, 4.5, dt);
+    const c = smooth.current;
+    const build = progress.current.build;
 
-    const build = span(p, PHASE.build);
     for (const pc of rig.pieces) {
       const local = easeInOut(clamp01((build - pc.start) / 0.42));
       const k = 1 - local;
@@ -103,28 +116,35 @@ function Rig({ progress, reduced, onReady }: AboutCanvasProps) {
       pc.pivot.rotation.set(pc.spin.x * k, pc.spin.y * k, pc.spin.z * k);
     }
 
-    const eject = easeInOut(span(p, PHASE.eject));
-    const lift = easeInOut(span(p, PHASE.lift));
-    const eject2 = easeInOut(span(p, PHASE.eject2));
-    const lift2 = easeInOut(span(p, PHASE.lift2));
     const portrait = size.width < size.height;
-    const end = portrait ? VIEWS.portrait : VIEWS.final;
-    const end2 = portrait ? VIEWS.portrait : VIEWS.final2;
+    const view = portrait ? VIEWS.portrait : VIEWS.focus;
+    const focus = portrait ? FOCUS.portrait : FOCUS.land;
+    const n = ABOUT_CARDS.length;
+    let firstEject = 0;
+    let firstLift = 0;
+    for (let k = 0; k < n; k++) {
+      const pr = cards.current[k];
+      if (!pr) continue;
+      const a = cardMove(c, k);
+      let behind = 0;
+      for (let j = k + 1; j < n; j++) behind += easeInOut(clamp01((cardMove(c, j) - 0.35) / 0.65));
+      const lift = placeCard(pr, rig, T.s, a, behind, focus, view.pos, k);
+      if (k === 0) {
+        firstEject = easeInOut(clamp01(a / 0.35));
+        firstLift = lift;
+      }
+    }
 
-    T.viewer.copy(end2.pos);
-    placePrint(p1, rig, T.s, eject, lift, span(p, PHASE.develop), span(p, PHASE.write), portrait ? HELD.teamPortrait : HELD.team, T.viewer);
-    placePrint(p2, rig, T.s, eject2, lift2, span(p, PHASE.develop2), span(p, PHASE.write2), portrait ? HELD.turnPortrait : HELD.turn, T.viewer);
-
-    const b1 = easeInOut(clamp01(build * 1.15));
-    T.pos.lerpVectors(VIEWS.wide.pos, VIEWS.built.pos, b1);
-    T.look.lerpVectors(VIEWS.wide.look, VIEWS.built.look, b1);
-    T.pos.lerp(VIEWS.eject.pos, eject);
-    T.look.lerp(VIEWS.eject.look, eject);
-    T.pos.lerp(end.pos, lift);
-    T.look.lerp(end.look, lift);
-    T.pos.lerp(end2.pos, eject2);
-    T.look.lerp(end2.look, eject2);
-    if (portrait) T.pos.z += 2.2;
+    const wide = portrait ? VIEWS.wideP : VIEWS.wide;
+    const built = portrait ? VIEWS.builtP : VIEWS.built;
+    const eject = portrait ? VIEWS.ejectP : VIEWS.eject;
+    const b1 = easeInOut(clamp01(build * 1.1));
+    T.pos.lerpVectors(wide.pos, built.pos, b1);
+    T.look.lerpVectors(wide.look, built.look, b1);
+    T.pos.lerp(eject.pos, firstEject);
+    T.look.lerp(eject.look, firstEject);
+    T.pos.lerp(view.pos, firstLift);
+    T.look.lerp(view.look, firstLift);
     if (!reduced) {
       T.pos.x += Math.sin(t * 0.35) * 0.06;
       T.pos.y += Math.sin(t * 0.5) * 0.03;
@@ -143,8 +163,17 @@ function Rig({ progress, reduced, onReady }: AboutCanvasProps) {
       <group rotation-y={YAW}>
         <InstantCamera ref={cam} />
       </group>
-      <Print ref={team} kind="team" />
-      <Print ref={turn} kind="turn" />
+      {ABOUT_CARDS.map((card, i) => (
+        <Print
+          key={card.title}
+          ref={(el) => {
+            cards.current[i] = el;
+          }}
+          card={card}
+          index={i}
+          total={ABOUT_CARDS.length}
+        />
+      ))}
     </>
   );
 }
@@ -169,11 +198,9 @@ export default function AboutCanvas(props: AboutCanvasProps) {
     <Canvas
       dpr={[1, 2]}
       camera={{ fov: 32, near: 0.1, far: 60, position: [3.4, 2.9, 5.2] }}
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+      gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       style={{ touchAction: "pan-y" }}
     >
-      <color attach="background" args={["#ebe6de"]} />
-      <fog attach="fog" args={["#ebe6de", 9, 22]} />
       <Lights />
       <ContactShadows position={[0, 0.001, 0]} scale={9} blur={2.6} opacity={0.42} far={3} resolution={512} color="#4a3f33" />
       <Suspense fallback={null}>

@@ -184,3 +184,39 @@ body {
   .chapter-in { animation: none; }
   .load-bar { animation: none; width: 100%; }
 }
+
+.about-arrow {
+  animation: about-arrow-bob 1.6s ease-in-out 1.4s infinite;
+}
+.about-arrow-draw,
+.about-arrow-head {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: about-arrow-draw 0.9s cubic-bezier(0.6, 0, 0.3, 1) 0.3s forwards;
+}
+.about-arrow-head {
+  animation-delay: 1.05s;
+  animation-duration: 0.35s;
+}
+@keyframes about-arrow-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes about-arrow-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-arrow,
+  .about-arrow-draw,
+  .about-arrow-head {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
