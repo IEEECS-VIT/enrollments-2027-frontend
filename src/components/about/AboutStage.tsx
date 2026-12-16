@@ -7,6 +7,7 @@ import { BUILD_SECONDS, CARD_MOVE, type AboutProgress } from "@/components/about
 import { ABOUT_CARDS } from "@/components/about/copy";
 import { TopoBackdrop } from "@/components/about/TopoBackdrop";
 import { ROUTES } from "@/lib/siteConfig";
+import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 
 const AboutCanvas = dynamic(() => import("@/components/about/three/AboutCanvas"), { ssr: false });
 
@@ -96,15 +97,11 @@ export function AboutStage() {
           <p className={`mt-3 font-chip text-[11px] tracking-[0.25em] text-[#15171C]/55 ${fade(!built)}`}>PUTTING THE CAMERA TOGETHER…</p>
         </div>
 
-        <div aria-hidden="true" className={`pointer-events-none absolute bottom-[7%] left-1/2 flex -translate-x-1/2 flex-col items-center md:bottom-[16%] md:left-[70%] ${fade(built && focused < 0)}`}>
-          <span className="-rotate-3 font-marker text-[clamp(1.3rem,2.2vw,1.9rem)] leading-none text-[#15171C]">scroll down</span>
-          {built && (
-          <svg viewBox="0 0 80 120" className="about-arrow mt-1 h-[clamp(4.5rem,9vh,6.5rem)] w-auto overflow-visible">
-            <path className="about-arrow-draw" pathLength={1} d="M38 6 C 22 30, 58 48, 40 74 C 34 84, 38 96, 40 108" fill="none" stroke="#F27A1A" strokeWidth={7} strokeLinecap="round" />
-            <path className="about-arrow-head" pathLength={1} d="M22 92 L 40 110 L 58 90" fill="none" stroke="#F27A1A" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          )}
-        </div>
+        <p className={`pointer-events-none absolute bottom-[8%] left-1/2 z-10 flex -translate-x-1/2 -rotate-2 items-center gap-1 whitespace-nowrap bg-[#eee6d8]/90 px-1 font-marker text-base sm:text-lg md:bottom-[16%] md:left-[70%] ${fade(built && focused < 0)}`}>
+          <span className="pointer-coarse:hidden">Scroll down for the story</span>
+          <span className="hidden pointer-coarse:inline">Swipe up for the story</span>
+          <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />
+        </p>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-8 flex flex-col items-center gap-3">
           <p className={`font-chip text-[11px] tracking-[0.3em] text-[#15171C]/60 ${fade(focused >= 0 && !last)}`}>SCROLL FOR THE NEXT ONE ↓</p>
