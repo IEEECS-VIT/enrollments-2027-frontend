@@ -175,7 +175,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ABOUT,
     tabX: 640,
     title: "Who we are",
-    blurb: "The IEEE Computer Society student chapter at VIT Vellore, building together since 2018.",
+    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2018.",
   },
   {
     id: "domains",
@@ -183,7 +183,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.DOMAINS,
     tabX: 110,
     title: "Tech · Design · Management",
-    blurb: "Three domains, one chapter. Find the one that fits you.",
+    blurb: "Three domains. Find the one that fits you.",
   },
   {
     id: "events",
@@ -191,7 +191,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.EVENTS,
     tabX: 600,
     title: "What we run",
-    blurb: "Workshops, hackathons and talks all through the year.",
+    blurb: "Workshops, hackathons and talks all year.",
   },
   {
     id: "enroll",
@@ -199,7 +199,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ENROLL,
     tabX: 160,
     title: "Enrollments 2027",
-    blurb: "Pick your domains and send in your application.",
+    blurb: "Pick your domains and apply.",
   },
   {
     id: "contact",
@@ -207,7 +207,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.CONTACT,
     tabX: 560,
     title: "Get in touch",
-    blurb: "Questions about enrollments? Reach the IEEE-CS VIT team.",
+    blurb: "Questions? Reach the IEEE-CS VIT team.",
   },
 ];
 
@@ -236,24 +236,21 @@ export const DOMAINS: readonly DomainInfo[] = [
     id: "tech",
     label: "TECH",
     tagline: "Build what others use.",
-    description:
-      "Web, AI/ML, competitive coding and app work. Ship real projects and take part in hackathons.",
+    description: "Ship real projects and compete in hackathons.",
     areas: ["Web", "AI / ML", "CC", "App"],
   },
   {
     id: "management",
     label: "MANAGEMENT",
     tagline: "Run the show.",
-    description:
-      "Plan and run our events, and bring people to them through publicity and media.",
+    description: "Run chapter events and lead publicity and media.",
     areas: ["PnM", "Events"],
   },
   {
     id: "design",
     label: "DESIGN",
     tagline: "Make it look and feel right.",
-    description:
-      "Design how our products work and cut the videos that show them off.",
+    description: "Shape product interfaces and edit event films.",
     areas: ["UI / UX", "Video editing"],
   },
 ];

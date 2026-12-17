@@ -121,7 +121,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
           </svg>
         </h1>
         <p aria-live="polite" className="-rotate-2 bg-[#e4f24a] px-3 py-1 font-marker text-sm sm:text-lg">
-          {chosen.length}/{MAX_DOMAINS} domains · {picks.length} {picks.length === 1 ? "subdomain" : "subdomains"} picked
+          {chosen.length}/{MAX_DOMAINS} domains · {picks.length} picked
         </p>
       </header>
       {disc && sub ? (
@@ -169,7 +169,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
                 {added ? "Remove" : "Add"} {sub.name}
               </button>
             </div>
-            {locked && <p className="mt-2 text-sm">You’ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
+            {locked && <p className="mt-2 text-sm">Max {MAX_DOMAINS} domains picked. Remove one to add {disc.name}.</p>}
           </div>
         </div>
       ) : (
