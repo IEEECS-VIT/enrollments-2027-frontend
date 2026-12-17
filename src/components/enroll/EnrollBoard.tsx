@@ -121,7 +121,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
           </svg>
         </h1>
         <p aria-live="polite" className="-rotate-2 bg-[#e4f24a] px-3 py-1 font-marker text-sm sm:text-lg">
-          {chosen.length}/{MAX_DOMAINS} domains · {picks.length} picked
+          {picks.length ? `${chosen.length}/${MAX_DOMAINS} domains · ${picks.length} picked` : "Nothing is selected"}
         </p>
       </header>
       {disc && sub ? (
