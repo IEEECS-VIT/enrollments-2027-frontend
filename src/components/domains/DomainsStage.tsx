@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { isWipingTo, wipeTo } from "@/components/common/PageWipe";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
@@ -70,6 +71,7 @@ function depthOf(slot: number, offset: number) {
 
 export function DomainsStage() {
   const router = useRouter();
+  const [returning] = useState(() => isWipingTo(ROUTES.DOMAINS));
   const rootRef = useRef<HTMLElement>(null);
   const diskRefs = useRef<(HTMLDivElement | null)[]>([]);
   const detailRef = useRef<HTMLDivElement>(null);
@@ -106,9 +108,10 @@ export function DomainsStage() {
     const m = motion.current;
     const settle = gsap.parseEase("expo.out");
     let lastFront = -1;
-    let entered = reduce ? 1 : 0;
+    let entered = reduce || returning ? 1 : 0;
 
     const tick = (_time: number, deltaMs: number) => {
+      if (deltaMs && document.documentElement.dataset.slide) return;
       const dt = Math.min(deltaMs / 1000, 0.05);
       entered = Math.min(1, entered + dt / 1.2);
       if (!m.steering) {
@@ -133,9 +136,10 @@ export function DomainsStage() {
         setFront(nearest);
       }
     };
+    if (returning) tick(0, 0);
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, []);
+  }, [returning]);
 
   const nudge = useCallback((direction: number) => {
     if (openRef.current !== null) return;
@@ -165,6 +169,7 @@ export function DomainsStage() {
     const el = diskRefs.current[slot];
     if (!el || openRef.current !== null) return;
     openRef.current = slot;
+    router.prefetch(`${ROUTES.ENROLL}?domain=${DOMAINS[slot % DOMAINS.length].id}`);
     setOpenSlot(slot);
     setVariant({
       accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
@@ -191,7 +196,7 @@ export function DomainsStage() {
       { autoAlpha: 0, x: 60, rotate: 5 },
       { autoAlpha: 1, x: 0, rotate: 1.5, duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.15, ease: "power3.out" },
     );
-  }, []);
+  }, [router]);
 
   const closeDisk = useCallback(() => {
     const slot = openRef.current;
@@ -421,7 +426,7 @@ export function DomainsStage() {
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
-            onApply={() => router.push(`${ROUTES.ENROLL}?domain=${domain.id}`)}
+            onApply={() => wipeTo(`${ROUTES.ENROLL}?domain=${domain.id}`)}
           />
         )}
         </div>
