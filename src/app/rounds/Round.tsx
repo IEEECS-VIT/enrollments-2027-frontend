@@ -30,15 +30,42 @@ type Subdomain = Domain["subs"][number];
 export function Round({ domain }: { domain: Domain }) {
   const picks = useSyncExternalStore(picksStore.subscribe, picksStore.get, picksStore.server);
   const [choice, setChoice] = useState<string>();
+  const [confirming, setConfirming] = useState(false);
   const [started, setStarted] = useState(false);
+  const confirmTitle = useRef<HTMLHeadingElement>(null);
   const applied = (sub: Subdomain) => picks.includes(domain.id + ":" + sub.id);
   const selected = domain.subs.find(sub => sub.id === choice && applied(sub));
   const eligible = domain.subs.some(applied);
+  const selectedQuestions = selected ? questions[selected.id] : [];
+  const timedCount = selectedQuestions.filter(q => q.timed).length;
+
+  useEffect(() => {
+    if (confirming) confirmTitle.current?.focus({ preventScroll: true });
+  }, [confirming]);
 
   return <>
     <Sky sub={selected?.id} />
     {started && selected ? (
-      <Quiz key={selected.id} domain={domain} sub={selected} list={questions[selected.id]} />
+      <Quiz key={selected.id} domain={domain} sub={selected} list={selectedQuestions} />
+    ) : confirming && selected ? (
+      <article className={s.window}>
+        <div className={s.bar}>Round 01 / {domain.name} / {selected.name}</div>
+        <div className={s.body}>
+          <h1 ref={confirmTitle} tabIndex={-1}>Start Round 01 for {selected.name}?</h1>
+          <p>
+            This round has {selectedQuestions.length} {selectedQuestions.length === 1 ? "question" : "questions"}
+            {timedCount > 0 ? ` (${timedCount} timed)` : ""}. Timers begin as soon as you start, and answers lock when you advance.
+          </p>
+          <footer>
+            <button type="button" className="bg-white hover:bg-[#edf6ff]" onClick={() => setConfirming(false)}>
+              ← Back
+            </button>
+            <button type="button" className={s.primary} onClick={() => setStarted(true)}>
+              Confirm &amp; start →
+            </button>
+          </footer>
+        </div>
+      </article>
     ) : (
       <article className={s.window}>
         <div className={s.bar}>Round 01 / {domain.name}</div>
@@ -57,7 +84,7 @@ export function Round({ domain }: { domain: Domain }) {
           </fieldset>
           <footer>
             <Link className="underline" href="/domains">Back to domains</Link>
-            {eligible ? <button className={s.primary} disabled={!selected} onClick={() => setStarted(true)}>Start round →</button>
+            {eligible ? <button type="button" className={s.primary} disabled={!selected} onClick={() => setConfirming(true)}>Start round →</button>
               : <Link className={s.primary} href={`/enroll?domain=${domain.id}`}>Enroll in {domain.name} →</Link>}
           </footer>
         </div>
