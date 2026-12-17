@@ -225,3 +225,4 @@ html[data-slide]:not(.slide-running)::view-transition-new(stage) {
   .chapter-in { animation: none; }
   .load-bar { animation: none; width: 100%; }
 }
+
