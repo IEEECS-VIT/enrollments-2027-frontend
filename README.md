@@ -169,6 +169,7 @@ npm run build
 ## Credits
 
 - The cassette player on the Events page is adapted from ["Sony TPS-L2 Walkman"](https://sketchfab.com/3d-models/sony-tps-l2-walkman-465a4367bca54b26ad103d7d9db53625) by Avonsaku, licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Branding replaced.
+- The instant camera on the About page is adapted from ["Polaroid Camera"](https://sketchfab.com/3d-models/polaroid-camera-25424b0668804ae3a4d3c69a2cd17538) by Big guy, licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Branding replaced.
 
 ---
 

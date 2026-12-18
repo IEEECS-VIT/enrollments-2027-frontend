@@ -175,7 +175,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ABOUT,
     tabX: 640,
     title: "Who we are",
-    blurb: "The IEEE Computer Society student chapter at VIT Vellore, building together since 2018.",
+    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2018.",
   },
   {
     id: "domains",
@@ -183,7 +183,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.DOMAINS,
     tabX: 110,
     title: "Tech · Design · Management",
-    blurb: "Three domains, one chapter. Find the one that fits you.",
+    blurb: "Three domains. Find the one that fits you.",
   },
   {
     id: "events",
@@ -191,7 +191,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.EVENTS,
     tabX: 600,
     title: "What we run",
-    blurb: "Workshops, hackathons and talks all through the year.",
+    blurb: "Workshops, hackathons and talks all year.",
   },
   {
     id: "enroll",
@@ -199,7 +199,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ENROLL,
     tabX: 160,
     title: "Enrollments 2027",
-    blurb: "Pick your domains and send in your application.",
+    blurb: "Pick your domains and apply.",
   },
   {
     id: "contact",
@@ -207,7 +207,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.CONTACT,
     tabX: 560,
     title: "Get in touch",
-    blurb: "Questions about enrollments? Reach the IEEE-CS VIT team.",
+    blurb: "Questions? Reach the IEEE-CS VIT team.",
   },
 ];
 
@@ -223,37 +223,43 @@ export const DOMAINS_STAGE = {
   tab: { x: 562, y: 112, width: 324, height: 56 },
 } as const;
 
+export interface DomainArea {
+  name: string;
+  tagline: string;
+  description: string;
+}
+
 export interface DomainInfo {
   id: string;
   label: string;
-  tagline: string;
-  description: string;
-  areas: readonly string[];
+  areas: readonly DomainArea[];
 }
 
 export const DOMAINS: readonly DomainInfo[] = [
   {
     id: "tech",
     label: "TECH",
-    tagline: "Build what others use.",
-    description:
-      "Web, AI/ML, competitive coding and app work. Ship real projects and take part in hackathons.",
-    areas: ["Web", "AI / ML", "CC", "App"],
+    areas: [
+      { name: "Web", tagline: "Build for the browser.", description: "Create chapter websites and portals, from responsive interfaces to the APIs behind them." },
+      { name: "App", tagline: "Build for the small screen.", description: "Prototype and build mobile apps with interfaces designed for touch and everyday use." },
+      { name: "AI/ML", tagline: "Turn data into working features.", description: "Explore datasets, train models, and evaluate how they perform before using them in projects." },
+      { name: "CC", tagline: "Put projects online.", description: "Deploy chapter projects to cloud infrastructure and learn how to configure, monitor, and maintain them." },
+    ],
   },
   {
     id: "management",
     label: "MANAGEMENT",
-    tagline: "Run the show.",
-    description:
-      "Plan and run our events, and bring people to them through publicity and media.",
-    areas: ["PnM", "Events"],
+    areas: [
+      { name: "Events", tagline: "Run the show.", description: "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up." },
+      { name: "PNM", tagline: "Bring people to what we build.", description: "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events." },
+    ],
   },
   {
     id: "design",
     label: "DESIGN",
-    tagline: "Make it look and feel right.",
-    description:
-      "Design how our products work and cut the videos that show them off.",
-    areas: ["UI / UX", "Video editing"],
+    areas: [
+      { name: "UI/UX", tagline: "Make it look and feel right.", description: "Map user flows, design interfaces, and test prototypes to improve how chapter products work." },
+      { name: "Video Editing", tagline: "Tell the story in the edit.", description: "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics." },
+    ],
   },
 ];

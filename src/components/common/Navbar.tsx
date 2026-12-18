@@ -4,14 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { isDomainSlide, wipeTo } from "./PageWipe";
 import { ArrowUpRightIcon } from "@/components/common/Icons";
 
 export function Navbar() {
   const pathname = usePathname();
   const isLoginRoute = pathname === ROUTES.LOGIN;
+  const pinned = pathname === ROUTES.ABOUT;
 
   return (
-    <header className="relative z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]">
+    <header className={`${pinned ? "sticky top-0" : "relative"} z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]`}>
       <div className="mx-auto flex h-full w-full items-center justify-between gap-2 px-2 sm:px-6 lg:px-10 xl:px-14">
         <BrandLogo />
 
@@ -27,6 +29,12 @@ export function Navbar() {
                 <li key={item.id}>
                   <Link
                     href={item.href}
+                    onNavigate={(event) => {
+                      if (isDomainSlide(pathname, item.href)) {
+                        event.preventDefault();
+                        wipeTo(item.href);
+                      }
+                    }}
                     aria-current={isActive ? "page" : undefined}
                     className={`block font-mono text-[10px] sm:text-xs lg:text-sm tracking-[0.05em] px-1 py-1.5 lg:tracking-[0.12em] lg:px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
                       isActive

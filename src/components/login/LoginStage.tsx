@@ -835,7 +835,7 @@ export function LoginStage() {
             )}
             {phase === "reading" && (
               <p className="text-[13px] tracking-[0.2em]" style={{ fontFamily: MONO }}>
-                READING… CHECKING THE LIST
+                CHECKING THE LIST…
               </p>
             )}
             {phase === "rejected" && (
