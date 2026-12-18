@@ -30,22 +30,49 @@ type Subdomain = Domain["subs"][number];
 export function Round({ domain }: { domain: Domain }) {
   const picks = useSyncExternalStore(picksStore.subscribe, picksStore.get, picksStore.server);
   const [choice, setChoice] = useState<string>();
+  const [confirming, setConfirming] = useState(false);
   const [started, setStarted] = useState(false);
+  const confirmTitle = useRef<HTMLHeadingElement>(null);
   const applied = (sub: Subdomain) => picks.includes(domain.id + ":" + sub.id);
   const selected = domain.subs.find(sub => sub.id === choice && applied(sub));
   const eligible = domain.subs.some(applied);
+  const selectedQuestions = selected ? questions[selected.id] : [];
+  const timedCount = selectedQuestions.filter(q => q.timed).length;
+
+  useEffect(() => {
+    if (confirming) confirmTitle.current?.focus({ preventScroll: true });
+  }, [confirming]);
 
   return <>
     <Sky sub={selected?.id} />
     {started && selected ? (
-      <Quiz key={selected.id} domain={domain} sub={selected} list={questions[selected.id]} />
+      <Quiz key={selected.id} domain={domain} sub={selected} list={selectedQuestions} />
+    ) : confirming && selected ? (
+      <article className={s.window}>
+        <div className={s.bar}>Round 01 / {domain.name} / {selected.name}</div>
+        <div className={s.body}>
+          <h1 ref={confirmTitle} tabIndex={-1}>Start Round 01 for {selected.name}?</h1>
+          <p>
+            {selectedQuestions.length} {selectedQuestions.length === 1 ? "question" : "questions"}
+            {timedCount > 0 ? ` (${timedCount} timed)` : ""}. Timers start right away; answers lock on advance.
+          </p>
+          <footer>
+            <button type="button" className="bg-white hover:bg-[#edf6ff]" onClick={() => setConfirming(false)}>
+              ← Back
+            </button>
+            <button type="button" className={s.primary} onClick={() => setStarted(true)}>
+              Confirm &amp; start →
+            </button>
+          </footer>
+        </div>
+      </article>
     ) : (
       <article className={s.window}>
         <div className={s.bar}>Round 01 / {domain.name}</div>
         <div className={s.body}>
           <h1 id="pick">Choose a subdomain</h1>
-          <p>{eligible ? "Choose a subdomain you applied for. Some questions have a time limit."
-            : "You haven’t applied to any " + domain.name + " subdomains yet."}</p>
+          <p>{eligible ? "Pick an applied subdomain. Some questions are timed."
+            : "No " + domain.name + " subdomains applied yet."}</p>
           <fieldset aria-labelledby="pick" className={s.choices}>
             {domain.subs.map(sub => (
               <label key={sub.id}>
@@ -57,7 +84,7 @@ export function Round({ domain }: { domain: Domain }) {
           </fieldset>
           <footer>
             <Link className="underline" href="/domains">Back to domains</Link>
-            {eligible ? <button className={s.primary} disabled={!selected} onClick={() => setStarted(true)}>Start round →</button>
+            {eligible ? <button type="button" className={s.primary} disabled={!selected} onClick={() => setConfirming(true)}>Start round →</button>
               : <Link className={s.primary} href={`/enroll?domain=${domain.id}`}>Enroll in {domain.name} →</Link>}
           </footer>
         </div>
@@ -156,7 +183,7 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
         <div key={index} className={s.body} data-answered={!!answers[index]?.trim()}>
           {finished ? <>
             <h1 ref={title} tabIndex={-1}>Round complete</h1>
-            <p>You answered {count} of {list.length} questions. This preview keeps answers in this tab only.</p>
+            <p>Answered {count} of {list.length}. Preview saves in this tab only.</p>
             <Link href="/domains" className={s.primary}>Back to domains →</Link>
           </> : <>
             <div className={s.progress}>
@@ -180,7 +207,7 @@ function Quiz({ domain, sub, list }: { domain: Domain; sub: Subdomain; list: Que
               <p className="text-right text-sm">{answers[index].length} / 1000</p>
             </div>}
             <footer>
-              <span className="text-sm">Answers lock when you advance{timed && " or time runs out"}.</span>
+              <span className="text-sm">Answers lock on advance{timed && " or timeout"}.</span>
               <button className={s.primary} onClick={() => {
                 const now = Date.now();
                 setAttempt(current => current?.index === index ? advance(current, list, now, true) : current);

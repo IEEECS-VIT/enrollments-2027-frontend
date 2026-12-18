@@ -175,7 +175,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ABOUT,
     tabX: 640,
     title: "Who we are",
-    blurb: "The IEEE Computer Society student chapter at VIT Vellore, building together since 2018.",
+    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2018.",
   },
   {
     id: "domains",
@@ -183,7 +183,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.DOMAINS,
     tabX: 110,
     title: "Tech · Design · Management",
-    blurb: "Three domains, one chapter. Find the one that fits you.",
+    blurb: "Three domains. Find the one that fits you.",
   },
   {
     id: "events",
@@ -191,7 +191,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.EVENTS,
     tabX: 600,
     title: "What we run",
-    blurb: "Workshops, hackathons and talks all through the year.",
+    blurb: "Workshops, hackathons and talks all year.",
   },
   {
     id: "enroll",
@@ -199,7 +199,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ENROLL,
     tabX: 160,
     title: "Enrollments 2027",
-    blurb: "Pick your domains and send in your application.",
+    blurb: "Pick your domains and apply.",
   },
   {
     id: "contact",
@@ -207,7 +207,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.CONTACT,
     tabX: 560,
     title: "Get in touch",
-    blurb: "Questions about enrollments? Reach the IEEE-CS VIT team.",
+    blurb: "Questions? Reach the IEEE-CS VIT team.",
   },
 ];
 
