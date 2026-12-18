@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuthState } from "@/lib/auth";
 import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { isDomainSlide, wipeTo } from "./PageWipe";
@@ -9,8 +10,15 @@ import { ArrowUpRightIcon } from "@/components/common/Icons";
 
 export function Navbar() {
   const pathname = usePathname();
+  const auth = useAuthState();
   const isLoginRoute = pathname === ROUTES.LOGIN;
   const pinned = pathname === ROUTES.ABOUT;
+  const authLabel =
+    auth.status === "registered"
+      ? auth.user.username
+        ? `@${auth.user.username}`
+        : auth.user.name
+      : "Log in";
 
   return (
     <header className={`${pinned ? "sticky top-0" : "relative"} z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]`}>
@@ -59,7 +67,7 @@ export function Navbar() {
                 : "hover:bg-[#F7DE55]/45 hover:translate-x-0.5 hover:-translate-y-0.5"
             }`}
           >
-            <span className="font-marker text-sm">Log in</span>
+            <span className="font-marker text-sm">{authLabel}</span>
             <ArrowUpRightIcon className="h-5 w-5 lg:h-6 lg:w-6" />
           </Link>
         </nav>

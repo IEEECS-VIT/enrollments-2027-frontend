@@ -2,15 +2,54 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { isWipingTo, wipeTo } from "@/components/common/PageWipe";
-import { ROUTES } from "@/lib/siteConfig";
 import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
-import { CHIPS, MAX_DOMAINS, domainsOf, picksStore } from "@/lib/subdomains";
+import { ApiError } from "@/lib/api";
+import { useAuthState } from "@/lib/auth";
+import { ROUTES } from "@/lib/siteConfig";
+import {
+  enrollSubdomain,
+  refreshDashboard,
+  removeApplication,
+  usePortalData,
+} from "@/lib/portal";
+import {
+  CHIPS,
+  MAX_DOMAINS,
+  currentCycleApplications,
+  matchesChipDomain,
+  matchesChipSubdomain,
+} from "@/lib/subdomains";
 import styles from "./EnrollBoard.module.css";
 
 const Backdrop = dynamic(() => import("@/components/domains/DomainsBackdrop"), { ssr: false });
 const marks = { tech: "bolt", management: "star", design: "heart" } as const;
+
+function formatEnrollError(err: unknown): string {
+  if (!(err instanceof ApiError)) {
+    return err instanceof Error ? err.message : "Something went wrong. Please try again.";
+  }
+  switch (err.detail) {
+    case "enrollment_closed":
+      return "Enrollment is currently closed.";
+    case "domain_selection_disabled":
+      return "Domain selection is currently disabled.";
+    case "invalid_domain":
+    case "invalid_subdomain":
+      return "This domain or subdomain is not active in the portal catalog yet.";
+    case "application_already_exists":
+      return "You have already applied to this subdomain.";
+    case "domain_limit_exceeded":
+      return `Max ${MAX_DOMAINS} domains can be selected.`;
+    case "application_has_activity":
+    case "application_not_in_progress":
+    case "application_changed_or_started":
+      return "Cannot withdraw after round activity has started.";
+    default:
+      return err.detail;
+  }
+}
 
 function Disc({ disc, index }: { disc: typeof CHIPS[number]; index: number }) {
   return (
@@ -42,17 +81,32 @@ function Disc({ disc, index }: { disc: typeof CHIPS[number]; index: number }) {
 export function EnrollBoard({ domain }: { domain?: string }) {
   const [active, setActive] = useState(CHIPS.findIndex((c) => c.id === domain));
   const [track, setTrack] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const board = useRef<HTMLElement>(null);
   const loaded = useRef<HTMLDivElement>(null);
   const origin = useRef<DOMRect | null>(null);
   const [arriving, setArriving] = useState(() => isWipingTo(ROUTES.ENROLL));
-  const picks = useSyncExternalStore(picksStore.subscribe, picksStore.get, picksStore.server);
-  const chosen = domainsOf(picks);
+
+  const auth = useAuthState();
+  const portal = usePortalData();
+  const apps = currentCycleApplications(portal.dashboard, portal.config);
+  const findApp = (domainId: string, subId: string) =>
+    apps.find((a) => matchesChipDomain(a.domain_code, domainId) && matchesChipSubdomain(a.subdomain_code, subId));
+
+  const chosen = CHIPS.filter((c) => apps.some((a) => matchesChipDomain(a.domain_code, c.id))).map((c) => c.id);
   const disc = CHIPS[active];
   const sub = disc?.subs[track];
   const key = disc && sub ? `${disc.id}:${sub.id}` : "";
-  const added = picks.includes(key);
+  const matchedApp = disc && sub ? findApp(disc.id, sub.id) : undefined;
+  const added = Boolean(matchedApp);
+  const hasActivity = Boolean(matchedApp?.rounds.some((r) => r.started_at !== null || r.result !== null));
   const locked = disc && chosen.length >= MAX_DOMAINS && !chosen.includes(disc.id);
+
+  const enrollmentOpen = portal.config?.flags.enrollment_open ?? true;
+  const selectionEnabled = portal.config?.flags.domain_selection_enabled ?? true;
+  const canModify = enrollmentOpen && selectionEnabled;
+  const activeRoundNumber = portal.config?.active_round?.number ?? 1;
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -92,6 +146,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
 
   function select(index: number) {
     setArriving(false);
+    setActionError(null);
     origin.current = board.current?.querySelector(`[data-disc="${index}"]`)?.getBoundingClientRect() ?? null;
     setTrack(0);
     setActive(index);
@@ -100,6 +155,40 @@ export function EnrollBoard({ domain }: { domain?: string }) {
       if (index < 0) board.current?.querySelector(`[data-disc="${active}"]`)?.scrollIntoView({ block: "nearest" });
     });
   }
+
+  async function handleToggle() {
+    if (!disc || !sub || busy) return;
+    if (auth.status !== "registered") {
+      wipeTo(ROUTES.LOGIN);
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      if (matchedApp) {
+        await removeApplication(matchedApp.id);
+      } else {
+        await enrollSubdomain(disc.id, sub.id);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.detail === "application_already_exists") {
+        await refreshDashboard().catch(() => {});
+      } else {
+        setActionError(formatEnrollError(err));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const statusText =
+    auth.status === "loading" || portal.dashboardLoading
+      ? "Syncing…"
+      : auth.status !== "registered"
+        ? "Sign in to enroll"
+        : apps.length
+          ? `${chosen.length}/${MAX_DOMAINS} domains · ${apps.length} picked`
+          : "Nothing is selected";
 
   return (
     <section ref={board} className={styles.board} data-arriving={arriving} onKeyDown={(e) => {
@@ -121,7 +210,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
           </svg>
         </h1>
         <p aria-live="polite" className="-rotate-2 bg-[#e4f24a] px-3 py-1 font-marker text-sm sm:text-lg">
-          {picks.length ? `${chosen.length}/${MAX_DOMAINS} domains · ${picks.length} picked` : "Nothing is selected"}
+          {statusText}
         </p>
       </header>
       {disc && sub ? (
@@ -136,17 +225,29 @@ export function EnrollBoard({ domain }: { domain?: string }) {
             <h2 className={styles.heading}>{disc.name}</h2>
             <p className="mb-2 font-marker">Pick a subdomain</p>
             <div className={styles.tracks}>
-              {disc.subs.map((s, i) => (
-                <button type="button" key={s.id} data-track={i} aria-pressed={i === track} onClick={() => setTrack(i)}>
-                  <span className="font-chip text-xs">0{i + 1}</span> {s.name}
-                  {(i === track || picks.includes(`${disc.id}:${s.id}`)) && (
-                    <svg aria-hidden="true" className={styles.stroke} viewBox="0 0 180 12" preserveAspectRatio="none">
-                      <path pathLength="1" d="M3 8Q73 1 177 5L35 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-                    </svg>
-                  )}
-                  {picks.includes(`${disc.id}:${s.id}`) && <span className="ml-auto">✓<span className="sr-only"> picked</span></span>}
-                </button>
-              ))}
+              {disc.subs.map((s, i) => {
+                const picked = Boolean(findApp(disc.id, s.id));
+                return (
+                  <button
+                    type="button"
+                    key={s.id}
+                    data-track={i}
+                    aria-pressed={i === track}
+                    onClick={() => {
+                      setTrack(i);
+                      setActionError(null);
+                    }}
+                  >
+                    <span className="font-chip text-xs">0{i + 1}</span> {s.name}
+                    {(i === track || picked) && (
+                      <svg aria-hidden="true" className={styles.stroke} viewBox="0 0 180 12" preserveAspectRatio="none">
+                        <path pathLength="1" d="M3 8Q73 1 177 5L35 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                      </svg>
+                    )}
+                    {picked && <span className="ml-auto">✓<span className="sr-only"> picked</span></span>}
+                  </button>
+                );
+              })}
             </div>
             <div aria-live="polite" className="my-4 min-h-20">
               <div key={key} className={styles.notes}>
@@ -158,18 +259,36 @@ export function EnrollBoard({ domain }: { domain?: string }) {
               {added && (
                 <Link href={`/rounds?domain=${disc.id}`}
                   className="inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-2 border-[#111] bg-[#F7DE55] px-5 font-extrabold uppercase text-[#111] shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5">
-                  Go to Round 01 <MarkerDoodle kind="loopArrow" weight={3} className="size-6 shrink-0" />
+                  Go to Round {String(activeRoundNumber).padStart(2, "0")} <MarkerDoodle kind="loopArrow" weight={3} className="size-6 shrink-0" />
                 </Link>
               )}
-              <button type="button" disabled={locked} aria-pressed={added}
-                onClick={() => picksStore.set(added ? picks.filter((p) => p !== key) : [...picks, key])}
-                className={added
-                  ? "flex min-h-11 items-center text-sm font-semibold text-[#111]/70 underline underline-offset-4 hover:text-[#111]"
-                  : "min-h-12 bg-[#111] px-5 font-extrabold uppercase text-[#f7f3ea] hover:bg-[#333] disabled:opacity-50"}>
-                {added ? "Remove" : "Add"} {sub.name}
-              </button>
+              {auth.status !== "registered" && auth.status !== "loading" ? (
+                <button
+                  type="button"
+                  onClick={() => wipeTo(ROUTES.LOGIN)}
+                  className="min-h-12 bg-[#111] px-5 font-extrabold uppercase text-[#f7f3ea] hover:bg-[#333]"
+                >
+                  Sign in to add {sub.name}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || auth.status === "loading" || (!added && (locked || !canModify)) || (added && (hasActivity || !canModify))}
+                  aria-pressed={added}
+                  onClick={() => void handleToggle()}
+                  className={added
+                    ? "flex min-h-11 items-center text-sm font-semibold text-[#111]/70 underline underline-offset-4 hover:text-[#111] disabled:opacity-40"
+                    : "min-h-12 bg-[#111] px-5 font-extrabold uppercase text-[#f7f3ea] hover:bg-[#333] disabled:opacity-50"}
+                >
+                  {busy ? (added ? "Removing…" : "Adding…") : added ? `Remove ${sub.name}` : `Add ${sub.name}`}
+                </button>
+              )}
             </div>
             {locked && <p className="mt-2 text-sm">Max {MAX_DOMAINS} domains picked. Remove one to add {disc.name}.</p>}
+            {added && hasActivity && <p className="mt-2 text-sm text-[#111]/75">Round activity started — application cannot be withdrawn.</p>}
+            {!enrollmentOpen && <p className="mt-2 text-sm text-[#d4145a]">Enrollment is currently closed.</p>}
+            {enrollmentOpen && !selectionEnabled && <p className="mt-2 text-sm text-[#d4145a]">Domain selection is currently disabled.</p>}
+            {actionError && <p role="alert" className="mt-2 text-sm font-semibold text-[#d4145a]">{actionError}</p>}
           </div>
         </div>
       ) : (

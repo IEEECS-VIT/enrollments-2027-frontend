@@ -1,12 +1,19 @@
-// Login flow for the enrollment portal.
-//
-// Login is Google sign-in only: the backend checks the Google email against
-// the seeded list of people who enrolled. On first login the user also gives a
-// username (just for fun) and a mobile number (for the WhatsApp groups).
-//
-// The backend endpoints are not ready yet, so these are stand-ins that resolve
-// after a short delay. Add `?demo=reject` or `?demo=returning` to the /login
-// URL to try the other outcomes. Swap the bodies for real calls later.
+"use client";
+
+import { useSyncExternalStore } from "react";
+import {
+  ApiError,
+  fetchAuthMe,
+  postAuthLogin,
+  postAuthRegister,
+  type UserOut,
+} from "@/lib/api";
+import {
+  isFirebaseConfigured,
+  signInWithGooglePopup,
+  signOutFirebase,
+  subscribeFirebaseUser,
+} from "@/lib/firebase";
 
 export interface PortalUser {
   email: string;
@@ -15,45 +22,172 @@ export interface PortalUser {
 
 export type SignInResult =
   | { status: "ok"; user: PortalUser }
-  | { status: "not_listed" };
+  | { status: "not_listed"; reason?: string }
+  | { status: "cancelled" };
 
 export interface ProfileInput {
   username: string;
   mobile: string;
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export type AuthState =
+  | { status: "loading" }
+  | { status: "anonymous" }
+  | { status: "registration_required"; email: string; name: string | null }
+  | { status: "registered"; user: UserOut }
+  | { status: "not_listed"; email: string };
 
-function demoMode(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("demo");
+const SERVER_STATE: AuthState = { status: "loading" };
+
+let currentState: AuthState = { status: "loading" };
+const listeners = new Set<() => void>();
+let initialized = false;
+let manualFlowActive = false;
+
+function setAuthState(next: AuthState) {
+  currentState = next;
+  listeners.forEach((fn) => fn());
+}
+
+function ensureAuthListener() {
+  if (initialized || typeof window === "undefined") return;
+  initialized = true;
+
+  if (!isFirebaseConfigured()) {
+    setAuthState({ status: "anonymous" });
+    return;
+  }
+
+  subscribeFirebaseUser(async (fbUser) => {
+    if (manualFlowActive) return;
+
+    if (!fbUser) {
+      setAuthState({ status: "anonymous" });
+      return;
+    }
+
+    try {
+      const res = await fetchAuthMe();
+      if (manualFlowActive) return;
+
+      if (res.status === "registered" && res.user) {
+        setAuthState({ status: "registered", user: res.user });
+      } else if (res.status === "registration_required") {
+        setAuthState({
+          status: "registration_required",
+          email: res.profile?.email ?? fbUser.email ?? "",
+          name: res.profile?.name ?? fbUser.displayName ?? null,
+        });
+      } else {
+        await signOutFirebase().catch(() => {});
+        setAuthState({
+          status: "not_listed",
+          email: res.profile?.email ?? fbUser.email ?? "",
+        });
+      }
+    } catch (err) {
+      if (manualFlowActive) return;
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        await signOutFirebase().catch(() => {});
+        setAuthState({ status: "anonymous" });
+        return;
+      }
+      setAuthState({ status: "anonymous" });
+    }
+  });
+}
+
+export const authStore = {
+  subscribe(fn: () => void) {
+    ensureAuthListener();
+    listeners.add(fn);
+    return () => {
+      listeners.delete(fn);
+    };
+  },
+  get(): AuthState {
+    ensureAuthListener();
+    return currentState;
+  },
+  server(): AuthState {
+    return SERVER_STATE;
+  },
+};
+
+export function useAuthState(): AuthState {
+  return useSyncExternalStore(authStore.subscribe, authStore.get, authStore.server);
 }
 
 export async function signInWithGoogle(): Promise<SignInResult> {
-  await wait(2200);
-  const demo = demoMode();
-  if (demo === "reject") return { status: "not_listed" };
-  return {
-    status: "ok",
-    user: {
-      email: "student@vitstudent.ac.in",
-      username: demo === "returning" ? "disc_jockey" : null,
-    },
-  };
+  manualFlowActive = true;
+  try {
+    const token = await signInWithGooglePopup();
+    const res = await postAuthLogin(token);
+
+    if (res.status === "registered" && res.user) {
+      setAuthState({ status: "registered", user: res.user });
+      return {
+        status: "ok",
+        user: { email: res.user.email, username: res.user.username },
+      };
+    }
+
+    if (res.status === "registration_required") {
+      const email = res.profile?.email ?? "";
+      setAuthState({
+        status: "registration_required",
+        email,
+        name: res.profile?.name ?? null,
+      });
+      return {
+        status: "ok",
+        user: { email, username: null },
+      };
+    }
+
+    await signOutFirebase().catch(() => {});
+    setAuthState({ status: "not_listed", email: res.profile?.email ?? "" });
+    return { status: "not_listed" };
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      return { status: "cancelled" };
+    }
+    if (err instanceof ApiError && err.status === 403) {
+      await signOutFirebase().catch(() => {});
+      setAuthState({ status: "anonymous" });
+      return { status: "not_listed", reason: err.detail };
+    }
+    throw err;
+  } finally {
+    manualFlowActive = false;
+  }
 }
 
-export async function saveProfile(input: ProfileInput): Promise<void> {
-  void input;
-  await wait(2000);
+export async function saveProfile(input: ProfileInput): Promise<UserOut> {
+  const res = await postAuthRegister({
+    username: input.username.trim().toLowerCase(),
+    mobile_no: normaliseMobile(input.mobile),
+  });
+  if (res.status === "registered" && res.user) {
+    setAuthState({ status: "registered", user: res.user });
+    return res.user;
+  }
+  throw new Error("Unexpected registration response from server.");
 }
 
-/** Usernames: 3-20 letters, numbers, dots or underscores. */
+export async function signOut(): Promise<void> {
+  await signOutFirebase().catch(() => {});
+  setAuthState({ status: "anonymous" });
+}
+
+/** Usernames: 3-30 lowercase letters, numbers, or underscores (backend pattern: ^[a-z0-9_]{3,30}$). */
 export function usernameError(value: string): string | null {
   const v = value.trim();
   if (!v) return "write a username";
   if (v.length < 3) return "at least 3 characters";
-  if (v.length > 20) return "20 characters max";
-  if (!/^[a-zA-Z0-9._]+$/.test(v)) return "letters, numbers, . and _ only";
+  if (v.length > 30) return "30 characters max";
+  if (!/^[a-zA-Z0-9_]+$/.test(v)) return "letters, numbers and _ only";
   return null;
 }
 

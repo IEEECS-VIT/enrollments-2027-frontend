@@ -1,3 +1,11 @@
+import type {
+  ConfigResponse,
+  DashboardApplication,
+  DashboardResponse,
+  DomainConfig,
+  SubdomainConfig,
+} from "@/lib/api";
+
 // Draft copy: each domain lead should confirm their own text.
 export const MAX_DOMAINS = 2;
 
@@ -21,32 +29,74 @@ export const CHIPS = [
 /** Picks are stored as "domain:sub". */
 export const domainsOf = (picks: readonly string[]) => [...new Set(picks.map((p) => p.split(":")[0]))];
 
-const KEY = "enroll-picks";
-const EMPTY: string[] = [];
-const listeners = new Set<() => void>();
-let cache: string[] | null = null;
-
-export const picksStore = {
-  subscribe(fn: () => void) {
-    listeners.add(fn);
-    return () => void listeners.delete(fn);
-  },
-  get(): string[] {
-    if (cache) return cache;
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-      cache = Array.isArray(saved) ? saved.filter((p) => typeof p === "string") : [];
-    } catch {
-      cache = [];
-    }
-    return cache;
-  },
-  server: () => EMPTY,
-  set(next: string[]) {
-    cache = next;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {}
-    listeners.forEach((fn) => fn());
-  },
+const DOMAIN_ALIASES: Record<string, readonly string[]> = {
+  tech: ["tech", "technology"],
+  management: ["management", "mgmt"],
+  design: ["design"],
 };
+
+const SUBDOMAIN_ALIASES: Record<string, readonly string[]> = {
+  web: ["web", "webdev", "webdevelopment"],
+  aiml: ["aiml", "ai", "ml"],
+  cc: ["cc", "competitivecoding"],
+  app: ["app", "appdev", "mobile"],
+  pnm: ["pnm", "publicityandmedia"],
+  events: ["events", "event"],
+  uiux: ["uiux", "ui"],
+  video: ["video", "videoediting"],
+};
+
+function norm(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function matchesChipDomain(codeOrName: string, chipDomainId: string): boolean {
+  const n = norm(codeOrName);
+  const aliases = DOMAIN_ALIASES[chipDomainId] ?? [chipDomainId];
+  return aliases.includes(n);
+}
+
+export function matchesChipSubdomain(codeOrName: string, chipSubId: string): boolean {
+  const n = norm(codeOrName);
+  const aliases = SUBDOMAIN_ALIASES[chipSubId] ?? [chipSubId];
+  return aliases.includes(n);
+}
+
+export function findConfigDomain(config: ConfigResponse | null, chipDomainId: string): DomainConfig | undefined {
+  return config?.domains.find(
+    (d) => matchesChipDomain(d.code, chipDomainId) || matchesChipDomain(d.name, chipDomainId),
+  );
+}
+
+export function findConfigSubdomain(
+  domain: DomainConfig | undefined,
+  chipSubId: string,
+): SubdomainConfig | undefined {
+  return domain?.subdomains.find(
+    (s) => matchesChipSubdomain(s.code, chipSubId) || matchesChipSubdomain(s.name, chipSubId),
+  );
+}
+
+export function resolveCatalogCodes(
+  config: ConfigResponse | null,
+  chipDomainId: string,
+  chipSubId: string,
+): { domain: string; subdomain: string } {
+  const cfgDomain = findConfigDomain(config, chipDomainId);
+  const cfgSub = findConfigSubdomain(cfgDomain, chipSubId);
+  return {
+    domain: cfgDomain?.code ?? chipDomainId.toUpperCase(),
+    subdomain: cfgSub?.code ?? chipSubId.toUpperCase(),
+  };
+}
+
+export function currentCycleApplications(
+  dashboard: DashboardResponse | null,
+  config: ConfigResponse | null,
+): DashboardApplication[] {
+  if (!dashboard) return [];
+  const cycle = config?.current_cycle;
+  return cycle == null
+    ? dashboard.applications
+    : dashboard.applications.filter((app) => app.cycle === cycle);
+}

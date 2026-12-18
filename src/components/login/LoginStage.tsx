@@ -4,11 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { wipeTo } from "@/components/common/PageWipe";
 import { FILM_GRAIN } from "@/components/login/textures";
+import { ApiError } from "@/lib/api";
 import {
   mobileError,
   normaliseMobile,
   saveProfile,
   signInWithGoogle,
+  signOut,
+  useAuthState,
   usernameError,
 } from "@/lib/auth";
 import { ROUTES } from "@/lib/siteConfig";
@@ -499,7 +502,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
               <input
                 value={username}
                 onChange={(e) => onUsername(e.target.value)}
-                maxLength={20}
+                maxLength={30}
                 placeholder="pick one"
                 tabIndex={open ? 0 : -1}
                 aria-invalid={!!errors.username}
@@ -568,6 +571,9 @@ export function LoginStage() {
   const [username, setUsername] = useState("");
   const [mobile, setMobile] = useState("");
   const [errors, setErrors] = useState<{ username?: string; mobile?: string }>({});
+  const [rejectReason, setRejectReason] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const auth = useAuthState();
 
   const audio = useTurntableAudio();
 
@@ -595,37 +601,58 @@ export function LoginStage() {
   const spinning = phase !== "idle";
 
   const drop = async () => {
+    setRejectReason(null);
+    setAuthError(null);
     setAngle(DROP_ANGLE);
     setPhase("reading");
     void audio.play();
-    await wait(900);
 
-    const [result] = await Promise.all([signInWithGoogle(), wait(2200)]);
+    // Start Google sign-in synchronously in the click/drop gesture before any delay.
+    const signInPromise = signInWithGoogle();
 
-    if (result.status === "not_listed") {
-      audio.scratch();
-      setSkip(true);
-      setGlitch(true);
-      setPhase("rejected");
-      await wait(500);
-      setSkip(false);
-      setAngle(0);
-      await wait(500);
-      setGlitch(false);
-      return;
-    }
-
-    if (result.user.username) {
-      setName(result.user.username);
-      setPhase("welcome");
-      await wait(2400);
-      await audio.fadeOut();
+    try {
+      const [result] = await Promise.all([signInPromise, wait(2200)]);
       if (!aliveRef.current) return;
-      wipeTo(ROUTES.DOMAINS);
-      return;
-    }
 
-    setPhase("sleeve");
+      if (result.status === "cancelled") {
+        setAngle(0);
+        setPhase("idle");
+        return;
+      }
+
+      if (result.status === "not_listed") {
+        audio.scratch();
+        setRejectReason(result.reason ?? null);
+        setSkip(true);
+        setGlitch(true);
+        setPhase("rejected");
+        await wait(500);
+        setSkip(false);
+        setAngle(0);
+        await wait(500);
+        setGlitch(false);
+        return;
+      }
+
+      if (result.user.username) {
+        setName(result.user.username);
+        setPhase("welcome");
+        await wait(2400);
+        await audio.fadeOut();
+        if (!aliveRef.current) return;
+        wipeTo(ROUTES.DOMAINS);
+        return;
+      }
+
+      setPhase("sleeve");
+    } catch (err) {
+      if (!aliveRef.current) return;
+      setAuthError(
+        err instanceof Error ? err.message : "Unable to sign in right now. Please try again.",
+      );
+      setAngle(0);
+      setPhase("idle");
+    }
   };
 
   // Drag the arm across and let go past halfway to drop it, or just click it.
@@ -674,16 +701,38 @@ export function LoginStage() {
     setErrors(next);
     if (next.username || next.mobile) return;
     setPhase("saving");
-    await Promise.all([
-      saveProfile({ username: username.trim(), mobile: normaliseMobile(mobile) }),
-      wait(1200),
-    ]);
-    setName(username.trim());
-    setPhase("done");
-    await wait(1800);
-    await audio.fadeOut();
-    if (!aliveRef.current) return;
-    wipeTo(ROUTES.DOMAINS);
+    try {
+      const [user] = await Promise.all([
+        saveProfile({ username: username.trim().toLowerCase(), mobile: normaliseMobile(mobile) }),
+        wait(1200),
+      ]);
+      if (!aliveRef.current) return;
+      setName(user.username ?? username.trim().toLowerCase());
+      setPhase("done");
+      await wait(1800);
+      await audio.fadeOut();
+      if (!aliveRef.current) return;
+      wipeTo(ROUTES.DOMAINS);
+    } catch (err) {
+      if (!aliveRef.current) return;
+      if (err instanceof ApiError && err.detail === "username_taken") {
+        setErrors({ username: "username is already taken" });
+        setPhase("sleeve");
+        return;
+      }
+      if (err instanceof ApiError && err.detail === "already_registered") {
+        setName(username.trim().toLowerCase());
+        setPhase("done");
+        await wait(1200);
+        if (!aliveRef.current) return;
+        wipeTo(ROUTES.DOMAINS);
+        return;
+      }
+      setErrors({
+        username: err instanceof Error ? err.message : "could not save profile",
+      });
+      setPhase("sleeve");
+    }
   };
 
   return (
@@ -743,9 +792,51 @@ export function LoginStage() {
 
           <div aria-live="polite" className="absolute" style={{ left: 692, top: 190, width: 340, color: INK }}>
             {phase === "idle" && (
-              <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                Use the needle to sign in with Google.
-              </p>
+              <div>
+                <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
+                  {auth.status === "registered"
+                    ? `Signed in as @${auth.user.username ?? auth.user.email}.`
+                    : auth.status === "registration_required"
+                      ? "Finish your sleeve details below."
+                      : "Use the needle to sign in with Google."}
+                </p>
+                {auth.status === "registered" && (
+                  <div className="mt-3 flex flex-wrap gap-3" style={{ fontFamily: MONO }}>
+                    <button
+                      type="button"
+                      onClick={() => wipeTo(ROUTES.ENROLL)}
+                      className="cursor-pointer rounded-full bg-[#111111] px-4 py-1.5 text-[11px] font-bold tracking-[0.18em] text-white"
+                    >
+                      GO TO ENROLL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void signOut()}
+                      className="cursor-pointer text-[11px] underline underline-offset-4"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+                {auth.status === "registration_required" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAngle(DROP_ANGLE);
+                      setPhase("sleeve");
+                    }}
+                    className="mt-3 cursor-pointer rounded-full bg-[#111111] px-4 py-1.5 text-[11px] font-bold tracking-[0.18em] text-white"
+                    style={{ fontFamily: MONO }}
+                  >
+                    COMPLETE PROFILE
+                  </button>
+                )}
+                {authError && (
+                  <p className="mt-2 max-w-[300px] text-[13px] leading-relaxed" style={{ fontFamily: MONO, color: "#d4145a" }}>
+                    {authError}
+                  </p>
+                )}
+              </div>
             )}
             {phase === "reading" && (
               <p className="text-[13px] tracking-[0.2em]" style={{ fontFamily: MONO }}>
@@ -755,10 +846,16 @@ export function LoginStage() {
             {phase === "rejected" && (
               <div>
                 <p className="text-[34px] leading-tight" style={{ ...MARKER, color: PINK }}>
-                  scratch! not on the list
+                  {rejectReason === "email_domain_not_allowed"
+                    ? "wrong email domain"
+                    : "scratch! not on the list"}
                 </p>
                 <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                  That Google account isn&apos;t on the enrollment list. Try the email you enrolled with.
+                  {rejectReason === "email_domain_not_allowed"
+                    ? "Sign in with your @vitstudent.ac.in Google account."
+                    : rejectReason === "email_not_verified"
+                      ? "Your Google email address is not verified."
+                      : "That Google account isn't on the enrollment list. Try the email you enrolled with."}
                 </p>
               </div>
             )}
