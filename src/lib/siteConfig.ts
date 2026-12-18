@@ -179,7 +179,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ABOUT,
     tabX: 640,
     title: "Who we are",
-    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2018.",
+    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2012.",
   },
   {
     id: "domains",
