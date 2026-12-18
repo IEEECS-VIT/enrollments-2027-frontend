@@ -31,7 +31,7 @@ export default async function RoundsPage({ searchParams }: {
           <div className={s.bar}>Round 01 / {selected.name}</div>
           <div className={s.body}>
             <h1>Round 01 is unavailable</h1>
-            <p>Check back when the round opens for all domains.</p>
+            <p>Check back when the round opens.</p>
             <Link href="/domains" className={s.primary}>Back to domains →</Link>
           </div>
         </article>

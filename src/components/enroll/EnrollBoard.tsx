@@ -121,7 +121,7 @@ export function EnrollBoard({ domain }: { domain?: string }) {
           </svg>
         </h1>
         <p aria-live="polite" className="-rotate-2 bg-[#e4f24a] px-3 py-1 font-marker text-sm sm:text-lg">
-          {chosen.length}/{MAX_DOMAINS} domains · {picks.length} {picks.length === 1 ? "subdomain" : "subdomains"} picked
+          {picks.length ? `${chosen.length}/${MAX_DOMAINS} domains · ${picks.length} picked` : "Nothing is selected"}
         </p>
       </header>
       {disc && sub ? (
@@ -154,17 +154,22 @@ export function EnrollBoard({ domain }: { domain?: string }) {
                 <p className="mt-1 text-sm font-bold">{sub.tools}</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {added && (
+                <Link href={`/rounds?domain=${disc.id}`}
+                  className="inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-2 border-[#111] bg-[#F7DE55] px-5 font-extrabold uppercase text-[#111] shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5">
+                  Go to Round 01 <MarkerDoodle kind="loopArrow" weight={3} className="size-6 shrink-0" />
+                </Link>
+              )}
               <button type="button" disabled={locked} aria-pressed={added}
                 onClick={() => picksStore.set(added ? picks.filter((p) => p !== key) : [...picks, key])}
-                className="min-h-12 bg-[#111] px-5 font-extrabold uppercase text-[#f7f3ea] hover:bg-[#333] disabled:opacity-50">
+                className={added
+                  ? "flex min-h-11 items-center text-sm font-semibold text-[#111]/70 underline underline-offset-4 hover:text-[#111]"
+                  : "min-h-12 bg-[#111] px-5 font-extrabold uppercase text-[#f7f3ea] hover:bg-[#333] disabled:opacity-50"}>
                 {added ? "Remove" : "Add"} {sub.name}
               </button>
-              {added && <Link href={`/rounds?domain=${disc.id}`} className="flex min-h-11 items-center gap-2 font-marker underline underline-offset-4">
-                Go to Round 01 <MarkerDoodle kind="loopArrow" weight={3} className="size-7" />
-              </Link>}
             </div>
-            {locked && <p className="mt-2 text-sm">You’ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
+            {locked && <p className="mt-2 text-sm">Max {MAX_DOMAINS} domains picked. Remove one to add {disc.name}.</p>}
           </div>
         </div>
       ) : (

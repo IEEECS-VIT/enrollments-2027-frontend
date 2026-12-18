@@ -749,7 +749,7 @@ export function LoginStage() {
             )}
             {phase === "reading" && (
               <p className="text-[13px] tracking-[0.2em]" style={{ fontFamily: MONO }}>
-                READING… CHECKING THE LIST
+                CHECKING THE LIST…
               </p>
             )}
             {phase === "rejected" && (
@@ -758,8 +758,7 @@ export function LoginStage() {
                   scratch! not on the list
                 </p>
                 <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                  That Google account isn&apos;t on the enrollment list. Drop the needle again with the email you
-                  enrolled with.
+                  That Google account isn&apos;t on the enrollment list. Try the email you enrolled with.
                 </p>
               </div>
             )}
