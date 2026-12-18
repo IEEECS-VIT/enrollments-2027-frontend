@@ -1,59 +1,207 @@
 // Login flow for the enrollment portal.
 //
-// Login is Google sign-in only: the backend checks the Google email against
-// the seeded list of people who enrolled. On first login the user also gives a
-// username (just for fun) and a mobile number (for the WhatsApp groups).
-//
-// The backend endpoints are not ready yet, so these are stand-ins that resolve
-// after a short delay. Add `?demo=reject` or `?demo=returning` to the /login
-// URL to try the other outcomes. Swap the bodies for real calls later.
+// Login is Google sign-in via Firebase Auth, followed by POST /auth/login
+// with the Firebase ID token as `Authorization: Bearer <token>`.
+// On first login the user also supplies a username and mobile number via
+// POST /auth/register.
+
+import { ApiError, getAuthMe, postAuthLogin, postAuthRegister } from "@/lib/api";
+import {
+  getCurrentFirebaseUser,
+  signInWithGooglePopup,
+  signOutFirebase,
+  subscribeFirebaseAuth,
+} from "@/lib/firebase";
+import type { LoginResponse, UserOut } from "@/types/api";
 
 export interface PortalUser {
+  id?: string;
   email: string;
   username: string | null;
+  name?: string;
+  reg_no?: string;
+  mobile_no?: string | null;
 }
 
 export type SignInResult =
-  | { status: "ok"; user: PortalUser }
-  | { status: "not_listed" };
+  | { status: "registered"; user: PortalUser }
+  | { status: "registration_required"; user: PortalUser }
+  | { status: "not_listed"; reason?: string };
 
 export interface ProfileInput {
   username: string;
   mobile: string;
+  name?: string;
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export type AuthSessionState =
+  | { status: "loading" }
+  | { status: "signed_out" }
+  | { status: "not_listed"; reason?: string }
+  | { status: "registration_required"; user: PortalUser }
+  | { status: "registered"; user: PortalUser };
 
-function demoMode(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("demo");
+let cachedUser: PortalUser | null = null;
+const listeners = new Set<() => void>();
+
+function notifyAuthListeners() {
+  listeners.forEach((fn) => fn());
 }
 
-export async function signInWithGoogle(): Promise<SignInResult> {
-  await wait(2200);
-  const demo = demoMode();
-  if (demo === "reject") return { status: "not_listed" };
-  return {
-    status: "ok",
-    user: {
-      email: "student@vitstudent.ac.in",
-      username: demo === "returning" ? "disc_jockey" : null,
-    },
+export function subscribeAuth(fn: () => void): () => void {
+  listeners.add(fn);
+  const unsubFirebase = subscribeFirebaseAuth((fbUser) => {
+    if (!fbUser) {
+      cachedUser = null;
+    }
+    fn();
+  });
+  return () => {
+    listeners.delete(fn);
+    unsubFirebase();
   };
 }
 
-export async function saveProfile(input: ProfileInput): Promise<void> {
-  void input;
-  await wait(2000);
+export function getCachedPortalUser(): PortalUser | null {
+  return cachedUser;
 }
 
-/** Usernames: 3-20 letters, numbers, dots or underscores. */
+function toPortalUser(res: LoginResponse): PortalUser | null {
+  if (res.user) {
+    return {
+      id: res.user.id,
+      email: res.user.email,
+      username: res.user.username,
+      name: res.user.name,
+      reg_no: res.user.reg_no,
+      mobile_no: res.user.mobile_no,
+    };
+  }
+  if (res.profile) {
+    return {
+      email: res.profile.email,
+      username: null,
+      name: res.profile.name ?? undefined,
+    };
+  }
+  return null;
+}
+
+function mapLoginResponse(res: LoginResponse): SignInResult {
+  if (res.status === "not_listed") {
+    cachedUser = null;
+    notifyAuthListeners();
+    return { status: "not_listed" };
+  }
+  const user = toPortalUser(res) ?? { email: "", username: null };
+  if (res.status === "registration_required") {
+    cachedUser = user;
+    notifyAuthListeners();
+    return { status: "registration_required", user };
+  }
+  cachedUser = user;
+  notifyAuthListeners();
+  return { status: "registered", user };
+}
+
+export async function signInWithGoogle(): Promise<SignInResult> {
+  const { idToken } = await signInWithGooglePopup();
+
+  try {
+    const res = await postAuthLogin(idToken);
+    if (res.status === "not_listed") {
+      await signOutFirebase();
+    }
+    return mapLoginResponse(res);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) {
+      await signOutFirebase();
+      cachedUser = null;
+      notifyAuthListeners();
+      if (err.detail === "email_domain_not_allowed") {
+        return {
+          status: "not_listed",
+          reason: "Use your @vitstudent.ac.in Google account to sign in.",
+        };
+      }
+      if (err.detail === "email_not_verified") {
+        return {
+          status: "not_listed",
+          reason: "Your Google email address must be verified.",
+        };
+      }
+      if (err.detail === "not_listed") {
+        return { status: "not_listed" };
+      }
+    }
+    throw err;
+  }
+}
+
+export async function saveProfile(input: ProfileInput): Promise<UserOut | null> {
+  const res = await postAuthRegister({
+    username: input.username.trim().toLowerCase(),
+    mobile_no: input.mobile,
+    name: input.name?.trim() || undefined,
+  });
+  const user = toPortalUser(res);
+  if (user) {
+    cachedUser = user;
+    notifyAuthListeners();
+  }
+  return res.user;
+}
+
+export async function resolveAuthSession(): Promise<AuthSessionState> {
+  const fbUser = await getCurrentFirebaseUser();
+  if (!fbUser) {
+    cachedUser = null;
+    return { status: "signed_out" };
+  }
+
+  try {
+    const res = await getAuthMe();
+    const mapped = mapLoginResponse(res);
+    if (mapped.status === "not_listed") {
+      await signOutFirebase();
+      return { status: "not_listed", reason: mapped.reason };
+    }
+    if (mapped.status === "registration_required") {
+      return { status: "registration_required", user: mapped.user };
+    }
+    return { status: "registered", user: mapped.user };
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      await signOutFirebase();
+      cachedUser = null;
+      if (err.detail === "not_listed" || err.detail === "email_domain_not_allowed") {
+        return {
+          status: "not_listed",
+          reason:
+            err.detail === "email_domain_not_allowed"
+              ? "Use your @vitstudent.ac.in Google account."
+              : undefined,
+        };
+      }
+      return { status: "signed_out" };
+    }
+    throw err;
+  }
+}
+
+export async function signOutPortal(): Promise<void> {
+  await signOutFirebase();
+  cachedUser = null;
+  notifyAuthListeners();
+}
+
+/** Usernames: 3-20 lowercase letters, numbers or underscores (matches backend ^[a-z0-9_]{3,30}$). */
 export function usernameError(value: string): string | null {
   const v = value.trim();
   if (!v) return "write a username";
   if (v.length < 3) return "at least 3 characters";
   if (v.length > 20) return "20 characters max";
-  if (!/^[a-zA-Z0-9._]+$/.test(v)) return "letters, numbers, . and _ only";
+  if (!/^[a-zA-Z0-9_]+$/.test(v)) return "letters, numbers and _ only";
   return null;
 }
 

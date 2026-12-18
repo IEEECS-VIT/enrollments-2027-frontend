@@ -1,3 +1,4 @@
+import { CHIPS } from "@/lib/subdomains";
 import type {
   CabinetFolder,
   FolderHotspot,
@@ -235,31 +236,65 @@ export interface DomainInfo {
   areas: readonly DomainArea[];
 }
 
-export const DOMAINS: readonly DomainInfo[] = [
-  {
-    id: "tech",
-    label: "TECH",
-    areas: [
-      { name: "Web", tagline: "Build for the browser.", description: "Create chapter websites and portals, from responsive interfaces to the APIs behind them." },
-      { name: "App", tagline: "Build for the small screen.", description: "Prototype and build mobile apps with interfaces designed for touch and everyday use." },
-      { name: "AI/ML", tagline: "Turn data into working features.", description: "Explore datasets, train models, and evaluate how they perform before using them in projects." },
-      { name: "CC", tagline: "Put projects online.", description: "Deploy chapter projects to cloud infrastructure and learn how to configure, monitor, and maintain them." },
-    ],
+const DOMAIN_AREA_COPY: Record<
+  "web" | "app" | "aiml" | "cc" | "events" | "pnm" | "uiux" | "video",
+  { tagline: string; description: string }
+> = {
+  web: {
+    tagline: "Build for the browser.",
+    description:
+      "Create chapter websites and portals, from responsive interfaces to the APIs behind them.",
   },
-  {
-    id: "management",
-    label: "MANAGEMENT",
-    areas: [
-      { name: "Events", tagline: "Run the show.", description: "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up." },
-      { name: "PNM", tagline: "Bring people to what we build.", description: "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events." },
-    ],
+  app: {
+    tagline: "Build for the small screen.",
+    description:
+      "Prototype and build mobile apps with interfaces designed for touch and everyday use.",
   },
-  {
-    id: "design",
-    label: "DESIGN",
-    areas: [
-      { name: "UI/UX", tagline: "Make it look and feel right.", description: "Map user flows, design interfaces, and test prototypes to improve how chapter products work." },
-      { name: "Video Editing", tagline: "Tell the story in the edit.", description: "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics." },
-    ],
+  aiml: {
+    tagline: "Turn data into working features.",
+    description:
+      "Explore datasets, train models, and evaluate how they perform before using them in projects.",
   },
-];
+  cc: {
+    tagline: "Solve problems, beat the clock.",
+    description:
+      "Practice data structures and algorithms, set and discuss contest problems, and compete in chapter coding challenges.",
+  },
+  events: {
+    tagline: "Run the show.",
+    description:
+      "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up.",
+  },
+  pnm: {
+    tagline: "Bring people to what we build.",
+    description:
+      "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events.",
+  },
+  uiux: {
+    tagline: "Make it look and feel right.",
+    description:
+      "Map user flows, design interfaces, and test prototypes to improve how chapter products work.",
+  },
+  video: {
+    tagline: "Tell the story in the edit.",
+    description:
+      "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics.",
+  },
+};
+
+type KnownSubdomainId = keyof typeof DOMAIN_AREA_COPY;
+
+export const DOMAINS: readonly DomainInfo[] = CHIPS.map((chip) => ({
+  id: chip.id,
+  label: chip.name.toUpperCase(),
+  areas: chip.subs.map((sub) => {
+    const copy = DOMAIN_AREA_COPY[sub.id as KnownSubdomainId] ?? {
+      tagline: "",
+      description: sub.about,
+    };
+    return {
+      name: sub.name,
+      ...copy,
+    };
+  }),
+}));
