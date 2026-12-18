@@ -6,6 +6,7 @@ import type { DomainArea, DomainInfo } from "@/lib/siteConfig";
 import { MarkerCircle, type MarkerLook } from "@/components/landing/MarkerCircle";
 import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
 import { useFontCycle } from "@/components/domains/useFontCycle";
+import styles from "./DomainsMobile.module.css";
 
 /** Random choices for one opening of the sheet, so it's never quite the same. */
 export interface SheetVariant {
@@ -36,7 +37,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
 
   return (
     <div
-      className="@container relative border-2 border-[#111111] bg-[#F7F3EA] px-8 pt-9 pb-8 shadow-[10px_12px_0_rgb(17_17_17/0.9)]"
+      className={`${styles.sheet} @container relative border-2 border-[#111111] bg-[#F7F3EA] px-8 pt-9 pb-8 shadow-[10px_12px_0_rgb(17_17_17/0.9)]`}
       style={{ transform: `rotate(${variant.tilt}deg)` }}
     >
       {/* Tape holding it down. */}
@@ -46,7 +47,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
         style={{ transform: `translateX(-50%) rotate(${-variant.tilt * 2 - 3}deg)` }}
       />
 
-      <div className="flex items-center gap-2 whitespace-nowrap text-[11px] font-bold tracking-[0.15em] sm:tracking-[0.3em]">
+      <div className={`${styles.sheetHeader} flex items-center gap-2 whitespace-nowrap text-[11px] font-bold tracking-[0.15em] sm:tracking-[0.3em]`}>
         <span>DISK {String(index + 1).padStart(2, "0")}</span>
         <MarkerDoodle kind="arrow" weight={3} className="hidden h-5 w-6 @[320px]:block" />
         <span className="hidden @[320px]:inline">{domain.label}</span>
@@ -56,13 +57,14 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
         </button>
       </div>
 
+      <div className={styles.sheetBody}>
       {/* Headline: heavy condensed letters over a highlighter swath, circled in marker. */}
       {/* Fixed height: the lettering fonts all have different sizes, so the
           title must not push the rest of the sheet around while it flicks. */}
       <h2
-        className="relative mt-4 block w-fit whitespace-nowrap"
+        className={`${styles.sheetTitle} relative mt-4 block w-fit whitespace-nowrap`}
         style={{ fontSize: name.length > 8 ? "min(13cqw, clamp(40px, 4.6vw, 70px))" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
-        onPointerEnter={() => setHovering(true)}
+        onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovering(true); }}
         onPointerLeave={() => setHovering(false)}
       >
         <span
@@ -116,6 +118,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
         >
           ROUND 01 ↑
         </button>
+      </div>
       </div>
     </div>
   );
