@@ -40,7 +40,7 @@ function compose() {
     for (let c = 0; c < cols; c++) {
       if (Math.random() < 0.3) continue;
       // Keep the title (top left) and the hint (top right) readable.
-      if (r === 0 && (c < 2 || c > 3)) continue;
+      if (r === 0 && (c < 2 || c > 3 || window.innerWidth < 640)) continue;
       const accent = Math.random() < 0.3;
       doodles.push({
         kind: pick(SCATTER_KINDS),
@@ -72,11 +72,11 @@ function compose() {
  */
 export default function DomainsBackdrop() {
   const [scene] = useState(compose);
-  const boilRef = useRef<SVGFETurbulenceElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const doodleRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
+    window.dispatchEvent(new Event("domain-stage-ready"));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     const pointer = { x: 0, y: 0 };
@@ -87,9 +87,8 @@ export default function DomainsBackdrop() {
     window.addEventListener("pointermove", onMove);
 
     const timer = window.setInterval(() => {
+      if (document.documentElement.dataset.slide) return;
       frame++;
-      // Line boil: a new noise seed every frame makes every stroke twitch.
-      boilRef.current?.setAttribute("seed", String(frame % 4));
       // Every other frame the doodles hop a little, like they're redrawn.
       if (frame % 2 === 0) {
         doodleRefs.current.forEach((el, i) => {
@@ -115,23 +114,7 @@ export default function DomainsBackdrop() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: "#EEE6D8" }}>
-      <svg className="absolute h-0 w-0">
-        <defs>
-          <filter id="domains-boil" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence ref={boilRef} type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="0" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-          <filter id="domains-paper" x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="4" />
-            <feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0.16 0" />
-          </filter>
-        </defs>
-      </svg>
-
-      {/* Paper fibre. */}
-      <svg className="absolute inset-0 h-full w-full">
-        <rect width="100%" height="100%" filter="url(#domains-paper)" />
-      </svg>
+      <div className="events-paper absolute inset-0" />
 
       {/* Halftone dots fading into one corner, like an old print. */}
       <div
@@ -148,7 +131,7 @@ export default function DomainsBackdrop() {
         }}
       />
 
-      <div ref={layerRef} className="absolute -inset-6" style={{ filter: "url(#domains-boil)" }}>
+      <div ref={layerRef} className="absolute -inset-6">
         {/* Big faint scribble cloud. */}
         <div
           className="absolute"

@@ -23,7 +23,7 @@ export function BrandLogo() {
         width={149}
         height={70}
         priority
-        className="h-8 w-auto lg:h-9 select-none"
+        className="hidden h-8 w-auto md:block lg:h-9 select-none"
       />
     </Link>
   );

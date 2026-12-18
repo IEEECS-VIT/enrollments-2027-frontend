@@ -10,7 +10,7 @@ interface SiteShellProps {
 
 export function SiteShell({ children }: SiteShellProps) {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAF6F3] text-[#111111]">
+    <div className="relative flex min-h-dvh flex-col bg-[#FAF6F3] text-[#111111]">
       <Navbar />
       <main className="flex flex-1 flex-col">
         <PageTransition>{children}</PageTransition>

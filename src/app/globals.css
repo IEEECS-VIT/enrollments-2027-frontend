@@ -53,6 +53,47 @@ body {
   }
 }
 
+/* Slide only the page, leaving navigation and player stationary. */
+html[data-slide] main { view-transition-name: stage; }
+html[data-slide] [data-music-player] { view-transition-name: player; }
+html[data-slide] { --entry: 100%; }
+html[data-slide="back"] { --entry: -100%; }
+
+html[data-slide]::view-transition-group(stage),
+html[data-slide]::view-transition-group(player),
+html[data-slide]::view-transition-old(player),
+html[data-slide]::view-transition-new(player),
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-slide]::view-transition-old(stage),
+html[data-slide]::view-transition-new(stage) {
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+  mix-blend-mode: normal;
+  animation: eraTravel 480ms cubic-bezier(.4, 0, .2, 1) both;
+}
+
+html[data-slide]::view-transition-old(stage) { animation-name: eraDepart; }
+
+html[data-slide]:not(.slide-running)::view-transition-old(stage),
+html[data-slide]:not(.slide-running)::view-transition-new(stage) {
+  animation-play-state: paused;
+}
+
+@keyframes eraTravel {
+  from { transform: translate3d(var(--entry), 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes eraDepart {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-1 * var(--entry)), 0, 0); }
+}
+
 @keyframes domainFade {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
@@ -184,3 +225,4 @@ body {
   .chapter-in { animation: none; }
   .load-bar { animation: none; width: 100%; }
 }
+

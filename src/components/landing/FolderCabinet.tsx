@@ -9,6 +9,7 @@ import { CABINET_FOLDERS } from "@/lib/siteConfig";
 import { wipeTo } from "@/components/common/PageWipe";
 import { getPaperSound, type PaperSound } from "@/utils/paperSound";
 import type { CabinetFolder } from "@/types/navigation";
+import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 import { MarkerCircle, randomMarkerLook, type MarkerLook } from "@/components/landing/MarkerCircle";
 import { DesktopFolders } from "@/components/landing/DesktopFolders";
 import { FlyingCat } from "@/components/landing/FlyingCat";
@@ -183,7 +184,7 @@ function SectionSheet({ folder }: { folder: CabinetFolder }) {
         {folder.blurb}
       </span>
       <span className="mt-auto flex items-center justify-between border-t border-dashed border-[#111111] pt-[1.4cqw] font-mono text-[1.7cqw] tracking-[0.2em]">
-        <span>CLICK TO OPEN</span>
+        <span>OPEN FILE</span>
         <span aria-hidden="true" className="bg-[#F5D33F] px-[1cqw] text-[2.4cqw] leading-tight">→</span>
       </span>
     </div>
@@ -306,9 +307,9 @@ export function FolderCabinet() {
         gsap.set(well, { top: 0, height: bodyTop, left: box.left - rootBox.left, width: box.width, overflow: "hidden", autoAlpha: 1 });
       }
       // A different spread each time, like the marker circle.
-      const layout = KEEPSAKE_LAYOUTS[Math.floor(Math.random() * KEEPSAKE_LAYOUTS.length)];
+      const layout = land.w < 480 ? COMPACT_LAYOUT : KEEPSAKE_LAYOUTS[Math.floor(Math.random() * KEEPSAKE_LAYOUTS.length)];
       // ...and the whole spread lands on the left, centre or right.
-      const shift = KEEPSAKE_SHIFTS[Math.floor(Math.random() * KEEPSAKE_SHIFTS.length)];
+      const shift = land.w < 480 ? 0 : KEEPSAKE_SHIFTS[Math.floor(Math.random() * KEEPSAKE_SHIFTS.length)];
       items.forEach((item, i) => {
         item.style.zIndex = String(layout[i]?.z ?? i);
       });
@@ -553,7 +554,7 @@ export function FolderCabinet() {
       )}
 
       {/* Papers that come out of a file when it is opened. */}
-      <div ref={keepsakeWellRef} aria-hidden="true" className="pointer-events-none invisible absolute z-[400]">
+      <div ref={keepsakeWellRef} aria-hidden={!isOpen} className="pointer-events-none invisible absolute z-[400]">
         <Keepsakes
           folder={CABINET_FOLDERS[active] ?? CABINET_FOLDERS[0]}
           refs={keepsakeRefs}
@@ -804,10 +805,14 @@ export function FolderCabinet() {
       </div>
 
       {/* Position, hint and sound switch */}
-      <div className="pointer-events-none absolute top-[2.5%] left-1/2 z-[300] flex -translate-x-1/2 flex-col items-center gap-1 font-mono text-[11px] tracking-[0.25em] text-[#111111]/70">
-        <span className={`transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}>
-          SCROLL TO FLIP · CLICK TO OPEN
-        </span>
+      <div className="pointer-events-none absolute top-[1%] left-1/2 z-[300] -translate-x-1/2 max-sm:top-[6%]">
+        {!isOpen && (
+          <span className="flex -rotate-2 items-center gap-1 whitespace-nowrap font-marker text-sm sm:text-base">
+            <span className="pointer-coarse:hidden">{touched ? "Click the front file" : "Scroll to flip, click to open"}</span>
+            <span className="hidden pointer-coarse:inline">{touched ? "Tap the front file" : "Swipe up, tap to open"}</span>
+            <MarkerDoodle kind="loopArrow" weight={2.5} className="size-8 rotate-90" />
+          </span>
+        )}
         {/* Announced to screen readers only. */}
         <span aria-live="polite" className="sr-only">
           {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")} · {CABINET_FOLDERS[active]?.label}
@@ -863,6 +868,11 @@ export function FolderCabinet() {
 // Sideways shift for the whole spread, as a fraction of the file's width.
 const KEEPSAKE_SHIFTS = [-0.15, 0, 0.15];
 type KeepsakeSpot = { x: number; y: number; rotate: number; z: number };
+const COMPACT_LAYOUT: KeepsakeSpot[] = [
+  { x: -0.12, y: 0.47, rotate: -3, z: 2 },
+  { x: 0.36, y: 0.36, rotate: 7, z: 1 },
+  { x: 0.12, y: 0.84, rotate: 3, z: 3 },
+];
 const KEEPSAKE_LAYOUTS: KeepsakeSpot[][] = [
   // Sheet left, photo right, slip tucked under the sheet.
   [
@@ -913,7 +923,7 @@ function Keepsakes({
       {/* Details sheet. */}
       <div
         ref={set(0)}
-        className="absolute bottom-0 left-1/2 w-[50%] border-2 border-[#111111] bg-[#FDFBF7] p-[3.5%] shadow-[0_10px_24px_rgb(0_0_0/0.18)]"
+        className="absolute bottom-0 left-1/2 w-[50%] max-sm:w-[64%] border-2 border-[#111111] bg-[#FDFBF7] p-[3.5%] shadow-[0_10px_24px_rgb(0_0_0/0.18)]"
         style={{ aspectRatio: "1.45" }}
       >
         <div className="absolute top-[8%] right-[5%] flex gap-[4px]">
@@ -938,16 +948,16 @@ function Keepsakes({
         <span className="mt-1 block text-center text-[11px] font-bold">{folder.label.toLowerCase()}</span>
       </div>
       {/* Blue slip: the way through to the page. */}
-      <div ref={set(2)} className="absolute bottom-0 left-1/2 w-[20%]">
+      <div ref={set(2)} className="absolute bottom-0 left-1/2 w-[max(20%,7rem)]">
         <button
           type="button"
           onClick={onFollow}
           tabIndex={interactive ? 0 : -1}
           className={`${interactive ? "pointer-events-auto" : "pointer-events-none"} group block w-full border-2 border-[#111111] bg-[#8EC5FF] px-3 py-3 text-left text-sm leading-tight font-bold text-[#111111] shadow-[0_8px_18px_rgb(0_0_0/0.18)] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]`}
         >
-          click here
-          <span className="mt-1 block text-[10px] font-normal tracking-[0.2em] text-[#111111]/70">
-            GO TO {folder.label} →
+          <span className="flex items-center justify-between gap-1 font-marker text-sm sm:text-base">
+            {folder.id === "home" ? "Log in" : folder.label}
+            <MarkerDoodle kind="arrow" weight={2.5} className="size-6 shrink-0" />
           </span>
         </button>
       </div>

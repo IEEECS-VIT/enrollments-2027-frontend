@@ -49,7 +49,8 @@ export function IpodPlayer() {
 
   const [open, setOpen] = useState(false);
   // On the landing page, sit a little higher to clear the sound toggle.
-  const onDesk = usePathname() === "/";
+  const pathname = usePathname();
+  const onDesk = pathname === "/";
   const [screen, setScreen] = useState<Screen>("now");
   const [index, setIndex] = useState(0);
   const [cursor, setCursor] = useState(0);
@@ -158,7 +159,7 @@ export function IpodPlayer() {
   const progress = duration > 0 ? time / duration : 0;
 
   return (
-    <div className="fixed z-[5000] select-none" style={{ right: 28, bottom: onDesk && !open ? 96 : 26 }}>
+    <div data-music-player className={`${(pathname === "/rounds" || pathname === "/enroll") && !open ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] select-none`} style={{ right: 28, bottom: onDesk && !open ? 96 : 26 }}>
       <style>{`
         /* Pulled up out of a pocket: rises from below the screen edge with a
            slight tilt, overshoots a touch, then settles. */
