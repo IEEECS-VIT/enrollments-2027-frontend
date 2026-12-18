@@ -39,9 +39,13 @@ function Disc({ disc, index }: { disc: typeof CHIPS[number]; index: number }) {
   );
 }
 
-export function EnrollBoard({ domain }: { domain?: string }) {
-  const [active, setActive] = useState(CHIPS.findIndex((c) => c.id === domain));
-  const [track, setTrack] = useState(0);
+/** `domain` opens that disc; `sub` (one of its subdomain ids) selects that track. */
+export function EnrollBoard({ domain, sub: initialSub }: { domain?: string; sub?: string }) {
+  const [active, setActive] = useState(() => CHIPS.findIndex((c) => c.id === domain));
+  const [track, setTrack] = useState(() => {
+    const subs: readonly { id: string }[] = CHIPS.find((c) => c.id === domain)?.subs ?? [];
+    return Math.max(0, subs.findIndex((s) => s.id === initialSub));
+  });
   const board = useRef<HTMLElement>(null);
   const loaded = useRef<HTMLDivElement>(null);
   const origin = useRef<DOMRect | null>(null);

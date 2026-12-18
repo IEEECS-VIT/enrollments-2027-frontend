@@ -6,6 +6,10 @@ import type {
   StageDimensions,
 } from "@/types/navigation";
 import { toStagePercentages } from "@/utils/geometry";
+import { CHIPS } from "@/lib/subdomains";
+
+type DomainId = (typeof CHIPS)[number]["id"];
+type SubdomainId = (typeof CHIPS)[number]["subs"][number]["id"];
 
 const LANDING_ASSET_BASE =
   process.env.NEXT_PUBLIC_LANDING_ASSETS_PATH ?? "/landingPage";
@@ -175,7 +179,7 @@ export const CABINET_FOLDERS: readonly CabinetFolder[] = [
     href: ROUTES.ABOUT,
     tabX: 640,
     title: "Who we are",
-    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2018.",
+    blurb: "IEEE Computer Society chapter at VIT Vellore, building since 2012.",
   },
   {
     id: "domains",
@@ -224,42 +228,36 @@ export const DOMAINS_STAGE = {
 } as const;
 
 export interface DomainArea {
+  id: SubdomainId;
   name: string;
   tagline: string;
   description: string;
 }
 
 export interface DomainInfo {
-  id: string;
+  id: DomainId;
   label: string;
   areas: readonly DomainArea[];
 }
 
-export const DOMAINS: readonly DomainInfo[] = [
-  {
-    id: "tech",
-    label: "TECH",
-    areas: [
-      { name: "Web", tagline: "Build for the browser.", description: "Create chapter websites and portals, from responsive interfaces to the APIs behind them." },
-      { name: "App", tagline: "Build for the small screen.", description: "Prototype and build mobile apps with interfaces designed for touch and everyday use." },
-      { name: "AI/ML", tagline: "Turn data into working features.", description: "Explore datasets, train models, and evaluate how they perform before using them in projects." },
-      { name: "CC", tagline: "Put projects online.", description: "Deploy chapter projects to cloud infrastructure and learn how to configure, monitor, and maintain them." },
-    ],
-  },
-  {
-    id: "management",
-    label: "MANAGEMENT",
-    areas: [
-      { name: "Events", tagline: "Run the show.", description: "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up." },
-      { name: "PNM", tagline: "Bring people to what we build.", description: "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events." },
-    ],
-  },
-  {
-    id: "design",
-    label: "DESIGN",
-    areas: [
-      { name: "UI/UX", tagline: "Make it look and feel right.", description: "Map user flows, design interfaces, and test prototypes to improve how chapter products work." },
-      { name: "Video Editing", tagline: "Tell the story in the edit.", description: "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics." },
-    ],
-  },
-];
+/**
+ * Disk copy for the Domains page, one entry per subdomain. Names, ids and
+ * order come from CHIPS in subdomains.ts, so Domains and Enroll can't drift;
+ * a subdomain added there fails type-checking here until it has copy.
+ */
+const AREA_COPY: Record<SubdomainId, Pick<DomainArea, "tagline" | "description">> = {
+  web: { tagline: "Build for the browser.", description: "Create chapter websites and portals, from responsive interfaces to the APIs behind them." },
+  aiml: { tagline: "Turn data into working features.", description: "Explore datasets, train models, and evaluate how they perform before using them in projects." },
+  cc: { tagline: "Solve it before the clock runs out.", description: "Practise algorithms and data structures in C++, compete in contests, and set and discuss problems with the chapter." },
+  app: { tagline: "Build for the small screen.", description: "Prototype and build mobile apps with interfaces designed for touch and everyday use." },
+  pnm: { tagline: "Bring people to what we build.", description: "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events." },
+  events: { tagline: "Run the show.", description: "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up." },
+  uiux: { tagline: "Make it look and feel right.", description: "Map user flows, design interfaces, and test prototypes to improve how chapter products work." },
+  video: { tagline: "Tell the story in the edit.", description: "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics." },
+};
+
+export const DOMAINS: readonly DomainInfo[] = CHIPS.map((chip) => ({
+  id: chip.id,
+  label: chip.name.toUpperCase(),
+  areas: chip.subs.map((sub) => ({ id: sub.id, name: sub.name, ...AREA_COPY[sub.id] })),
+}));

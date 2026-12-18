@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: SITE_META.DESCRIPTION,
 };
 
-export default async function EnrollPage({ searchParams }: { searchParams: Promise<{ domain?: string }> }) {
-  const { domain } = await searchParams;
-  return <EnrollBoard key={domain ?? "all"} domain={domain} />;
+export default async function EnrollPage({ searchParams }: { searchParams: Promise<{ domain?: string; sub?: string }> }) {
+  const { domain, sub } = await searchParams;
+  return <EnrollBoard key={`${domain ?? "all"}:${sub ?? ""}`} domain={domain} sub={sub} />;
 }
