@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { wipeTo } from "@/components/common/PageWipe";
-import type { DomainInfo } from "@/lib/siteConfig";
+import type { DomainArea, DomainInfo } from "@/lib/siteConfig";
 import { MarkerCircle, type MarkerLook } from "@/components/landing/MarkerCircle";
 import { MarkerDoodle, type DoodleKind } from "@/components/domains/MarkerDoodles";
 import { useFontCycle } from "@/components/domains/useFontCycle";
@@ -19,7 +19,7 @@ export interface SheetVariant {
 interface DomainSheetProps {
   index: number;
   domain: DomainInfo;
-  name: string;
+  area: DomainArea;
   ink: string;
   variant: SheetVariant;
   interactive: boolean;
@@ -28,7 +28,8 @@ interface DomainSheetProps {
 }
 
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
-export function DomainSheet({ index, domain, name, ink, variant, interactive, onClose, onApply }: DomainSheetProps) {
+export function DomainSheet({ index, domain, area, ink, variant, interactive, onClose, onApply }: DomainSheetProps) {
+  const { name, tagline, description } = area;
   const titleRef = useRef<HTMLSpanElement>(null);
   const [hovering, setHovering] = useState(false);
   useFontCycle(titleRef, hovering, "var(--font-display)");
@@ -60,7 +61,7 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
           title must not push the rest of the sheet around while it flicks. */}
       <h2
         className="relative mt-4 block w-fit whitespace-nowrap"
-        style={{ fontSize: name.length > 8 ? "clamp(40px, 4.6vw, 70px)" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
+        style={{ fontSize: name.length > 8 ? "min(13cqw, clamp(40px, 4.6vw, 70px))" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
         onPointerEnter={() => setHovering(true)}
         onPointerLeave={() => setHovering(false)}
       >
@@ -86,26 +87,17 @@ export function DomainSheet({ index, domain, name, ink, variant, interactive, on
       </h2>
 
       <p className="relative mt-5 inline-block text-xl font-bold">
-        {domain.tagline}
+        {tagline}
         <svg aria-hidden="true" viewBox="0 0 200 14" preserveAspectRatio="none" className="absolute -bottom-3 left-0 h-3 w-full">
           <path d="M2 8 C30 2 50 13 80 7 S140 2 198 8" fill="none" stroke={ink} strokeWidth="4" strokeLinecap="round" />
         </svg>
       </p>
-      <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-[#111111]/85">{domain.description}</p>
+      <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-[#111111]/85">{description}</p>
 
-      <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-2 text-sm font-semibold">
-        {domain.areas.map((area, i) => (
-          <li key={area} className="flex items-center gap-2">
-            <MarkerDoodle
-              kind={variant.bullet}
-              color={i % 2 === 0 ? "#111111" : ink}
-              weight={3}
-              className="h-4 w-4 shrink-0"
-            />
-            {area}
-          </li>
-        ))}
-      </ul>
+      <p className="mt-5 flex items-center gap-2 text-sm font-bold uppercase">
+        <MarkerDoodle kind={variant.bullet} color={ink} weight={3} className="h-4 w-4 shrink-0" />
+        {domain.label}
+      </p>
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
         <button

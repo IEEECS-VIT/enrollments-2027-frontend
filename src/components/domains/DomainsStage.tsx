@@ -21,15 +21,19 @@ const DomainsBackdrop = dynamic(() => import("@/components/domains/DomainsBackdr
 const BULLETS: DoodleKind[] = ["star", "arrow", "bolt", "heart", "starSolid"];
 
 // All disks are black plastic; each domain has its own marker ink and doodle.
-const LOOKS: Record<string, DiskLook & { name: string }> = {
-  tech: { name: "Tech", body: "#1A1A1A", edge: "#000000", ink: "#5B3DF5", doodle: "dot" },
-  management: { name: "Management", body: "#1A1A1A", edge: "#000000", ink: "#FF5A1F", doodle: "star" },
-  design: { name: "Design", body: "#1A1A1A", edge: "#000000", ink: "#F0388F", doodle: "sparkle" },
+const LOOKS: Record<string, DiskLook> = {
+  tech: { body: "#1A1A1A", edge: "#000000", ink: "#5B3DF5", doodle: "dot" },
+  management: { body: "#1A1A1A", edge: "#000000", ink: "#FF5A1F", doodle: "star" },
+  design: { body: "#1A1A1A", edge: "#000000", ink: "#F0388F", doodle: "sparkle" },
 };
 
 // The domains are laid out three times round a loop, so a disk always leaves past
 // you and comes back in from far away, both off screen: nothing fades.
-const SLOTS = DOMAINS.length * 3;
+const DISKS = DOMAINS.flatMap((domain) => domain.areas.map((area) => ({ domain, area })));
+const SLOTS = DISKS.length * 3;
+const INTRO_DISTANCE = 5.4;
+// Beyond this point the larger loop can bring disks behind the perspective plane.
+const NEAR_LIMIT = -4.5;
 // Where on the loop the front (readable) disk sits.
 const FRONT = 2;
 
@@ -121,11 +125,13 @@ export function DomainsStage() {
         m.offset += (m.speed + m.boost) * dt;
       }
       // On arrival the disks slide in from the far end of the diagonal.
-      const intro = (1 - settle(entered)) * SLOTS * 0.6;
+      const intro = (1 - settle(entered)) * INTRO_DISTANCE;
 
       diskRefs.current.forEach((el, slot) => {
         if (!el || openRef.current === slot) return;
-        gsap.set(el, poseAt(depthOf(slot, m.offset) + intro));
+        const depth = depthOf(slot, m.offset) + intro;
+        const pastViewer = depth < NEAR_LIMIT;
+        gsap.set(el, { ...poseAt(depth), opacity: pastViewer ? 0 : 1, pointerEvents: pastViewer ? "none" : "auto" });
       });
 
       // The front disk is the one closest to the front spot; offset grows as
@@ -169,7 +175,7 @@ export function DomainsStage() {
     const el = diskRefs.current[slot];
     if (!el || openRef.current !== null) return;
     openRef.current = slot;
-    router.prefetch(`${ROUTES.ENROLL}?domain=${DOMAINS[slot % DOMAINS.length].id}`);
+    router.prefetch(ROUTES.ENROLL);
     setOpenSlot(slot);
     setVariant({
       accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
@@ -181,6 +187,8 @@ export function DomainsStage() {
     getPaperSound().open();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     gsap.to(el, {
+      opacity: 1,
+      pointerEvents: "auto",
       left: "26%",
       top: "52%",
       z: 260,
@@ -220,8 +228,8 @@ export function DomainsStage() {
         closingRef.current = false;
         openRef.current = null;
         setOpenSlot(null);
-        // Both copies of a domain share the same accessible disk.
-        diskRefs.current[slot % DOMAINS.length]?.focus({ preventScroll: true });
+        // All copies of a subdomain share the same accessible disk.
+        diskRefs.current[slot % DISKS.length]?.focus({ preventScroll: true });
       },
     });
   }, []);
@@ -287,7 +295,7 @@ export function DomainsStage() {
   }, [nudge, closeDisk]);
 
   const shownSlot = openSlot ?? front;
-  const domain = DOMAINS[shownSlot % DOMAINS.length];
+  const { domain, area } = DISKS[shownSlot % DISKS.length];
   const look = LOOKS[domain.id];
 
   return (
@@ -335,9 +343,9 @@ export function DomainsStage() {
       >
         <div className="pointer-events-none absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
           {Array.from({ length: SLOTS }, (_, slot) => {
-            const d = DOMAINS[slot % DOMAINS.length];
-            const l = LOOKS[d.id];
-            const primary = slot < DOMAINS.length;
+            const { domain: category, area: { name: label } } = DISKS[slot % DISKS.length];
+            const l = LOOKS[category.id];
+            const primary = slot < DISKS.length;
             return (
               <div
                 key={slot}
@@ -347,7 +355,7 @@ export function DomainsStage() {
                 role={primary ? "button" : undefined}
                 tabIndex={primary ? 0 : -1}
                 aria-hidden={primary ? undefined : true}
-                aria-label={primary ? `Open ${l.name}` : undefined}
+                aria-label={primary ? `Open ${category.label} / ${label}` : undefined}
                 onPointerEnter={() => {
                   motion.current.hover = true;
                   setHoverSlot(slot);
@@ -391,8 +399,8 @@ export function DomainsStage() {
                 }
               >
                 <SolidDisk
-                  id={`${d.id}-${slot}`}
-                  name={l.name}
+                  id={`${category.id}-${slot}`}
+                  name={label}
                   look={l}
                   write={slot === front && openSlot === null}
                   cycle={hoverSlot === slot}
@@ -419,14 +427,14 @@ export function DomainsStage() {
         <div ref={fitRef} className="w-full origin-center md:origin-right">
         {variant && (
           <DomainSheet
-            index={shownSlot % DOMAINS.length}
+            index={shownSlot % DISKS.length}
             domain={domain}
-            name={look.name}
+            area={area}
             ink={look.ink}
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
-            onApply={() => wipeTo(`${ROUTES.ENROLL}?domain=${domain.id}`)}
+            onApply={() => wipeTo(ROUTES.ENROLL)}
           />
         )}
         </div>
