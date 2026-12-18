@@ -39,9 +39,9 @@ function Disc({ disc, index }: { disc: typeof CHIPS[number]; index: number }) {
   );
 }
 
-export function EnrollBoard({ domain }: { domain?: string }) {
+export function EnrollBoard({ domain, initialTrack = 0 }: { domain?: string; initialTrack?: number }) {
   const [active, setActive] = useState(CHIPS.findIndex((c) => c.id === domain));
-  const [track, setTrack] = useState(0);
+  const [track, setTrack] = useState(initialTrack);
   const board = useRef<HTMLElement>(null);
   const loaded = useRef<HTMLDivElement>(null);
   const origin = useRef<DOMRect | null>(null);

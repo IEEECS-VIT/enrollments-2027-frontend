@@ -6,6 +6,7 @@ import type {
   StageDimensions,
 } from "@/types/navigation";
 import { toStagePercentages } from "@/utils/geometry";
+import type { CHIPS } from "@/lib/subdomains";
 
 const LANDING_ASSET_BASE =
   process.env.NEXT_PUBLIC_LANDING_ASSETS_PATH ?? "/landingPage";
@@ -224,13 +225,14 @@ export const DOMAINS_STAGE = {
 } as const;
 
 export interface DomainArea {
+  id: (typeof CHIPS)[number]["subs"][number]["id"];
   name: string;
   tagline: string;
   description: string;
 }
 
 export interface DomainInfo {
-  id: string;
+  id: (typeof CHIPS)[number]["id"];
   label: string;
   areas: readonly DomainArea[];
 }
@@ -240,26 +242,26 @@ export const DOMAINS: readonly DomainInfo[] = [
     id: "tech",
     label: "TECH",
     areas: [
-      { name: "Web", tagline: "Build for the browser.", description: "Create chapter websites and portals, from responsive interfaces to the APIs behind them." },
-      { name: "App", tagline: "Build for the small screen.", description: "Prototype and build mobile apps with interfaces designed for touch and everyday use." },
-      { name: "AI/ML", tagline: "Turn data into working features.", description: "Explore datasets, train models, and evaluate how they perform before using them in projects." },
-      { name: "CC", tagline: "Put projects online.", description: "Deploy chapter projects to cloud infrastructure and learn how to configure, monitor, and maintain them." },
+      { id: "web", name: "Web", tagline: "Build for the browser.", description: "Create chapter websites and portals, from responsive interfaces to the APIs behind them." },
+      { id: "app", name: "App", tagline: "Build for the small screen.", description: "Prototype and build mobile apps with interfaces designed for touch and everyday use." },
+      { id: "aiml", name: "AI/ML", tagline: "Turn data into working features.", description: "Explore datasets, train models, and evaluate how they perform before using them in projects." },
+      { id: "cc", name: "CC", tagline: "Put projects online.", description: "Deploy chapter projects to cloud infrastructure and learn how to configure, monitor, and maintain them." },
     ],
   },
   {
     id: "management",
     label: "MANAGEMENT",
     areas: [
-      { name: "Events", tagline: "Run the show.", description: "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up." },
-      { name: "PNM", tagline: "Bring people to what we build.", description: "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events." },
+      { id: "events", name: "Events", tagline: "Run the show.", description: "Plan workshops and hackathons, coordinate logistics, and host events from setup through wrap-up." },
+      { id: "pnm", name: "PNM", tagline: "Bring people to what we build.", description: "Plan publicity, write outreach copy, and connect with students and partners to promote chapter events." },
     ],
   },
   {
     id: "design",
     label: "DESIGN",
     areas: [
-      { name: "UI/UX", tagline: "Make it look and feel right.", description: "Map user flows, design interfaces, and test prototypes to improve how chapter products work." },
-      { name: "Video Editing", tagline: "Tell the story in the edit.", description: "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics." },
+      { id: "uiux", name: "UI/UX", tagline: "Make it look and feel right.", description: "Map user flows, design interfaces, and test prototypes to improve how chapter products work." },
+      { id: "video", name: "Video Editing", tagline: "Tell the story in the edit.", description: "Cut footage into reels, teasers, and event recaps using pacing, sound, and motion graphics." },
     ],
   },
 ];

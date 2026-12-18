@@ -30,7 +30,11 @@ const LOOKS: Record<string, DiskLook> = {
 
 // The domains are laid out three times round a loop, so a disk always leaves past
 // you and comes back in from far away, both off screen: nothing fades.
-const DISKS = DOMAINS.flatMap((domain) => domain.areas.map((area) => ({ domain, area })));
+const DISKS = DOMAINS.flatMap((domain) => domain.areas.map((area) => ({
+  domain,
+  area,
+  enrollHref: `${ROUTES.ENROLL}?${new URLSearchParams({ domain: domain.id, sub: area.id })}`,
+})));
 const SLOTS = DISKS.length * 3;
 const INTRO_DISTANCE = 5.4;
 // Beyond this point the larger loop can bring disks behind the perspective plane.
@@ -188,7 +192,7 @@ export function DomainsStage() {
     const el = diskRefs.current[slot];
     if (!el || openRef.current !== null) return;
     openRef.current = slot;
-    router.prefetch(ROUTES.ENROLL);
+    router.prefetch(DISKS[slot % DISKS.length].enrollHref);
     setOpenSlot(slot);
     setVariant({
       accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
@@ -370,7 +374,7 @@ export function DomainsStage() {
   }, [nudge, closeDisk]);
 
   const shownSlot = openSlot ?? front;
-  const { domain, area } = DISKS[shownSlot % DISKS.length];
+  const { domain, area, enrollHref } = DISKS[shownSlot % DISKS.length];
   const look = LOOKS[domain.id];
 
   return (
@@ -504,7 +508,7 @@ export function DomainsStage() {
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
-            onApply={() => wipeTo(ROUTES.ENROLL)}
+            onApply={() => wipeTo(enrollHref)}
           />
         )}
         </div>
