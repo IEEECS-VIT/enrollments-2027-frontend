@@ -1,0 +1,60 @@
+.disk {
+  --disk-width: clamp(200px, 24vw, 340px);
+  --t: calc(var(--disk-width) * 0.1);
+  width: var(--disk-width);
+  aspect-ratio: 300 / 310;
+  transform-style: preserve-3d;
+}
+
+.sheetBody {
+  display: contents;
+}
+
+.detail {
+  inset-block: 0;
+  right: 6%;
+}
+
+/* Keep in sync with the compact pose query in DomainsStage. */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 540px) {
+  .disk {
+    --disk-width: clamp(96px, min(43vw, 40dvh), 240px);
+  }
+
+  .detail {
+    left: max(1rem, env(safe-area-inset-left));
+    right: max(1rem, env(safe-area-inset-right));
+    width: auto;
+    padding-block: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(100dvh - var(--navbar-height) - max(1rem, env(safe-area-inset-top)) - max(1.25rem, env(safe-area-inset-bottom)));
+    padding: 1rem;
+  }
+
+  .sheetHeader {
+    flex: none;
+  }
+
+  .sheetHeader button {
+    margin-block: 0;
+  }
+
+  .sheetBody {
+    display: block;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 0.25rem 0.75rem 0.75rem;
+  }
+
+  .sheetTitle {
+    max-inline-size: 100%;
+    height: auto !important;
+    font-size: clamp(2rem, 14cqw, 4.25rem) !important;
+    white-space: normal;
+  }
+}
