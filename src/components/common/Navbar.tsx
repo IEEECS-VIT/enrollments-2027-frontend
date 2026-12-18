@@ -23,7 +23,9 @@ export function Navbar() {
         >
           <ul className="grid grid-cols-3 items-center text-center sm:flex sm:gap-1 lg:gap-6 xl:gap-8">
             {NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== ROUTES.HOME && pathname.startsWith(`${item.href}/`));
 
               return (
                 <li key={item.id}>
@@ -36,7 +38,7 @@ export function Navbar() {
                       }
                     }}
                     aria-current={isActive ? "page" : undefined}
-                    className={`block font-mono text-[10px] sm:text-xs lg:text-sm tracking-[0.05em] px-1 py-1.5 lg:tracking-[0.12em] lg:px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
+                    className={`block whitespace-nowrap font-mono text-[10px] sm:text-xs lg:text-sm tracking-[0.05em] px-1 py-1.5 lg:tracking-[0.12em] lg:px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
                       isActive
                         ? "bg-[#F7DE55] font-medium text-[#111111]"
                         : "text-[#111111] hover:bg-[#F7DE55]/45"
