@@ -7,8 +7,7 @@ const allowed: Record<string, RegExp> = {
 };
 
 function upstreamBase() {
-  const raw = process.env.PORTAL_API_URL?.trim();
-  if (!raw) return null;
+  const raw = (process.env.PORTAL_API_URL?.trim() || "https://enrollments-2027-backend.onrender.com");
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;

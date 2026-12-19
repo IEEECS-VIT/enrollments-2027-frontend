@@ -74,11 +74,11 @@ test("withdrawal handles an empty body and duplicate attempts are never retried"
   assert.equal(upstream.mock.callCount(), 2);
 });
 
-test("missing PORTAL_API_URL returns 502 without calling fetch and trailing slashes are normalized", async t => {
+test("missing PORTAL_API_URL falls back to the default backend and trailing slashes are normalized", async t => {
   useApiUrl(t, null);
   const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
-  assert.equal((await call("GET", "config")).status, 502);
-  assert.equal(upstream.mock.callCount(), 0);
+  assert.equal((await call("GET", "config")).status, 200);
+  assert.equal(upstream.mock.calls.at(-1).arguments[0], "https://enrollments-2027-backend.onrender.com/config");
 
   process.env.PORTAL_API_URL = API_URL + "///";
   assert.equal((await call("GET", "config")).status, 200);
