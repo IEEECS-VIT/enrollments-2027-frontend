@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EventsStage } from "@/components/events/EventsStage";
+import { TapeLibrary } from "@/components/events/TapeLibrary";
 import { SITE_META } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function EventsPage() {
-  return <EventsStage />;
+  return <TapeLibrary />;
 }

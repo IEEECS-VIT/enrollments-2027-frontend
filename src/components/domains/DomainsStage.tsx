@@ -6,6 +6,8 @@ import { isWipingTo, wipeTo } from "@/components/common/PageWipe";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
+import { catalogue } from "@/lib/subdomains";
+import { useConfig } from "@/lib/usePortal";
 import { DOMAINS, ROUTES } from "@/lib/siteConfig";
 import { getPaperSound } from "@/utils/paperSound";
 import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
@@ -30,12 +32,15 @@ const LOOKS: Record<string, DiskLook> = {
 
 // The domains are laid out three times round a loop, so a disk always leaves past
 // you and comes back in from far away, both off screen: nothing fades.
+<<<<<<< Updated upstream
 const DISKS = DOMAINS.flatMap((domain) => domain.areas.map((area) => ({ domain, area })));
 
 /** Enroll, opened on this disk's domain with its subdomain selected. */
 const enrollHref = ({ domain, area }: (typeof DISKS)[number]) =>
   `${ROUTES.ENROLL}?domain=${domain.id}&sub=${area.id}`;
 const SLOTS = DISKS.length * 3;
+=======
+>>>>>>> Stashed changes
 const INTRO_DISTANCE = 5.4;
 // Beyond this point the larger loop can bring disks behind the perspective plane.
 const NEAR_LIMIT = -4.5;
@@ -70,16 +75,35 @@ function poseAt(d: number, compact: boolean) {
   };
 }
 
-function wrap(value: number) {
-  return ((value % SLOTS) + SLOTS) % SLOTS;
+function wrap(value: number, slots: number) {
+  return ((value % slots) + slots) % slots;
 }
 
-/** Steps behind the front spot for a slot, given how far the loop has turned. */
-function depthOf(slot: number, offset: number) {
-  return wrap(slot - offset - FRONT + SLOTS / 2) - SLOTS / 2;
+function depthOf(slot: number, offset: number, slots: number) {
+  return wrap(slot - offset - FRONT + slots / 2, slots) - slots / 2;
+}
+
+function disksFor(items: ReturnType<typeof catalogue>) {
+  return items.flatMap(item => item.subs.map(sub => {
+    const template = DOMAINS.find(d => d.id === item.style);
+    const original = template?.areas.find(a => a.name.toLowerCase() === sub.name.toLowerCase());
+    const area = { name: sub.name, tagline: original?.tagline || item.name, description: sub.about };
+    return {
+      domain: { id: item.style, label: item.name.toUpperCase(), areas: [area] },
+      area,
+      params: new URLSearchParams({domain: item.id, subdomain: sub.id}).toString(),
+    };
+  }));
 }
 
 export function DomainsStage() {
+  const { config } = useConfig();
+  const disks = disksFor(catalogue(config));
+  return <Carousel key={disks.map(d => d.params).join("|")} disks={disks} />;
+}
+
+function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
+  const SLOTS = Math.max(3, Math.ceil(15 / DISKS.length)) * DISKS.length;
   const router = useRouter();
   const [returning] = useState(() => isWipingTo(ROUTES.DOMAINS));
   const rootRef = useRef<HTMLElement>(null);
@@ -145,14 +169,14 @@ export function DomainsStage() {
 
       diskRefs.current.forEach((el, slot) => {
         if (!el || openRef.current === slot) return;
-        const depth = depthOf(slot, m.offset) + intro;
+        const depth = depthOf(slot, m.offset, SLOTS) + intro;
         const pastViewer = depth < NEAR_LIMIT;
         gsap.set(el, { ...poseAt(depth, compact.matches), opacity: pastViewer ? 0 : 1, pointerEvents: pastViewer ? "none" : "auto" });
       });
 
       // The front disk is the one closest to the front spot; offset grows as
       // the loop turns, so that is the slot FRONT steps ahead of it.
-      const nearest = wrap(Math.round(m.offset) + FRONT);
+      const nearest = wrap(Math.round(m.offset) + FRONT, SLOTS);
       if (nearest !== lastFront) {
         lastFront = nearest;
         setFront(nearest);
@@ -161,7 +185,7 @@ export function DomainsStage() {
     if (returning) tick(0, 0);
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, [returning]);
+  }, [returning, SLOTS]);
 
   const nudge = useCallback((direction: number) => {
     if (openRef.current !== null || pendingOpen.current) return;
@@ -176,7 +200,7 @@ export function DomainsStage() {
     m.steering = true;
     m.boost = 0;
     gsap.to(m, {
-      offset: m.offset + depthOf(slot, m.offset),
+      offset: m.offset + depthOf(slot, m.offset, SLOTS),
       overwrite: "auto",
       duration: 0.7,
       ease: "power3.inOut",
@@ -185,7 +209,7 @@ export function DomainsStage() {
       },
     });
     getPaperSound().flick();
-  }, []);
+  }, [SLOTS]);
 
   /** Pull a disk out of the stack towards you and show its details. */
   const openDisk = useCallback((slot: number) => {
@@ -227,7 +251,7 @@ export function DomainsStage() {
     if (pendingOpen.current || openRef.current !== null) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const m = motion.current;
-      m.offset += depthOf(slot, m.offset);
+      m.offset += depthOf(slot, m.offset, SLOTS);
       m.boost = 0;
       openDisk(slot);
       return;
@@ -247,7 +271,7 @@ export function DomainsStage() {
     pendingOpen.current?.kill();
     pendingOpen.current = null;
     window.clearTimeout(touchFeedback.current);
-  }, []);
+  }, [SLOTS]);
 
   const beginTouch = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType !== "touch" || openRef.current !== null || pendingOpen.current) return;
@@ -312,7 +336,7 @@ export function DomainsStage() {
     // Fly back into its place in the stack, then hand it back to the loop.
     closingRef.current = true;
     gsap.to(el, {
-      ...poseAt(depthOf(slot, motion.current.offset), window.matchMedia(COMPACT).matches),
+      ...poseAt(depthOf(slot, motion.current.offset, SLOTS), window.matchMedia(COMPACT).matches),
       overwrite: "auto",
       duration: reduce ? 0 : 0.5,
       ease: "power3.inOut",
@@ -324,7 +348,7 @@ export function DomainsStage() {
         diskRefs.current[slot % DISKS.length]?.focus({ preventScroll: true });
       },
     });
-  }, []);
+  }, [SLOTS, DISKS.length]);
 
   useEffect(() => {
     if (openSlot === null) return;
@@ -374,10 +398,14 @@ export function DomainsStage() {
   }, [nudge, closeDisk]);
 
   const shownSlot = openSlot ?? front;
-  const { domain, area } = DISKS[shownSlot % DISKS.length];
+  const { domain, area, params } = DISKS[shownSlot % DISKS.length];
   const look = LOOKS[domain.id];
 
   return (
+    <>
+    <div className="absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] bg-[#eee6d8]">
+      <DomainsBackdrop />
+    </div>
     <section
       ref={rootRef}
       aria-label="Domains"
@@ -386,10 +414,9 @@ export function DomainsStage() {
       onPointerUp={finishTouch}
       onPointerCancel={finishTouch}
       onLostPointerCapture={finishTouch}
-      className={`relative flex-1 overflow-hidden bg-[#EEE6D8] select-none ${openSlot === null ? "touch-pan-y touch-pinch-zoom" : ""}`}
+      className={`relative flex-1 overflow-hidden select-none ${openSlot === null ? "touch-pan-y touch-pinch-zoom" : ""}`}
       style={{ minHeight: "calc(100dvh - var(--navbar-height))" }}
     >
-      <DomainsBackdrop />
 
       <h1
         className="pointer-events-none absolute z-[1000] uppercase leading-[0.85]"
@@ -508,12 +535,17 @@ export function DomainsStage() {
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
+<<<<<<< Updated upstream
             onApply={() => wipeTo(enrollHref(DISKS[shownSlot % DISKS.length]))}
+=======
+            onApply={() => wipeTo(ROUTES.ENROLL + "?" + params)}
+>>>>>>> Stashed changes
           />
         )}
         </div>
       </div>
     </section>
+    </>
   );
 }
 

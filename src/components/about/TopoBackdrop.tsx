@@ -134,7 +134,7 @@ export const TopoBackdrop = forwardRef<HTMLDivElement>(function TopoBackdrop(_, 
   }, []);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#ebe6de]">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] overflow-hidden bg-[#ebe6de]">
       <div ref={ref} className="absolute -inset-[6%] will-change-transform">
         <canvas ref={canvas} className="h-full w-full" />
       </div>

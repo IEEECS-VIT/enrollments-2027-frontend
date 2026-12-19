@@ -91,21 +91,19 @@ function Rig({ progress, reduced, onReady }: AboutCanvasProps) {
   const cards = useRef<(THREE.Group | null)[]>([]);
   const { camera, size } = useThree();
   const ready = useRef(false);
-  const smooth = useRef(-1);
+
   const tmp = useRef({
     pos: new THREE.Vector3(),
     look: new THREE.Vector3(),
     s: { out: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler(), o: new THREE.Object3D() },
   });
 
-  useFrame((state, dt) => {
+  useFrame((state) => {
     const rig = cam.current;
     if (!rig) return;
     const T = tmp.current;
     const t = state.clock.elapsedTime;
-    const target = progress.current.cards;
-    smooth.current = smooth.current < 0 || reduced ? target : THREE.MathUtils.damp(smooth.current, target, 4.5, dt);
-    const c = smooth.current;
+    const c = progress.current.cards;
     const build = progress.current.build;
 
     for (const pc of rig.pieces) {
@@ -196,13 +194,13 @@ function Lights() {
 export default function AboutCanvas(props: AboutCanvasProps) {
   return (
     <Canvas
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       camera={{ fov: 32, near: 0.1, far: 60, position: [3.4, 2.9, 5.2] }}
       gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       style={{ touchAction: "pan-y" }}
     >
       <Lights />
-      <ContactShadows position={[0, 0.001, 0]} scale={9} blur={2.6} opacity={0.42} far={3} resolution={512} color="#4a3f33" />
+      <ContactShadows position={[0, 0.001, 0]} scale={9} blur={2.6} opacity={0.42} far={3} resolution={256} color="#4a3f33" />
       <Suspense fallback={null}>
         <Rig {...props} />
       </Suspense>
