@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useConfig } from "@/lib/usePortal";
-import { useEnrollmentPhase, type Phase } from "./useEnrollmentPhase";
+import type { Config } from "@/lib/portal";
 import { useApplications } from "./useApplications";
 import { isWipingTo, wipeTo } from "@/components/common/PageWipe";
 import { ROUTES } from "@/lib/siteConfig";
@@ -35,7 +35,7 @@ function Disc({ disc, index }: { disc: DiscInfo; index: number }) {
         <path id={rim} d="M20 150a130 130 0 0 0 260 0" fill="none" />
         <text fontSize="9" letterSpacing="2" fontWeight="800">
           <textPath href={"#" + rim} startOffset="50%" textAnchor="middle">
-            IEEE-CS VIT � ENROLLMENTS 2027
+            IEEE-CS VIT · ENROLLMENTS 2027
           </textPath>
         </text>
       </svg>
@@ -97,9 +97,18 @@ function BrokenDisc({ index, cleared, disc }: { index: number; cleared: boolean;
   );
 }
 
+export type Phase = "open" | "locked" | "round2";
+
+function phaseOf(config?: Config): Phase | "loading" {
+  if (!config) return "loading";
+  if (config.current_cycle != null && config.flags.enrollment_open && config.flags.domain_selection_enabled) return "open";
+  if (config.active_round?.number === 2) return "round2";
+  return "locked";
+}
+
 export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; subdomain?: string; preview?: Phase }) {
   const { config, error, loading, refresh } = useConfig();
-  const phase = useEnrollmentPhase(preview);
+  const phase = preview ?? phaseOf(config);
   const applications = useApplications();
   const discs = catalogue(config);
   const [selected, setSelected] = useState(domain);
@@ -237,7 +246,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
                       <path pathLength="1" d="M3 8Q73 1 177 5L35 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
                     </svg>
                   )}
-                  {list.some(a => a.domain_code === disc.id && a.subdomain_code === s.id) && <span className="ml-auto">?<span className="sr-only"> picked</span></span>}
+                  {list.some(a => a.domain_code === disc.id && a.subdomain_code === s.id) && <span className="ml-auto">✓<span className="sr-only"> picked</span></span>}
                 </button>
               ))}
             </div>
@@ -262,7 +271,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
                 {added ? "Remove" : "Add"} {sub.name}
               </button>}
             </div>
-            {writable && locked && <p className="mt-2 text-sm">You�ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
+            {writable && locked && <p className="mt-2 text-sm">You’ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
           </div>
         </div>
       ) : (
@@ -274,13 +283,13 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
             {discs.map((item, i) => closed && !chosen.includes(item.id) ? (
               <button type="button" disabled key={item.id} aria-label={item.name + ", not enrolled"}
                 style={{ "--ink": item.ink } as CSSProperties}>
-                <BrokenDisc disc={item} index={i} cleared={phase === "round2" || config?.active_round?.number === 2} />
+                <BrokenDisc disc={item} index={i} cleared={phase === "round2"} />
               </button>
             ) : (
               <button type="button" key={item.id} data-disc={i} onClick={() => select(i)}
                 style={{ "--ink": item.ink } as CSSProperties} aria-label={item.name + (chosen.includes(item.id) ? ", picked" : "")}>
                 <Disc disc={item} index={i} />
-                {chosen.includes(item.id) && <span className={styles.picked}>? Picked</span>}
+                {chosen.includes(item.id) && <span className={styles.picked}>✓ Picked</span>}
               </button>
             ))}
           </div>

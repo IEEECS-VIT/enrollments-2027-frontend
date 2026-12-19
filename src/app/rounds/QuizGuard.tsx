@@ -5,17 +5,21 @@ import { createPortal } from "react-dom";
 import { PortalError } from "@/lib/portal";
 import s from "./rounds.module.css";
 
+export function supportsFullscreen() {
+  return Boolean(document.fullscreenEnabled);
+}
+
 export function readyForQuiz() {
-  return document.fullscreenElement === document.documentElement &&
-    document.visibilityState === "visible" && document.hasFocus();
+  const visible = document.visibilityState === "visible" && document.hasFocus();
+  if (!supportsFullscreen()) return visible;
+  return document.fullscreenElement === document.documentElement && visible;
 }
 
 export async function enterFullscreen() {
-  if (!document.fullscreenEnabled) {
-    throw new PortalError(400, "This browser cannot enter fullscreen. Try a desktop browser before starting.");
-  }
+  if (!supportsFullscreen()) return false;
   try {
     if (document.fullscreenElement !== document.documentElement) await document.documentElement.requestFullscreen();
+    return true;
   } catch {
     throw new PortalError(400, "Allow fullscreen in your browser and try again.");
   }
@@ -69,6 +73,7 @@ function Camera() {
 
 export function QuizGuard({ children }: { children: ReactNode }) {
   const [blocked, setBlocked] = useState(() => !readyForQuiz());
+  const [canFullscreen] = useState(() => supportsFullscreen());
   const [leftTab, setLeftTab] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -119,7 +124,14 @@ export function QuizGuard({ children }: { children: ReactNode }) {
   }
 
   return <div data-quiz-active="" className={s.exam}>
-    <div className={s.questions} hidden={blocked} inert={blocked}>{children}</div>
+    <div className={s.questions} hidden={blocked} inert={blocked}>
+      {!canFullscreen && !blocked && (
+        <p role="status" className="mb-3 border border-amber-700 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          Fullscreen is not supported in this browser. Keep this tab active and do not switch away.
+        </p>
+      )}
+      {children}
+    </div>
     {!blocked && createPortal(<Camera />, document.body)}
     <dialog ref={dialog} className={s.recovery} aria-labelledby="recovery-title"
       onCancel={e => e.preventDefault()}>
@@ -128,15 +140,17 @@ export function QuizGuard({ children }: { children: ReactNode }) {
         <h1 id="recovery-title">Return to your quiz</h1>
         <ul className="grid gap-3" aria-live="polite">
           {leftTab && <li><strong>Quiz tab lost focus.</strong> Return to this tab and keep it active.</li>}
-          {!fullscreen && <li><strong>Fullscreen is off.</strong> Restore fullscreen to see the questions.</li>}
-          {!leftTab && fullscreen && <li>Fullscreen restored. Resume when ready.</li>}
+          {canFullscreen && !fullscreen && <li><strong>Fullscreen is off.</strong> Restore fullscreen to see the questions.</li>}
+          {!leftTab && (!canFullscreen || fullscreen) && (
+            <li>{canFullscreen ? "Fullscreen restored. Resume when ready." : "Tab focus restored. Resume when ready."}</li>
+          )}
         </ul>
         <p>Any running timer continues. Your current answer is still here.</p>
         {error && <p role="alert">{error}</p>}
         <footer>
           <a className="underline" href="/enroll">Leave quiz</a>
           <button className={s.primary} onClick={resume} disabled={!focused}>
-            {fullscreen ? "Resume quiz" : "Restore fullscreen"}
+            {!canFullscreen || fullscreen ? "Resume quiz" : "Restore fullscreen"}
           </button>
         </footer>
       </div>
