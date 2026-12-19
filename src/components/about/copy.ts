@@ -21,7 +21,7 @@ export const ABOUT_CARDS: AboutCard[] = [
   {
     kicker: "what we do",
     title: "Domains",
-    tagline: "Tech · Design · Management",
+    tagline: "Tech ï¿½ Design ï¿½ Management",
     body: "Plan the event, design the experience and build the tools.",
     points: ["Tech", "Design", "Management"],
     accent: "#2FDB8F",
