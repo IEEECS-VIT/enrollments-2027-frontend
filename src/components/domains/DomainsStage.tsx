@@ -32,15 +32,6 @@ const LOOKS: Record<string, DiskLook> = {
 
 // The domains are laid out three times round a loop, so a disk always leaves past
 // you and comes back in from far away, both off screen: nothing fades.
-<<<<<<< Updated upstream
-const DISKS = DOMAINS.flatMap((domain) => domain.areas.map((area) => ({ domain, area })));
-
-/** Enroll, opened on this disk's domain with its subdomain selected. */
-const enrollHref = ({ domain, area }: (typeof DISKS)[number]) =>
-  `${ROUTES.ENROLL}?domain=${domain.id}&sub=${area.id}`;
-const SLOTS = DISKS.length * 3;
-=======
->>>>>>> Stashed changes
 const INTRO_DISTANCE = 5.4;
 // Beyond this point the larger loop can bring disks behind the perspective plane.
 const NEAR_LIMIT = -4.5;
@@ -216,7 +207,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
     const el = diskRefs.current[slot];
     if (!el || openRef.current !== null) return;
     openRef.current = slot;
-    router.prefetch(enrollHref(DISKS[slot % DISKS.length]));
+    router.prefetch(ROUTES.ENROLL);
     setOpenSlot(slot);
     setVariant({
       accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
@@ -535,11 +526,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
-<<<<<<< Updated upstream
-            onApply={() => wipeTo(enrollHref(DISKS[shownSlot % DISKS.length]))}
-=======
             onApply={() => wipeTo(ROUTES.ENROLL + "?" + params)}
->>>>>>> Stashed changes
           />
         )}
         </div>

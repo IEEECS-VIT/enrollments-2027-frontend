@@ -35,7 +35,7 @@ function Disc({ disc, index }: { disc: DiscInfo; index: number }) {
         <path id={rim} d="M20 150a130 130 0 0 0 260 0" fill="none" />
         <text fontSize="9" letterSpacing="2" fontWeight="800">
           <textPath href={"#" + rim} startOffset="50%" textAnchor="middle">
-            IEEE-CS VIT • ENROLLMENTS 2027
+            IEEE-CS VIT � ENROLLMENTS 2027
           </textPath>
         </text>
       </svg>
@@ -43,15 +43,6 @@ function Disc({ disc, index }: { disc: DiscInfo; index: number }) {
   );
 }
 
-<<<<<<< Updated upstream
-/** `domain` opens that disc; `sub` (one of its subdomain ids) selects that track. */
-export function EnrollBoard({ domain, sub: initialSub }: { domain?: string; sub?: string }) {
-  const [active, setActive] = useState(() => CHIPS.findIndex((c) => c.id === domain));
-  const [track, setTrack] = useState(() => {
-    const subs: readonly { id: string }[] = CHIPS.find((c) => c.id === domain)?.subs ?? [];
-    return Math.max(0, subs.findIndex((s) => s.id === initialSub));
-  });
-=======
 function BrokenDisc({ index, cleared, disc }: { index: number; cleared: boolean; disc: DiscInfo }) {
   const foil = useId();
   return (
@@ -115,7 +106,6 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
   const [subcode, setSubcode] = useState(subdomain);
   const active = discs.findIndex(d => d.id === selected);
   const track = Math.max(0, discs[active]?.subs.findIndex(t => t.id === subcode) ?? 0);
->>>>>>> Stashed changes
   const board = useRef<HTMLElement>(null);
   const loaded = useRef<HTMLDivElement>(null);
   const origin = useRef<DOMRect | null>(null);
@@ -247,7 +237,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
                       <path pathLength="1" d="M3 8Q73 1 177 5L35 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
                     </svg>
                   )}
-                  {list.some(a => a.domain_code === disc.id && a.subdomain_code === s.id) && <span className="ml-auto">✓<span className="sr-only"> picked</span></span>}
+                  {list.some(a => a.domain_code === disc.id && a.subdomain_code === s.id) && <span className="ml-auto">?<span className="sr-only"> picked</span></span>}
                 </button>
               ))}
             </div>
@@ -272,7 +262,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
                 {added ? "Remove" : "Add"} {sub.name}
               </button>}
             </div>
-            {writable && locked && <p className="mt-2 text-sm">You’ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
+            {writable && locked && <p className="mt-2 text-sm">You�ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
           </div>
         </div>
       ) : (
@@ -290,7 +280,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               <button type="button" key={item.id} data-disc={i} onClick={() => select(i)}
                 style={{ "--ink": item.ink } as CSSProperties} aria-label={item.name + (chosen.includes(item.id) ? ", picked" : "")}>
                 <Disc disc={item} index={i} />
-                {chosen.includes(item.id) && <span className={styles.picked}>✓ Picked</span>}
+                {chosen.includes(item.id) && <span className={styles.picked}>? Picked</span>}
               </button>
             ))}
           </div>
