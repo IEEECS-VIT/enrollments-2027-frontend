@@ -29,8 +29,7 @@ export const ROUTES = {
 export const ASSETS = {
   LANDING_HERO: `${LANDING_ASSET_BASE}/image 1.svg`,
   LOGIN_HERO: `${LOGIN_ASSET_BASE}/login.svg`,
-  BRAND_LOGO: `${LANDING_ASSET_BASE}/logo.png`,
-  BRAND_WORDMARK: `${LANDING_ASSET_BASE}/IEEE-CS VIT VELLORE.svg`,
+  BRAND_LOGO: "/landingPage/ieee-computer-society.png",
   SITE_ICON: "/apple-icon.png",
   APPLE_ICON: "/apple-icon.png",
 } as const;
@@ -47,8 +46,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "home", label: "HOME", href: ROUTES.HOME },
   { id: "about", label: "ABOUT", href: ROUTES.ABOUT },
   { id: "domains", label: "DOMAINS", href: ROUTES.DOMAINS },
-  { id: "events", label: "EVENTS", href: ROUTES.EVENTS },
   { id: "enroll", label: "ENROLL", href: ROUTES.ENROLL },
+  { id: "events", label: "EVENTS", href: ROUTES.EVENTS },
   { id: "contact", label: "CONTACT", href: ROUTES.CONTACT },
 ];
 

@@ -12,7 +12,7 @@ function PageFrame({ pathname, children }: { pathname: string; children: ReactNo
   const [animate] = useState(() => !isWipingTo(pathname));
 
   return (
-    <div className={`${animate ? "animate-page-enter " : ""}flex flex-1 flex-col`}>
+    <div className={`${animate ? "animate-page-enter " : ""}relative flex flex-1 flex-col`}>
       {children}
     </div>
   );

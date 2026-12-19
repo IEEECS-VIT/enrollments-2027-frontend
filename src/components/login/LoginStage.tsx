@@ -5,6 +5,8 @@ import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, RefOb
 import { wipeTo } from "@/components/common/PageWipe";
 import { FILM_GRAIN } from "@/components/login/textures";
 import {
+  isSignedIn,
+
   mobileError,
   normaliseMobile,
   saveProfile,
@@ -62,7 +64,7 @@ type Phase =
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const INK = "#111111";
-const PINK = "#F0388F";
+const ACCENT = "#a82e5a";
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 const MARKER: CSSProperties = { fontFamily: "var(--font-marker-hand)" };
 const DISPLAY: CSSProperties = {
@@ -305,7 +307,7 @@ function VinylRecord({ spinning, glitch, name }: { spinning: boolean; glitch: bo
             top: RECORD_R - LABEL_R,
             width: LABEL_R * 2,
             height: LABEL_R * 2,
-            background: "radial-gradient(circle at 40% 35%, #f6f1e6, #e8e0cf)",
+            background: "radial-gradient(circle at 40% 35%, #ffe684, #ffca22)",
           }}
         >
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }} />
@@ -313,7 +315,7 @@ function VinylRecord({ spinning, glitch, name }: { spinning: boolean; glitch: bo
           <span className="absolute inset-x-0 top-[30px] text-center text-[26px] leading-none" style={{ ...DISPLAY, color: INK }}>
             ENROLL
           </span>
-          <span className="absolute inset-x-0 bottom-[26px] text-center text-[14px]" style={{ ...MARKER, color: PINK }}>
+          <span className="absolute inset-x-0 bottom-[26px] text-center text-[14px]" style={{ ...MARKER, color: ACCENT }}>
             {name || "side a"}
           </span>
         </div>
@@ -423,7 +425,7 @@ function Tonearm({
           height: 72,
           cursor: canDrop ? (dragging ? "grabbing" : "grab") : "default",
           touchAction: "none",
-          outlineColor: PINK,
+          outlineColor: ACCENT,
         }}
       />
     </div>
@@ -449,6 +451,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
     <form
       onSubmit={onSubmit}
       noValidate
+      inert={!open}
       aria-hidden={!open}
       className="tt-sleeve absolute"
       style={{
@@ -487,7 +490,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
         <h2 className="mt-1 text-[54px] leading-[0.9]" style={DISPLAY}>
           ENROLL &apos;27
         </h2>
-        <p className="mt-1 -rotate-2 text-[16px]" style={{ ...MARKER, color: PINK }}>
+        <p className="mt-1 -rotate-2 text-[16px]" style={{ ...MARKER, color: ACCENT }}>
           Add your details to continue
         </p>
 
@@ -499,7 +502,7 @@ function Sleeve({ open, busy, username, mobile, errors, onUsername, onMobile, on
               <input
                 value={username}
                 onChange={(e) => onUsername(e.target.value)}
-                maxLength={20}
+                maxLength={30}
                 placeholder="pick one"
                 tabIndex={open ? 0 : -1}
                 aria-invalid={!!errors.username}
@@ -583,7 +586,8 @@ export function LoginStage() {
     if (!el) return;
     const fit = () => {
       const { width, height } = el.getBoundingClientRect();
-      setScale(Math.min(width / BOARD_W, height / BOARD_H, 1.25));
+      const stacked = window.matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
+      setScale(stacked ? Math.min(width / 680, height / 1040) : Math.min(width / BOARD_W, height / BOARD_H, 1.25));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -591,6 +595,7 @@ export function LoginStage() {
     return () => ro.disconnect();
   }, []);
 
+  const [authError, setAuthError] = useState("");
   const canDrop = phase === "idle" || phase === "rejected";
   const spinning = phase !== "idle";
 
@@ -598,9 +603,18 @@ export function LoginStage() {
     setAngle(DROP_ANGLE);
     setPhase("reading");
     void audio.play();
-    await wait(900);
-
-    const [result] = await Promise.all([signInWithGoogle(), wait(2200)]);
+    setAuthError("");
+    let result;
+    try {
+      result = await signInWithGoogle();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Sign-in failed. Retry.");
+      setAngle(0);
+      setPhase("idle");
+      void audio.fadeOut();
+      return;
+    }
+    if (!aliveRef.current) return;
 
     if (result.status === "not_listed") {
       audio.scratch();
@@ -615,12 +629,13 @@ export function LoginStage() {
       return;
     }
 
-    if (result.user.username) {
-      setName(result.user.username);
+    if (result.status === "registered") {
+      if (!aliveRef.current) return;
+      setName(result.user.username || result.user.name);
       setPhase("welcome");
       await wait(2400);
       await audio.fadeOut();
-      if (!aliveRef.current) return;
+      if (!aliveRef.current || !isSignedIn()) return;
       wipeTo(ROUTES.DOMAINS);
       return;
     }
@@ -674,15 +689,19 @@ export function LoginStage() {
     setErrors(next);
     if (next.username || next.mobile) return;
     setPhase("saving");
-    await Promise.all([
-      saveProfile({ username: username.trim(), mobile: normaliseMobile(mobile) }),
-      wait(1200),
-    ]);
+    try {
+      await saveProfile({ username: username.trim(), mobile: normaliseMobile(mobile) });
+    } catch (err) {
+      setErrors({ username: err instanceof Error ? err.message : "Could not save. Retry." });
+      setPhase("sleeve");
+      return;
+    }
+    if (!aliveRef.current) return;
     setName(username.trim());
     setPhase("done");
     await wait(1800);
     await audio.fadeOut();
-    if (!aliveRef.current) return;
+    if (!aliveRef.current || !isSignedIn()) return;
     wipeTo(ROUTES.DOMAINS);
   };
 
@@ -691,11 +710,35 @@ export function LoginStage() {
       aria-label="Log in"
       className="relative flex flex-1 overflow-hidden"
       style={{
-        minHeight: "calc(100dvh - 72px)",
-        background: "radial-gradient(ellipse at 35% 45%, #fbfbfc 0%, #ececef 55%, #dcdce0 100%)",
+        minHeight: "100dvh",
+        marginTop: "calc(-1 * var(--navbar-height))",
+        background: "radial-gradient(ellipse at 50% 51%, #fffbf1, #fff4e5 75%)",
       }}
     >
       <style>{`
+        .tt-title h1 {
+          font: 800 108px/0.94 var(--font-bricolage), sans-serif;
+          letter-spacing: -.075em;
+          width: fit-content;
+          border-bottom: 9px solid #ffca22;
+        }
+        .tt-title > span {
+          font: 800 16px var(--font-bricolage), sans-serif;
+          text-transform: uppercase;
+          letter-spacing: .19em;
+        }
+        @media (max-width: 767px) and (orientation: portrait) {
+          .tt-board { width: 680px !important; transform: scale(var(--deck-scale)) translateY(60px) !important; }
+          .tt-title, .tt-status { left: 40px !important; width: 600px !important; text-align: center; }
+          .tt-title { top: -205px !important; }
+          .tt-title > span { font-size: 24px; }
+          .tt-title h1 { margin: 8px auto; }
+          .tt-status { top: -38px !important; }
+          .tt-status p { max-width: none; font-size: 25px; }
+          .tt-hint { display: none; }
+          .tt-mobile { display: flex; left: min(50%, calc(100% - 182px)); }
+          .tt-board .tt-sleeve { scale: min(1.65, calc(0.79 / var(--deck-scale))); }
+        }
         @media (max-width: 767px) {
           .tt-sleeve {
             left: 50% !important;
@@ -712,39 +755,41 @@ export function LoginStage() {
         .tt-skip { animation: tt-shake .08s steps(2) 6; }
         .tt-glitch { animation: tt-shake .1s steps(2) 6; filter: drop-shadow(-6px 0 0 rgba(255,50,160,.7)) drop-shadow(6px 0 0 rgba(40,220,255,.7)); }
         @media (prefers-reduced-motion: reduce) {
-          .tt-skip, .tt-glitch { animation: none !important; }
+          .tt-head, .tt-hint, .tt-skip, .tt-glitch { animation: none !important; }
         }
       `}</style>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.25]"
-        style={{ backgroundImage: FILM_GRAIN, mixBlendMode: "multiply" }}
+        className="pointer-events-none absolute inset-0 opacity-[0.13]"
+        style={{ backgroundImage: "url(/landingPage/grain.svg)", mixBlendMode: "multiply" }}
       />
+      <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-[34%] aspect-square w-[95vmax] -translate-1/2 rounded-full"
+        style={{ background: "repeating-radial-gradient(circle, transparent 0 39px, #dd922b30 39px 40px)" }} />
 
       {canDrop && !dragging && (
-        <button type="button" onClick={drop} className="absolute top-[calc(50%+32vw)] left-1/2 z-10 flex min-h-11 -translate-x-1/2 -rotate-2 items-center gap-2 whitespace-nowrap font-marker text-lg underline underline-offset-4 md:hidden">
+        <button type="button" onClick={drop} className="tt-mobile absolute top-[calc(81%+var(--navbar-height)*0.19)] left-1/2 z-10 hidden min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap border-2 bg-[#ffce31] px-4 font-bold shadow-[4px_4px_0_#111]">
           Sign in with Google <span aria-hidden="true">↗</span>
         </button>
       )}
-      <div ref={boxRef} className="absolute inset-0 flex items-center justify-center p-4">
+      <div ref={boxRef} className="absolute inset-x-0 bottom-0 top-[var(--navbar-height)] flex items-center justify-center p-4">
         <div
           ref={boardRef}
-          className="relative shrink-0"
+          className="tt-board relative shrink-0"
           style={{ width: BOARD_W, height: BOARD_H, transform: `scale(${scale})`, "--deck-scale": scale } as CSSProperties}
         >
-          <div className="absolute" style={{ left: 690, top: 40, width: 360, color: INK }}>
-            <span className="text-[20px] -rotate-2 inline-block" style={{ ...MARKER, color: PINK }}>
+          <div className="tt-title absolute" style={{ left: 690, top: 40, width: 360, color: INK }}>
+            <span>
               enrollments &apos;27
             </span>
-            <h1 className="text-[104px] leading-[0.85]" style={DISPLAY}>
+            <h1>
               LOG IN
             </h1>
           </div>
 
-          <div aria-live="polite" className="absolute" style={{ left: 692, top: 190, width: 340, color: INK }}>
+          <div aria-live="polite" className="tt-status absolute" style={{ left: 692, top: 190, width: 340, color: INK }}>
             {phase === "idle" && (
-              <p className="max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                Use the needle to sign in with Google.
+              <p className="max-w-[320px] text-[19px] font-medium leading-snug">
+                {authError || "Use the needle to sign in with Google."}
               </p>
             )}
             {phase === "reading" && (
@@ -754,7 +799,7 @@ export function LoginStage() {
             )}
             {phase === "rejected" && (
               <div>
-                <p className="text-[34px] leading-tight" style={{ ...MARKER, color: PINK }}>
+                <p className="text-[34px] leading-tight" style={{ ...MARKER, color: ACCENT }}>
                   scratch! not on the list
                 </p>
                 <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
@@ -811,7 +856,7 @@ export function LoginStage() {
 
           {/* Hand-written hint: arrow from the note to the headshell */}
           {phase === "idle" && !dragging && (
-            <div className="pointer-events-none absolute inset-0" style={{ zIndex: 25, animation: "tt-hint 1.6s ease-in-out infinite" }}>
+            <div className="tt-hint pointer-events-none absolute inset-0" style={{ zIndex: 25, animation: "tt-hint 1.6s ease-in-out infinite" }}>
               <svg width={BOARD_W} height={BOARD_H} className="absolute left-0 top-0" aria-hidden="true">
                 <defs>
                   {/* Rough marker edge, same trick as the Domains doodles */}
@@ -822,8 +867,8 @@ export function LoginStage() {
                 </defs>
                 {/* Loops under the pitch slider so it never crosses it */}
                 {[
-                  { stroke: "#ececef", width: 9 },
-                  { stroke: PINK, width: 3.5 },
+                  { stroke: "#fff5e6", width: 9 },
+                  { stroke: ACCENT, width: 3.5 },
                 ].map((s, i) => (
                   <g key={i} filter={i ? "url(#tt-marker)" : undefined} fill="none" stroke={s.stroke} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round">
                     <path d={`M 684 478 C 676 560, 640 600, 590 596 C 556 593, ${ARROW_END.x + 18} ${ARROW_END.y + 46}, ${ARROW_END.x} ${ARROW_END.y}`} />
@@ -831,7 +876,7 @@ export function LoginStage() {
                   </g>
                 ))}
               </svg>
-              <span className="absolute text-[24px]" style={{ ...MARKER, left: 680, top: 438, color: PINK }}>
+              <span className="absolute text-[24px]" style={{ ...MARKER, left: 680, top: 438, color: ACCENT }}>
                 <span className="pointer-coarse:hidden">click or drag the needle</span>
                 <span className="hidden pointer-coarse:inline">tap or drag the needle</span>
               </span>

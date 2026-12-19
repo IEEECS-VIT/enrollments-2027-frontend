@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, createRef, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
@@ -86,7 +86,8 @@ function toGround(x: number, y: number, rect: DOMRect, camera: THREE.Camera, out
 function slotPose(el: HTMLElement | null, canvas: DOMRect, camera: THREE.Camera, nativeWidth: number, out: Pose, lift = 0) {
   if (!el) return false;
   const r = el.getBoundingClientRect();
-  const cy = r.top + r.height / 2;
+  // Offscreen slots can cross the camera horizon and project to infinity.
+  const cy = THREE.MathUtils.clamp(r.top + r.height / 2, canvas.top - canvas.height * 0.4, canvas.bottom + canvas.height * 0.4);
   if (!toGround(r.left + r.width / 2, cy, canvas, camera, out.p)) return false;
   toGround(r.left, cy, canvas, camera, tmp.a);
   toGround(r.right, cy, canvas, camera, tmp.b);
@@ -119,7 +120,7 @@ function Backdrop({ color, onLoaded }: { color: string; onLoaded: () => void }) 
     let made: THREE.Texture | null = null;
     const make = () => {
       if (!alive) return;
-      made = wallTexture();
+      made = wallTexture(1280);
       made.repeat.set(16, 16);
       setWall(made);
     };
@@ -135,18 +136,14 @@ function Backdrop({ color, onLoaded }: { color: string; onLoaded: () => void }) 
     if (wall) onLoaded();
   }, [wall, onLoaded]);
 
-  const wallScroll = useRef({ last: typeof window === "undefined" ? 0 : window.scrollY, target: 0, value: 0 });
+  const wallScroll = useRef(0);
 
   useFrame((_, dt) => {
     const m = mat.current;
     if (!m) return;
     m.color.lerp(target, 1 - Math.exp(-dt * 3));
-    const w = wallScroll.current;
-    const dy = window.scrollY - w.last;
-    w.last = window.scrollY;
-    if (Math.abs(dy) < 260) w.target += dy;
-    w.value = THREE.MathUtils.lerp(w.value, w.target, 1 - Math.exp(-dt * 6));
-    if (m.map) m.map.offset.y = -w.value / 9000;
+    wallScroll.current = THREE.MathUtils.damp(wallScroll.current, window.scrollY, 6, Math.min(dt, 0.05));
+    if (m.map) m.map.offset.y = -wallScroll.current / 9000;
   });
 
   return (
@@ -261,7 +258,9 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     if (live.current.mode === "playing" || live.current.mode === "inserting") out.p.x += 30;
     const ps = playerSlot.current?.getBoundingClientRect();
     const r = el?.getBoundingClientRect();
-    if (ps && r && rect.width < 768 && r.top < ps.bottom) out.p.x -= 30;
+    if (ps && r && rect.width < 768 && live.current.mode === "browse") {
+      out.p.x -= 30 * THREE.MathUtils.smoothstep(ps.bottom - r.top, 0, r.height);
+    }
     tmp.e.set(-Math.PI / 2 + (lifted ? 0.05 : 0), lifted ? 0 : TILTS[i % TILTS.length], 0, "YXZ");
     out.q.setFromEuler(tmp.e);
     const mo = mouse.current;
@@ -279,7 +278,8 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
   const seat = useMemo(() => newPose(), []);
   const playerPose = useMemo(() => newPose(), []);
 
-  useFrame((state, dt) => {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     const parts = player.current;
     const root = playerRoot.current;
     if (!parts || !root) return;
@@ -362,7 +362,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         g.visible = L.mode !== "playing";
         if (pileTarget(i, rect, pose)) {
           if (g.userData.placed) {
-            g.position.lerp(pose.p, k);
+            g.position.lerp(pose.p, L.reduced ? 1 : 1 - Math.exp(-dt * 18));
             g.quaternion.slerp(pose.q, k);
             g.scale.setScalar(THREE.MathUtils.lerp(g.scale.x, pose.s, k));
           } else {
@@ -406,9 +406,9 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
     if (press) pressKey(press.key);
   }, [press]);
 
-  useEffect(() => {
+  const runTransition = useEffectEvent((request: TapeRequest) => {
     const parts = player.current;
-    if (!request || !parts) return;
+    if (!parts) return;
     const i = request.index;
     const g = tapeRefs[i].current;
     if (!g) return;
@@ -511,6 +511,10 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
         .to(parts.door.rotation, { y: 0, duration: 0.36, ease: "power2.in" }, "-=0.6");
       timeline.current = tl;
     }
+  });
+
+  useEffect(() => {
+    if (request) runTransition(request);
   }, [request]);
 
   useEffect(() => () => void timeline.current?.kill(), []);
@@ -565,7 +569,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
 function Lights() {
   return (
     <>
-      <Environment preset="studio" environmentIntensity={0.2} resolution={256}>
+      <Environment environmentIntensity={0.52} resolution={128}>
         <Lightformer form="rect" intensity={0.7} position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 8, 1]} />
         <Lightformer form="rect" intensity={1} position={[-9, 4, 2]} rotation-y={Math.PI / 2} scale={[10, 3, 1]} />
         <Lightformer form="rect" intensity={0.7} position={[9, 3, -4]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
@@ -576,7 +580,7 @@ function Lights() {
         intensity={1.3}
         color="#fff4e6"
       />
-      <hemisphereLight args={["#fff7ee", "#c9b89c", 0.08]} />
+      <hemisphereLight args={["#fff7ee", "#c9b89c", 0.85]} />
     </>
   );
 }
@@ -599,7 +603,7 @@ export default function EventsCanvas(props: EventsCanvasProps) {
   const wallReady = useCallback(() => mark("wall"), [mark]);
   return (
     <Canvas
-      dpr={[1, 2]}
+      dpr={[1, 1.25]}
       camera={{ fov: 38, near: 0.5, far: 120, position: [0, 15.5, 9.2] }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1, powerPreference: "high-performance", stencil: false }}
       style={{ touchAction: "pan-y" }}

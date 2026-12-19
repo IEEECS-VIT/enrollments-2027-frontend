@@ -7,6 +7,7 @@ interface ChapterCardProps {
   tapeNumber: number;
   chapter: number;
   playing: boolean;
+  compact?: boolean;
   next: TapeEvent | null;
   onJump: (i: number) => void;
   onEject: () => void;
@@ -17,7 +18,7 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump, onEject, onNext }: ChapterCardProps) {
+export function ChapterCard({ event, tapeNumber, chapter, playing, compact, next, onJump, onEject, onNext }: ChapterCardProps) {
   const total = event.chapters.length;
   const c = event.chapters[chapter];
   const last = chapter === total - 1;
@@ -41,8 +42,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump,
         <h2 className="mt-2 font-display text-[clamp(2.4rem,4.2vw,3.8rem)] font-extrabold uppercase leading-[0.85] tracking-[-0.04em] [font-variation-settings:'wdth'_75]">
           {c.title}
         </h2>
-        <p className="mt-3 font-marker text-lg leading-snug text-[#E5533D]">&ldquo;{c.caption}&rdquo;</p>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#15171C]/80">{c.body}</p>
+        <p className="mt-3 font-marker text-lg leading-snug text-[#9c3022]">&ldquo;{c.caption}&rdquo;</p>
       </div>
 
       <div className="flex gap-1.5 px-5" role="group" aria-label="Chapters">
@@ -53,7 +53,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump,
             onClick={() => onJump(i)}
             aria-label={`Go to chapter ${i + 1}: ${ch.title}`}
             aria-current={i === chapter ? "step" : undefined}
-            className={`h-2.5 flex-1 border border-[#15171C] transition-colors ${i <= chapter ? "bg-[#F27A1A]" : "hover:bg-[#15171C]/15"}`}
+            className={`h-6 flex-1 border border-[#15171C] transition-colors ${i <= chapter ? "bg-[#F27A1A]" : "hover:bg-[#15171C]/15"}`}
           />
         ))}
       </div>
@@ -62,13 +62,15 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump,
         <button
           type="button"
           onClick={onEject}
-          className="inline-flex items-center gap-2 border-2 border-[#15171C] bg-[#E5533D] px-4 py-2 text-[#EFE7D6] font-chip text-xs tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
+          className="inline-flex items-center gap-2 border-2 border-[#15171C] bg-[#a53121] px-4 py-2 text-[#EFE7D6] font-chip text-xs tracking-[0.2em] shadow-[3px_3px_0_#15171C] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
         >
           <span className="font-sans text-base leading-none" aria-hidden="true">
             &#9167;
           </span>
           EJECT
         </button>
+        {compact && chapter > 0 && <button className="min-h-11 px-2 font-bold underline" onClick={() => onJump(chapter - 1)}>Previous</button>}
+        {compact && !last && <button className="min-h-11 px-2 font-bold underline" onClick={() => onJump(chapter + 1)}>Next chapter</button>}
         {last && next && (
           <button
             type="button"
@@ -78,7 +80,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, next, onJump,
             NEXT: {next.title.toUpperCase()} <span aria-hidden="true">→</span>
           </button>
         )}
-        <p className="ml-auto font-chip text-[9px] tracking-[0.2em] text-[#15171C]/50">{last ? "END OF SIDE A" : "SCROLL TO PLAY · ESC EJECTS"}</p>
+        {!compact && <p className="ml-auto font-chip text-[9px] tracking-[0.2em] text-[#15171C]/50">{last ? "END OF SIDE A" : "SCROLL TO PLAY · ESC EJECTS"}</p>}
       </footer>
     </article>
   );

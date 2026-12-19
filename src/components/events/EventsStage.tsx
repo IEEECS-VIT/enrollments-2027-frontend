@@ -1,5 +1,9 @@
 "use client";
 
+import { preload } from "react-dom";
+import s from "./TapeLibrary.module.css";
+import { useSceneWheel } from "@/components/common/useSceneWheel";
+
 import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -27,22 +31,8 @@ function useMedia(query: string, server: boolean) {
   );
 }
 
-function useIdle() {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(() => setIdle(true), { timeout: 800 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const id = window.setTimeout(() => setIdle(true), 200);
-    return () => window.clearTimeout(id);
-  }, []);
-  return idle;
-}
-
-
 export function EventsStage() {
+  preload("/models/player.glb", { as: "fetch", crossOrigin: "anonymous" });
   const [mode, setMode] = useState<StageMode>("browse");
   const [loaded, setLoaded] = useState<number | null>(null);
   const [focus, setFocus] = useState(0);
@@ -55,7 +45,7 @@ export function EventsStage() {
   const [timedOut, setTimedOut] = useState(false);
   const wide = useMedia(WIDE, true);
   const reduced = useMedia(REDUCE, false);
-  const idle = useIdle();
+
 
   const playerSlot = useRef<HTMLDivElement>(null);
   const tapeSlots = useRef<(HTMLElement | null)[]>([]);
@@ -70,7 +60,21 @@ export function EventsStage() {
   const event = loaded !== null ? EVENTS[loaded] : null;
   const total = event?.chapters.length ?? 0;
   const showReel = mode === "playing" && event !== null && loaded !== null;
+  useSceneWheel(!reduced && (mode === "browse" || showReel));
   const showPile = !showReel;
+
+  // Keep the tape's landing point stationary during the two mechanical transitions.
+  useLayoutEffect(() => {
+    if (mode !== "inserting" && mode !== "ejecting") return;
+    const root = document.documentElement;
+    const { overflowY, scrollbarGutter } = root.style;
+    root.style.scrollbarGutter = "stable";
+    root.style.overflowY = "hidden";
+    return () => {
+      root.style.overflowY = overflowY;
+      root.style.scrollbarGutter = scrollbarGutter;
+    };
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== "browse") return;
@@ -107,11 +111,10 @@ export function EventsStage() {
   const stageTop = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const id = window.setTimeout(() => setTimedOut(true), 20000);
+    if (ready) return;
+    const id = window.setTimeout(() => setTimedOut(true), 6500);
     return () => window.clearTimeout(id);
-  }, []);
-
-  const covered = !ready && !timedOut;
+  }, [ready]);
 
   const [lead, setLead] = useState(0);
 
@@ -228,7 +231,7 @@ export function EventsStage() {
       jumpTo(Math.max(0, chapter - 1));
     } else if (k === "ff") {
       pressKey("ff");
-      jumpTo(Math.min(total, chapter + 1));
+      jumpTo(Math.min(total - 1, chapter + 1));
     } else if (k === "play") {
       pressKey(k);
       setPlaying((p) => !p);
@@ -252,37 +255,36 @@ export function EventsStage() {
     <section className="events-wall relative flex-1 overflow-x-clip [overflow-anchor:none] bg-[#2a292d] text-[#15171C]">
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))]">
         <div className="sticky top-0 h-[100lvh] w-full">
-          {idle && (
-            <EventsCanvas
-              spill={spill}
-              playerSlot={playerSlot}
-              tapeSlots={tapeSlots}
-              mode={mode}
-              loaded={loaded}
-              focus={focus}
-              playing={playing}
-              seeking={seeking}
-              chapter={chapter}
-              total={total}
-              request={request}
-              press={press}
-              backdrop={backdrop}
-              reduced={reduced}
-              onReady={() => setReady(true)}
-              onTapeClick={insert}
-              onKey={onKey}
-              onInserted={(i) => {
-                setLead(Math.max(0, -(stageTop.current?.getBoundingClientRect().top ?? 0)));
-                setLoaded(i);
-                setPlaying(true);
-                setMode("playing");
-              }}
-              onEjected={() => {
-                setLoaded(null);
-                setMode("browse");
-              }}
-            />
-          )}
+
+          <EventsCanvas
+            spill={spill}
+            playerSlot={playerSlot}
+            tapeSlots={tapeSlots}
+            mode={mode}
+            loaded={loaded}
+            focus={focus}
+            playing={playing}
+            seeking={seeking}
+            chapter={chapter}
+            total={total}
+            request={request}
+            press={press}
+            backdrop={backdrop}
+            reduced={reduced}
+            onReady={() => setReady(true)}
+            onTapeClick={insert}
+            onKey={onKey}
+            onInserted={(i) => {
+              setLead(Math.max(0, -(stageTop.current?.getBoundingClientRect().top ?? 0)));
+              setLoaded(i);
+              setPlaying(true);
+              setMode("playing");
+            }}
+            onEjected={() => {
+              setLoaded(null);
+              setMode("browse");
+            }}
+          />
         </div>
       </div>
 
@@ -290,7 +292,7 @@ export function EventsStage() {
         <div
           className={`sticky top-[var(--navbar-height)] z-20 flex flex-col items-center justify-center gap-6 py-4 md:h-[calc(100dvh-var(--navbar-height))] md:py-0`}
         >
-          <div ref={playerSlot} className="aspect-[1.33/1.75] w-[min(34vw,9rem)] md:w-[min(22vw,calc((100dvh-var(--navbar-height)-17rem)*0.62))]" />
+          <div ref={playerSlot} className="aspect-[1.33/1.75] w-[min(30vw,8rem)] md:w-[min(19vw,max(6rem,calc((100dvh-var(--navbar-height)-17rem)*0.55)))]" />
         </div>
 
         <div className="relative">
@@ -333,8 +335,8 @@ export function EventsStage() {
           )}
 
           {showReel && event && loaded !== null && (
-            <div className="relative" style={{ height: `calc(${lead}px + ${(total + 0.5) * 120}svh)` }}>
-              <div ref={reel} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={{ top: lead, height: `${(total + 0.5) * 120}svh` }} />
+            <div className="relative" style={{ height: `calc(${lead}px + ${(total + 1) * 70}svh)` }}>
+              <div ref={reel} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={{ top: lead, height: `${(total + 1) * 70}svh` }} />
               <div className="sticky top-[14rem] flex justify-center pb-6 md:top-[var(--navbar-height)] md:h-[calc(100dvh-var(--navbar-height))] md:items-center md:pb-0">
                 <ChapterCard
                   event={event}
@@ -353,21 +355,18 @@ export function EventsStage() {
       </div>
 
 
-      <div
-        role="status"
-        aria-hidden={!covered}
-        className={`absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] z-30 bg-[#2a292d] transition-opacity duration-700 ease-out ${covered ? "opacity-100" : "pointer-events-none opacity-0"}`}
-      >
-        <div className="sticky top-0 flex h-[100lvh] items-center justify-center pt-[var(--navbar-height)]">
-          <div className="w-[min(80vw,22rem)] -rotate-1 border-2 border-[#15171C] bg-[#EFE7D6] px-6 pb-5 pt-4 text-[#15171C] shadow-[7px_7px_0_#15171C]">
-            <p className="font-chip text-[10px] tracking-[0.3em] text-[#15171C]/60">IEEE-CS · EVENTS · DOC-90</p>
-            <p className="mt-2 font-display text-3xl font-extrabold uppercase leading-none tracking-[-0.04em] [font-variation-settings:'wdth'_75]">Warming up the deck</p>
-            <div className="mt-4 h-2.5 overflow-hidden border border-[#15171C]">
-              <div className="load-bar h-full w-1/3 bg-[#F27A1A]" />
+      {!ready && (
+        <div role="status" className={s.loading}>
+          <div className={s.shell} aria-hidden="true">
+            <div className={s.sticker}>
+              <span>IEEE-CS / VIT VELLORE</span><span>DOC-90</span>
+              <strong className="font-marker">The event tapes</strong>
+              <div className={s.window}><i /><i /></div>
             </div>
           </div>
+          <p>{timedOut ? "Taking a while? Open the tape list for instant access." : "Threading the tape..."}</p>
         </div>
-      </div>
+      )}
 
       <p className="sr-only" aria-live="polite">
         {showReel && event ? `Playing ${event.title}, chapter ${chapter + 1} of ${total}: ${event.chapters[chapter].title}` : ""}

@@ -6,7 +6,6 @@
   min-height: calc(100dvh - var(--navbar-height));
   scroll-margin-top: var(--navbar-height);
   overflow: hidden;
-  background: #eee6d8;
   padding: 1dvh 5% 5rem;
 }
 
@@ -50,8 +49,53 @@
 
 .collection button:last-child { rotate: -5deg; animation-delay: .16s; }
 
-.collection button:is(:hover, :focus-visible) { transform: translateY(-4%) scale(1.055) rotate(6deg); }
-.collection button:active { transform: scale(.98); }
+.collection button:where(:enabled):is(:hover, :focus-visible) { transform: translateY(-4%) scale(1.055) rotate(6deg); }
+.collection button:enabled:active { transform: scale(.98); }
+.collection button:disabled { animation: none; pointer-events: none; }
+
+.broken {
+  --split: 65% 0%, 54% 16%, 57% 19%, 47% 34%, 52% 33%, 49% 45%, 51% 56%, 44% 67%, 47% 69%, 39% 82%, 41% 84%, 31% 100%;
+  filter: drop-shadow(1px 2px #26232b) drop-shadow(4px 8px 6px #392d2138);
+}
+.broken, .left, .right, .debris, .sweep, .rimChip, .hubChip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sweep { stroke: #735d44; opacity: .21; }
+.sweep + .broken {
+  filter: drop-shadow(0 -1px #26232b) drop-shadow(1px 2px #26232b) drop-shadow(4px 8px 6px #392d2138);
+}
+.rimChip {
+  clip-path: polygon(51% 100%, 59% 90%, 57% 87%, 70% 83%, 68% 79%, 79% 74%, 81% 68%, 86% 70%, 99% 58%, 100% 100%);
+  transform: translate(-3%, 1%) rotate(-7deg);
+}
+.hubChip {
+  container-type: inline-size;
+  clip-path: polygon(33% 33%, 45% 33%, 49% 42%, 46% 45%, 47% 49%, 54% 56%, 52% 60%, 57% 66%, 33% 66%);
+  transform: translate(-20%, 6%) rotate(-25deg);
+}
+.hubChip .hub { background-color: #c9cfdf; }
+.broken .disc { box-shadow: none; }
+.left, .right { border-radius: 50%; overflow: hidden; }
+.collection button:nth-child(2) .debris { rotate: 28deg; }
+.collection button:last-child .debris { rotate: -22deg; }
+.left {
+  clip-path: polygon(0 0, var(--split), 0 100%);
+  transform: translate(-3%, -2%) rotate(-4deg);
+}
+.right {
+  clip-path: polygon(100% 0, var(--split), 100% 100%);
+  transform: translate(3%, 4%) rotate(3deg);
+}
+.debris { filter: drop-shadow(0 1px #111); }
+@media (prefers-reduced-motion: no-preference) {
+  .left, .right { animation: snap .52s cubic-bezier(.16,.92,.28,1.16) .32s backwards; }
+  .broken:has(.left) .debris { animation: scatter .5s ease-out .32s backwards; }
+}
+@keyframes snap { from { transform: none; } }
+@keyframes scatter { from { transform: scale(.52); opacity: 0; } }
 
 .disc {
   display: block;
@@ -87,7 +131,7 @@
   transition: transform .75s cubic-bezier(.2,.8,.2,1);
 }
 
-.collection button:is(:hover, :focus-visible) .silver::before { transform: rotate(68deg); }
+.collection button:where(:enabled):is(:hover, :focus-visible) .silver::before { transform: rotate(68deg); }
 .loaded .silver::before { animation: read .85s ease-out; }
 
 .silver::after {

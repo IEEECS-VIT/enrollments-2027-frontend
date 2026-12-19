@@ -5,65 +5,73 @@ import { usePathname } from "next/navigation";
 import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { isDomainSlide, wipeTo } from "./PageWipe";
-import { ArrowUpRightIcon } from "@/components/common/Icons";
+import { useRef, useState } from "react";
+import { HeaderControls } from "./HeaderControls";
+import s from "./Navbar.module.css";
 
 export function Navbar() {
   const pathname = usePathname();
-  const isLoginRoute = pathname === ROUTES.LOGIN;
-  const pinned = pathname === ROUTES.ABOUT;
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  if (pathname === ROUTES.HOME) return null;
 
   return (
-    <header className={`${pinned ? "sticky top-0" : "relative"} z-40 w-full h-[var(--navbar-height)] shrink-0 border-b border-[#111111] bg-[#FAF6F3]`}>
-      <div className="mx-auto flex h-full w-full items-center justify-between gap-2 px-2 sm:px-6 lg:px-10 xl:px-14">
-        <BrandLogo />
-
-        <nav
-          aria-label="Primary navigation"
-          className="flex min-w-0 items-center gap-1 sm:gap-4 lg:gap-7 xl:gap-9"
+    <header
+      className={s.navbar}
+      data-dark={pathname === ROUTES.EVENTS}
+      data-pinned={pathname === ROUTES.ABOUT}
+    >
+      <BrandLogo />
+      <nav
+        aria-label="Primary navigation"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setOpen(false);
+            menu.current?.focus();
+          }
+        }}
+      >
+        <button
+          ref={menu}
+          type="button"
+          aria-expanded={open}
+          aria-controls="site-links"
+          aria-label="Navigation menu"
+          onClick={() => setOpen(!open)}
         >
-          <ul className="grid grid-cols-3 items-center text-center sm:flex sm:gap-1 lg:gap-6 xl:gap-8">
-            {NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
+          <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
+            <path d={open ? "M3 1L19 17M19 1L3 17" : "M0 3H22M0 9H22M0 15H22"} stroke="currentColor" strokeWidth="2" />
+          </svg>
+        </button>
+        <ul id="site-links" data-open={open}>
+          {NAV_ITEMS.map((item) => {
+            const isActive = pathname === item.href;
 
-              return (
-                <li key={item.id}>
-                  <Link
-                    href={item.href}
-                    onNavigate={(event) => {
-                      if (isDomainSlide(pathname, item.href)) {
-                        event.preventDefault();
-                        wipeTo(item.href);
-                      }
-                    }}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`block font-mono text-[10px] sm:text-xs lg:text-sm tracking-[0.05em] px-1 py-1.5 lg:tracking-[0.12em] lg:px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
-                      isActive
-                        ? "bg-[#F7DE55] font-medium text-[#111111]"
-                        : "text-[#111111] hover:bg-[#F7DE55]/45"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <Link
-            href={ROUTES.LOGIN}
-            aria-label="Go to login"
-            aria-current={isLoginRoute ? "page" : undefined}
-            className={`inline-flex shrink-0 items-center justify-center gap-1 p-1.5 text-[#111111] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
-              isLoginRoute
-                ? "bg-[#F7DE55]"
-                : "hover:bg-[#F7DE55]/45 hover:translate-x-0.5 hover:-translate-y-0.5"
-            }`}
-          >
-            <span className="font-marker text-sm">Log in</span>
-            <ArrowUpRightIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-          </Link>
-        </nav>
-      </div>
+            return (
+              <li key={item.id}>
+                <Link
+                  href={item.href}
+                  onNavigate={(event) => {
+                    if (isDomainSlide(pathname, item.href)) {
+                      event.preventDefault();
+                      wipeTo(item.href);
+                    }
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                  className={s.link}
+                  onClick={() => setOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <HeaderControls onLogin={pathname === ROUTES.LOGIN} />
     </header>
   );
 }

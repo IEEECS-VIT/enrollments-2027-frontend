@@ -1,5 +1,7 @@
 "use client";
 
+import { useSceneWheel } from "@/components/common/useSceneWheel";
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -13,6 +15,8 @@ const AboutCanvas = dynamic(() => import("@/components/about/three/AboutCanvas")
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const N = ABOUT_CARDS.length;
+// Keep the original viewport-based pacing with a slightly shorter travel per card.
+const CARD_TRAVEL_DVH = 85;
 
 function useReduced() {
   return useSyncExternalStore(
@@ -52,16 +56,18 @@ export function AboutStage() {
     return () => window.clearTimeout(id);
   }, []);
 
+  useSceneWheel(!reduced);
   const covered = !ready && !timedOut;
 
   useEffect(() => {
     if (covered) return;
     let raf = 0;
     let last = -2;
-    const from = performance.now() + 350;
+    let previous = performance.now();
+    let elapsed = -0.35;
     const tick = (now: number) => {
-      const secs = reduced ? 1e6 : Math.max(0, (now - from) / 1000);
-      const build = clamp01(secs / BUILD_SECONDS);
+      const dt = Math.max(0, Math.min(0.05, (now - previous) / 1000));
+      previous = now;
       const el = section.current;
       let scroll = 0;
       if (el) {
@@ -69,8 +75,14 @@ export function AboutStage() {
         const nav = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
         scroll = clamp01((nav - r.top) / Math.max(1, r.height - (window.innerHeight - nav)));
       }
-      const cards = build < 1 ? 0 : scroll * (N - 1 + CARD_MOVE);
-      if (build >= 1) setBuilt(true);
+      // Scrolling during assembly speeds it up without skipping the first card.
+      elapsed += dt * (scroll > 0 ? 3 : 1);
+      const build = reduced ? 1 : clamp01(elapsed / BUILD_SECONDS);
+      if (build === 1 && progress.current.build < 1) setBuilt(true);
+      const target = build < 1 ? 0 : scroll * (N - 1 + CARD_MOVE);
+      const gap = target - progress.current.cards;
+      const step = Math.min(1.45 * dt, Math.abs(gap) * (1 - Math.exp(-5 * dt)));
+      const cards = reduced || Math.abs(gap) < 0.001 ? target : progress.current.cards + Math.sign(gap) * step;
       progress.current.build = build;
       progress.current.cards = cards;
       if (backdrop.current) backdrop.current.style.transform = `translate3d(${-scroll * 2}%, ${-scroll * 4}%, 0)`;
@@ -89,8 +101,8 @@ export function AboutStage() {
   const last = focused === N - 1;
 
   return (
-    <section ref={section} className="relative text-[#15171C]" style={{ height: `${(N + 1) * 100}lvh` }}>
-      <div className="sticky top-[var(--navbar-height)] h-[calc(100lvh-var(--navbar-height))] w-full overflow-hidden">
+    <section ref={section} className="relative text-[#15171C]" style={{ height: `calc(100dvh - var(--navbar-height) + ${N * CARD_TRAVEL_DVH}dvh)` }}>
+      <div className="sticky top-[var(--navbar-height)] h-[calc(100dvh-var(--navbar-height))] w-full">
         <TopoBackdrop ref={backdrop} />
         <div className="absolute inset-0">
           <AboutCanvas progress={progress} reduced={reduced} onReady={() => setReady(true)} />
