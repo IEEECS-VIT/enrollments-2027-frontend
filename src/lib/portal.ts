@@ -24,10 +24,7 @@ export type Attempt = {
   expires_at?: string | null;
 };
 export type SavedResponse = {
-  id: string;
-  cycle: number;
-  round_number: number;
-  application_id: string;
+  question_id: string;
   response: string;
   created_at: string;
   last_modified_at: string;

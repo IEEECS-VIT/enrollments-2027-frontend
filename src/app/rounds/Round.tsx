@@ -73,7 +73,7 @@ function restore(key: string): Progress | null {
 }
 
 function toAnswerMap(items: SavedResponse[]): Record<string, string> {
-  return Object.fromEntries(items.map(item => [item.id, item.response]));
+  return Object.fromEntries(items.map(item => [item.question_id, item.response]));
 }
 
 function RoundPanel({ round, application, uid, eligible }: {
