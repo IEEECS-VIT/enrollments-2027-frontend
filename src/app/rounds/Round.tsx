@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import { useConfig, usePortal } from "@/lib/usePortal";
 import { message, PortalError, request, type Attempt, type Result, type RoundInfo, type SavedResponse } from "@/lib/portal";
-import { QuizGuard, enterFullscreen, readyForQuiz } from "./QuizGuard";
+import { QuizGuard, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
 import { Sky } from "./Sky";
 import s from "./rounds.module.css";
 
@@ -146,7 +146,11 @@ function RoundPanel({ round, application, uid, eligible }: {
     await enterFullscreen();
     const status = await request<{ status: string }>("rounds/" + n + "/status");
     if (status.status !== "active") throw new PortalError(409, "The round is no longer active. Refresh status.");
-    if (!readyForQuiz()) throw new PortalError(409, "Return to fullscreen and try again.");
+    if (!readyForQuiz()) {
+      throw new PortalError(409, supportsFullscreen()
+        ? "Return to fullscreen and try again."
+        : "Keep this tab active and try again.");
+    }
     const attempt = await call<Attempt>(prefix + "attempt", "POST");
     if (!Object.keys(attempt.questions).length) throw new PortalError(409, "No questions are available.");
     let restored: Record<string, string> = {};
@@ -213,7 +217,7 @@ function RoundPanel({ round, application, uid, eligible }: {
       <p>Round 1 has already started. Continue in the original browser tab. A second attempt is not allowed.</p>
     ) : <>
       <p>{n === 1 ? "One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final." : "Starting locks withdrawal. You can update Round 2 responses while it is active."}</p>
-      <p>Stay in this tab and in fullscreen. The timer continues during interruptions. Camera preview is optional and stays on your device.</p>
+      <p>Stay in this tab (and in fullscreen where supported). The timer continues during interruptions. Camera preview is optional and stays on your device.</p>
       <button className={s.primary} disabled={busy} onClick={() => run(async () => {
         const entered = !document.fullscreenElement;
         try { await start(); } catch (err) {
