@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { message, PortalError, request, type Attempt, type Result, type RoundInfo } from "@/lib/portal";
+import { message, PortalError, request, type Attempt, type Result, type RoundInfo, type SavedResponse } from "@/lib/portal";
 import { QuizGuard, enterFullscreen, readyForQuiz } from "./QuizGuard";
 import { Sky } from "./Sky";
 import s from "./rounds.module.css";
@@ -72,6 +72,10 @@ function restore(key: string): Progress | null {
   } catch { return null; }
 }
 
+function toAnswerMap(items: SavedResponse[]): Record<string, string> {
+  return Object.fromEntries(items.map(item => [item.id, item.response]));
+}
+
 function RoundPanel({ round, application, uid, eligible }: {
   round: RoundInfo; application: string; uid: string; eligible: boolean;
 }) {
@@ -92,13 +96,30 @@ function RoundPanel({ round, application, uid, eligible }: {
   const [replace, setReplace] = useState(false);
   const [draft, setDraft] = useState("");
   const [now, setNow] = useState(0);
+  const [savedAnswers, setSavedAnswers] = useState<Record<string, string>>({});
+  const answers = n === 2 ? { ...progress?.answers, ...savedAnswers } : progress?.answers ?? {};
   const entries = Object.entries(progress?.attempt.questions ?? {});
   const [id, question] = entries[progress?.index ?? 0] ?? [];
   const expiry = Date.parse(progress?.attempt.expires_at ?? "");
   const timed = Boolean(question?.timed && Number.isFinite(expiry));
   const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
   const expired = timed && seconds === 0;
-  const editing = n === 2 && (!!progress?.answers[id] || replace);
+  const editing = n === 2 && (!!answers[id] || replace);
+
+  useEffect(() => {
+    if (n !== 2 || !round.started_at) return;
+    let active = true;
+    call<SavedResponse[]>(prefix + "responses")
+      .then(items => {
+        if (!active || !Array.isArray(items)) return;
+        setSavedAnswers(toAnswerMap(items));
+      })
+      .catch(err => {
+        if (!active || (err instanceof PortalError && err.status === 404)) return;
+        setWarning(message(err));
+      });
+    return () => { active = false; };
+  }, [call, n, prefix, round.started_at]);
 
   useEffect(() => {
     if (!timed) return;
@@ -128,15 +149,29 @@ function RoundPanel({ round, application, uid, eligible }: {
     if (!readyForQuiz()) throw new PortalError(409, "Return to fullscreen and try again.");
     const attempt = await call<Attempt>(prefix + "attempt", "POST");
     if (!Object.keys(attempt.questions).length) throw new PortalError(409, "No questions are available.");
+    let restored: Record<string, string> = {};
+    if (n === 2) {
+      try {
+        const items = await call<SavedResponse[]>(prefix + "responses");
+        restored = Array.isArray(items) ? toAnswerMap(items) : {};
+        setSavedAnswers(restored);
+      } catch (err) {
+        if (!(err instanceof PortalError && err.status === 404)) throw err;
+      }
+    }
+    const firstId = Object.keys(attempt.questions)[0];
     setNow(Date.now());
-    save({ attempt, answers: {}, index: 0 });
+    setDraft(n === 2 && firstId ? restored[firstId] ?? "" : "");
+    save({ attempt, answers: restored, index: 0 });
   }
 
   function advance(answer?: string) {
     if (!progress) return;
-    const answers = answer ? { ...progress.answers, [id]: answer } : progress.answers;
-    save({ ...progress, answers, index: progress.index + 1 });
-    setDraft("");
+    const nextAnswers = answer ? { ...answers, [id]: answer } : answers;
+    const nextIndex = progress.index + 1;
+    const nextId = entries[nextIndex]?.[0];
+    save({ ...progress, answers: nextAnswers, index: nextIndex });
+    setDraft(n === 2 && nextId ? nextAnswers[nextId] ?? "" : "");
     setReplace(false);
   }
 
@@ -146,6 +181,7 @@ function RoundPanel({ round, application, uid, eligible }: {
     try {
       const saved = await call<{ response: string }>(prefix + "respond", editing ? "PUT" : "POST",
         { question_id: id, response: draft.trim() });
+      if (n === 2) setSavedAnswers(prev => ({ ...prev, [id]: saved.response }));
       advance(saved.response);
     } catch (err) {
       if (err instanceof PortalError && err.status === 409 && /already answered/i.test(err.message)) {
@@ -210,13 +246,26 @@ function RoundPanel({ round, application, uid, eligible }: {
       </button>
     </QuizGuard> : <>
       <h1>Round complete</h1>
-      <p>{Object.keys(progress.answers).length} of {entries.length} answers confirmed in this tab.</p>
+      <p>{Object.keys(answers).length} of {entries.length} answers {n === 2 ? "saved" : "confirmed in this tab"}.</p>
       {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy} onClick={() => run(async () => {
         await enterFullscreen();
-        setDraft(progress.answers[qid] ?? "");
-        save({ ...progress, index });
+        setDraft(answers[qid] ?? "");
+        save({ ...progress, answers, index });
       })}>Edit answer {index + 1}</button>)}
     </>)}
+    {n === 2 && !question && Object.keys(savedAnswers).length > 0 && (
+      <div className="grid gap-2">
+        <h3 className="font-bold">Saved answers</h3>
+        <dl className="grid gap-2">
+          {Object.entries(savedAnswers).map(([qid, value]) => (
+            <div key={qid} className="border p-2">
+              <dt className="text-sm font-bold">{progress?.attempt.questions[qid]?.question ?? qid}</dt>
+              <dd className="whitespace-pre-wrap">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
     {busy && <p role="status">Waiting for the enrollment service…</p>}
     {warning && <p role="status">{warning}</p>}
     {error && <p role="alert" className="font-bold text-red-800">{error}</p>}

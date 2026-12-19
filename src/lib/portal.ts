@@ -23,6 +23,15 @@ export type Attempt = {
   started_at: string;
   expires_at?: string | null;
 };
+export type SavedResponse = {
+  id: string;
+  cycle: number;
+  round_number: number;
+  application_id: string;
+  response: string;
+  created_at: string;
+  last_modified_at: string;
+};
 
 export class PortalError extends Error {
   constructor(public status: number, message: string) { super(message); }

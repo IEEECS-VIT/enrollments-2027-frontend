@@ -15,7 +15,7 @@ export function useApplications() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([call<Application[]>("application"), call<Dashboard>("dashboard")])
+    Promise.all([call<Application[]>("applications"), call<Dashboard>("dashboard")])
       .then(([list, dashboard]) => {
         if (!active) return;
         setData({ owner: user.uid, list, dashboard });
@@ -37,8 +37,8 @@ export function useApplications() {
     setBusy(true);
     setError("");
     try {
-      if (existing) await call("application/" + encodeURIComponent(existing.id), "DELETE");
-      else await call("application", "POST", { domain, subdomain });
+      if (existing) await call("applications/" + encodeURIComponent(existing.id), "DELETE");
+      else await call("applications", "POST", { domain, subdomain });
       refresh();
     } catch (err) {
       setError(message(err));

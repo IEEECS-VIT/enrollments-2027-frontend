@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useConfig } from "@/lib/usePortal";
-import { useEnrollmentPhase, type Phase } from "./useEnrollmentPhase";
+import type { Config } from "@/lib/portal";
 import { useApplications } from "./useApplications";
 import { isWipingTo, wipeTo } from "@/components/common/PageWipe";
 import { ROUTES } from "@/lib/siteConfig";
@@ -97,9 +97,18 @@ function BrokenDisc({ index, cleared, disc }: { index: number; cleared: boolean;
   );
 }
 
+export type Phase = "open" | "locked" | "round2";
+
+function phaseOf(config?: Config): Phase | "loading" {
+  if (!config) return "loading";
+  if (config.current_cycle != null && config.flags.enrollment_open && config.flags.domain_selection_enabled) return "open";
+  if (config.active_round?.number === 2) return "round2";
+  return "locked";
+}
+
 export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; subdomain?: string; preview?: Phase }) {
   const { config, error, loading, refresh } = useConfig();
-  const phase = useEnrollmentPhase(preview);
+  const phase = preview ?? phaseOf(config);
   const applications = useApplications();
   const discs = catalogue(config);
   const [selected, setSelected] = useState(domain);
@@ -274,7 +283,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
             {discs.map((item, i) => closed && !chosen.includes(item.id) ? (
               <button type="button" disabled key={item.id} aria-label={item.name + ", not enrolled"}
                 style={{ "--ink": item.ink } as CSSProperties}>
-                <BrokenDisc disc={item} index={i} cleared={phase === "round2" || config?.active_round?.number === 2} />
+                <BrokenDisc disc={item} index={i} cleared={phase === "round2"} />
               </button>
             ) : (
               <button type="button" key={item.id} data-disc={i} onClick={() => select(i)}
