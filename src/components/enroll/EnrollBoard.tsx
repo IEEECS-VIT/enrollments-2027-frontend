@@ -35,7 +35,7 @@ function Disc({ disc, index }: { disc: DiscInfo; index: number }) {
         <path id={rim} d="M20 150a130 130 0 0 0 260 0" fill="none" />
         <text fontSize="9" letterSpacing="2" fontWeight="800">
           <textPath href={"#" + rim} startOffset="50%" textAnchor="middle">
-            IEEE-CS VIT • ENROLLMENTS 2027
+            IEEE-CS VIT ï¿½ ENROLLMENTS 2027
           </textPath>
         </text>
       </svg>
@@ -262,7 +262,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
                 {added ? "Remove" : "Add"} {sub.name}
               </button>}
             </div>
-            {writable && locked && <p className="mt-2 text-sm">You’ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
+            {writable && locked && <p className="mt-2 text-sm">Youï¿½ve picked two domains. Remove all picks from one to add {disc.name}.</p>}
           </div>
         </div>
       ) : (

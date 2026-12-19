@@ -20,7 +20,7 @@ export const EVENTS: TapeEvent[] = [
   {
     id: "hackathon",
     title: "hack-a-thon '26",
-    subtitle: "36 hrs · 400 hackers",
+    subtitle: "36 hrs ï¿½ 400 hackers",
     date: "SEP 2026",
     label: "#F3A23A",
     ink: "#1B2A4A",

@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { catalogue } from "@/lib/subdomains";
 import { useConfig } from "@/lib/usePortal";
-import { DOMAINS, ROUTES } from "@/lib/siteConfig";
+import { DOMAINS, ROUTES, type DomainArea } from "@/lib/siteConfig";
 import { getPaperSound } from "@/utils/paperSound";
 import { FloppyDisk, type DiskLook } from "@/components/domains/FloppyDisk";
 import { DiskFx, DiskGlitch, type DiskFxMode } from "@/components/domains/DiskFx";
@@ -78,7 +78,7 @@ function disksFor(items: ReturnType<typeof catalogue>) {
   return items.flatMap(item => item.subs.map(sub => {
     const template = DOMAINS.find(d => d.id === item.style);
     const original = template?.areas.find(a => a.name.toLowerCase() === sub.name.toLowerCase());
-    const area = { name: sub.name, tagline: original?.tagline || item.name, description: sub.about };
+    const area = { id: (template?.areas.find(candidate => candidate.name.toLowerCase() === sub.name.toLowerCase())?.id ?? "web") as DomainArea["id"], name: sub.name, tagline: original?.tagline || item.name, description: sub.about };
     return {
       domain: { id: item.style, label: item.name.toUpperCase(), areas: [area] },
       area,
