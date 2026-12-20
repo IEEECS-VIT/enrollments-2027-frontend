@@ -23,7 +23,8 @@ function placeCloud(node: SVGSVGElement | null) {
   node.style.setProperty("--y", String(Math.random()));
 }
 
-export function Sky({ sub }: { sub?: Track }) {
+export function Sky({ sub: code }: { sub?: string }) {
+  const sub = code && Object.hasOwn(clouds, code) ? code as Track : undefined;
   return (
     <div aria-hidden="true" className={s.sky}>
       <svg className={s.bank} viewBox="0 0 1440 400" preserveAspectRatio="none">
@@ -36,9 +37,9 @@ export function Sky({ sub }: { sub?: Track }) {
           <path id="bank" d="M-20 18Q110 0 133 122Q220 77 270 185Q383 155 397 259Q510 201 585 300Q670 272 715 350Q752 275 861 291Q914 200 1010 235Q1035 135 1150 164Q1187 49 1307 96Q1352 3 1460 22V430H-20Z" />
         </defs>
         <use href="#bank" fill="#f9ffff" />
-        <use href="#bank" y="17" fill="#d5ecff" />
+        <use href="#bank" y="17" fill="#f0dcae" />
         <use href="#bank" transform="translate(1440 86) scale(-1 .82)" fill="#fffefa" />
-        <use href="#bank" transform="translate(1440 110) scale(-1 .82)" fill="#eaf5ff" />
+        <use href="#bank" transform="translate(1440 110) scale(-1 .82)" fill="#faedce" />
         <use href="#bank" y="194" fill="#fffefa" />
       </svg>
       {sub ? <div key={sub}>
@@ -59,7 +60,7 @@ export function Sky({ sub }: { sub?: Track }) {
       <svg className={s.plane} viewBox="0 0 300 170" fill="none" stroke="#15223a" strokeWidth="2.4" strokeLinejoin="round">
         <path d="M-5 115C110 200 151 53 91 86S145 185 222 61" strokeDasharray="8 8"/>
         <path d="M196 39 286 9 248 83 229 54Z" fill="#fffdf4"/>
-        <path d="M229 54 286 9 218 48 220 73Z" fill="#accff7"/>
+        <path d="M229 54 286 9 218 48 220 73Z" fill="#ffc928"/>
         <path d="M220 73 235 63 229 54Z" fill="#15223a"/>
       </svg>
       <svg className={s.wisps} viewBox="0 0 1440 840" preserveAspectRatio="none" fill="white">

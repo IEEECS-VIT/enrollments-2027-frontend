@@ -1,17 +1,16 @@
-// Configuration for all three Round 2 domain pages.
-// Swap the draft task prompts, PDF URLs, Drive links, or PnM interview slots here
-// before deploying; everything in /round-2/* reads from this file.
+// Round 2 domain configuration (no placeholder dates, rooms, or dummy links).
+// Real task links, deadlines, and prompts come from the backend (/config, /dashboard, /rounds/2/attempt).
+// Set NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL in deployment env to activate the Calendly booking button.
 
-export type Round2DomainId = "tech" | "design" | "pnm";
+export type Round2DomainId = "tech" | "design" | "management";
 
-export interface Round2TrackTask {
+export interface Round2TrackBrief {
   id: string;
   label: string;
   title: string;
   summary: string;
-  deliverables: readonly string[];
+  highlights: readonly string[];
   resources: readonly { label: string; href: string; kind: "PDF" | "DRIVE" | "DOCS" | "LINK" }[];
-  timeEstimate: string;
 }
 
 export interface Round2DomainConfig {
@@ -26,16 +25,22 @@ export interface Round2DomainConfig {
   deviceName: string;
   deviceSerial: string;
   deviceCode: string;
-  deviceSize: string;
-  deadlineLabel: string;
+  deviceSpec: string;
   headline: string;
   subtitle: string;
   taskFileLabel: string;
+  /** Optional hosted PDF URL when a static PDF is published alongside the app. */
   taskPdfUrl: string | null;
+  /** Optional external Drive folder URL (leave null if links come from backend prompt). */
   taskExternalUrl: string | null;
-  tracks: readonly Round2TrackTask[];
+  /** Optional Calendly URL for Management Group Discussion bookings. */
+  externalCalendlyUrl: string | null;
+  tracks: readonly Round2TrackBrief[];
   notesPlaceholder: string;
 }
+
+const MANAGEMENT_CALENDLY_URL =
+  process.env.NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL?.trim() || null;
 
 export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
   tech: {
@@ -50,89 +55,68 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
     deviceName: "SATA 3.5\" Hard Disk Drive",
     deviceSerial: "CS-HDD-2027-01",
     deviceCode: "TECH_R2_TASK.BIN",
-    deviceSize: "42.8 MB",
-    deadlineLabel: "Sun, 20 Dec 2026 · 11:59 PM IST",
-    headline: "Round 2 · Tech",
-    subtitle: "Open the hard drive to pull your task brief, then mount your GitHub repository below.",
-    taskFileLabel: "TECH_R2_BRIEF.PDF",
-    // Set to a hosted PDF path (e.g. "/tasks/tech-r2.pdf" or a Drive preview URL) to embed it directly.
+    deviceSpec: "WEB · AI/ML · CC · APP",
+    headline: "Tech Round 2",
+    subtitle: "Open the hard drive to view your assigned prompt, then submit your GitHub repository below.",
+    taskFileLabel: "TECH_R2_PROMPT",
     taskPdfUrl: null,
-    taskExternalUrl: "https://drive.google.com/",
+    taskExternalUrl: null,
+    externalCalendlyUrl: null,
     tracks: [
       {
         id: "web",
         label: "Web",
-        title: "Interactive Study Archive Portal",
+        title: "Web Development",
         summary:
-          "Build a responsive web app that lets VIT students browse, search, and bookmark previous-year papers, course notes, and lab guides with clean keyboard navigation and zero clutter.",
-        deliverables: [
+          "Ship a working, responsive web implementation for your assigned Round 2 task. Share a clean public GitHub repository with setup instructions and a live deployment link if you have one.",
+        highlights: [
           "Public GitHub repository with a clear README and setup steps",
-          "Live deployment link (Vercel, Netlify, or Render) in Other Links",
-          "At least one real interactive filter, bookmark, or upload flow",
-          "Responsive layout tested at 375px and 1440px widths",
+          "Optional live deployment URL (Vercel, Netlify, or Render) in Other Links",
+          "Clean layout across mobile and desktop viewports",
         ],
-        resources: [
-          { label: "Sample Course JSON", href: "https://drive.google.com/", kind: "DRIVE" },
-          { label: "Evaluation Rubric", href: "https://docs.google.com/", kind: "DOCS" },
-        ],
-        timeEstimate: "48 to 72 hrs",
+        resources: [],
       },
       {
         id: "aiml",
         label: "AI / ML",
-        title: "Campus Notice Triage & Summary Pipeline",
+        title: "AI & Machine Learning",
         summary:
-          "Design a lightweight classifier and summarizer that sorts campus circulars into urgency buckets, extracts dates/venues, and presents evaluation metrics clearly in a notebook or minimal app.",
-        deliverables: [
-          "GitHub repository with reproducible scripts or Jupyter notebooks",
-          "Dataset link or Colab notebook placed inside Other Links",
-          "Baseline vs. final comparison with precision, recall, and error cases",
-          "Short note covering failure modes and data cleaning steps",
+          "Submit reproducible scripts or notebooks covering data prep, modeling, evaluation metrics, and key observations. Place any dataset or Colab links inside Other Links.",
+        highlights: [
+          "Public GitHub repository with reproducible code or notebooks",
+          "Dataset or Colab links placed inside Other Links",
+          "Clear summary of evaluation metrics and limitations",
         ],
-        resources: [
-          { label: "Starter Dataset Pack", href: "https://drive.google.com/", kind: "DRIVE" },
-          { label: "Metric Checklist", href: "https://docs.google.com/", kind: "DOCS" },
-        ],
-        timeEstimate: "48 to 72 hrs",
+        resources: [],
       },
       {
         id: "cc",
         label: "CC",
-        title: "Problem Set + Editorial Repository",
+        title: "Competitive Coding",
         summary:
-          "Solve the assigned contest problems cleanly in C++, Python, or Java, and include a concise editorial explaining time complexity, edge cases, and why your approach holds up under constraints.",
-        deliverables: [
-          "GitHub repo organized by problem code (one source file per solution)",
-          "Markdown editorial covering approach and complexity proof",
-          "Optional CF/LeetCode profile link inside Other Links",
-          "No obfuscated or copied templates without attribution",
+          "Organize your accepted solutions clearly by problem name or code in a public GitHub repository, along with brief complexity notes or editorials.",
+        highlights: [
+          "Public GitHub repo with one source file per problem",
+          "Short README or editorial covering time and space complexity",
+          "Optional contest profile links inside Other Links",
         ],
-        resources: [
-          { label: "Contest Problem Statement", href: "https://drive.google.com/", kind: "PDF" },
-          { label: "Input / Output Samples", href: "https://drive.google.com/", kind: "DRIVE" },
-        ],
-        timeEstimate: "24 to 48 hrs",
+        resources: [],
       },
       {
         id: "app",
         label: "App",
-        title: "Offline-First Hostel & Class Companion",
+        title: "App Development",
         summary:
-          "Build a focused mobile prototype in Flutter, React Native, or Kotlin that caches timetables, attendance targets, or mess menus locally and still feels snappy on spotty campus Wi-Fi.",
-        deliverables: [
-          "GitHub repository with full source code and build instructions",
-          "APK Drive link or screen-recorded demo inside Other Links",
-          "Working local persistence across app restarts",
-          "Clean empty, loading, and error states",
+          "Push the complete source code to a public GitHub repository with build steps. Attach an APK link or demo recording in Other Links so reviewers can try it quickly.",
+        highlights: [
+          "Public GitHub repository with full source and build instructions",
+          "Optional APK Drive link or screen-recorded demo in Other Links",
+          "Clear handling of loading, empty, and error states",
         ],
-        resources: [
-          { label: "Wireframe Notes", href: "https://drive.google.com/", kind: "DOCS" },
-          { label: "Mock Timetable CSV", href: "https://drive.google.com/", kind: "DRIVE" },
-        ],
-        timeEstimate: "48 to 72 hrs",
+        resources: [],
       },
     ],
-    notesPlaceholder: "Mention your tech stack, test credentials (if any), what you are proud of, or known trade-offs.",
+    notesPlaceholder: "Mention your tech stack, setup notes, test credentials (if any), or key trade-offs.",
   },
 
   design: {
@@ -147,140 +131,99 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
     deviceName: "MiniDisc Optical Cartridge",
     deviceSerial: "CS-MD-2027-02",
     deviceCode: "DESIGN_R2_BRIEF.MD",
-    deviceSize: "74 min · 300 DPI",
-    deadlineLabel: "Sun, 20 Dec 2026 · 11:59 PM IST",
-    headline: "Round 2 · Design",
-    subtitle: "Slide open the optical cartridge for your brief, then burn your Figma link to the archive.",
-    taskFileLabel: "DESIGN_R2_BRIEF.PDF",
+    deviceSpec: "UI/UX · VIDEO EDITING",
+    headline: "Design Round 2",
+    subtitle: "Slide open the optical cartridge for your assigned prompt, then submit your Figma link below.",
+    taskFileLabel: "DESIGN_R2_PROMPT",
     taskPdfUrl: null,
-    taskExternalUrl: "https://drive.google.com/",
+    taskExternalUrl: null,
+    externalCalendlyUrl: null,
     tracks: [
       {
         id: "uiux",
         label: "UI / UX",
-        title: "Redesign the Night-Before Exam Dashboard",
+        title: "UI / UX Design",
         summary:
-          "Pick one real pain point students hit during CAT/FAT week and craft a tactile, readable web or mobile experience. Show thinking, rough sketches, typography choices, and an interactive prototype.",
-        deliverables: [
-          "Public Figma link set to 'Anyone with the link can view'",
-          "One page of quick research notes, user flow, or sketches",
-          "Cohesive visual system (color tokens, type scale, components)",
-          "Working clickable prototype covering the core user journey",
+          "Share your public Figma file showing your process, design decisions, visual system, and clickable prototype. Make sure link access is set to anyone with the link can view.",
+        highlights: [
+          "Public Figma link set to view access",
+          "Explorations, flows, or wireframes alongside the final screens",
+          "Interactive prototype covering the core user journey",
         ],
-        resources: [
-          { label: "Brand Assets & Logo Pack", href: "https://drive.google.com/", kind: "DRIVE" },
-          { label: "Design Prompt Sheet", href: "https://docs.google.com/", kind: "PDF" },
-        ],
-        timeEstimate: "48 to 72 hrs",
+        resources: [],
       },
       {
         id: "video",
         label: "Video Editing",
-        title: "45-Second Enrollments Teaser Cut",
+        title: "Video Editing",
         summary:
-          "Cut a crisp, high-energy vertical or widescreen teaser using raw chapter footage. Focus on pacing, sound design, clean motion typography, and a memorable opening hook in the first two seconds.",
-        deliverables: [
-          "Figma storyboard, style-frame, or title-card file linked above",
-          "Final MP4 on Google Drive / YouTube / Vimeo in Other Links",
-          "1080p export at 24/30/60 fps with balanced audio levels",
-          "Project timeline screenshot or breakdown note in rationale",
+          "Include your Figma storyboard or title-card board in the primary Figma link field, and attach your final video export (Google Drive, YouTube, or Vimeo) under Other Links.",
+        highlights: [
+          "Figma storyboard, moodboard, or title-card file linked above",
+          "Final video link (Drive, YouTube, or Vimeo) under Other Links",
+          "Optional project timeline notes in the rationale field below",
         ],
-        resources: [
-          { label: "Raw Footage Folder", href: "https://drive.google.com/", kind: "DRIVE" },
-          { label: "Music & SFX Stems", href: "https://drive.google.com/", kind: "DRIVE" },
-        ],
-        timeEstimate: "48 hrs",
+        resources: [],
       },
     ],
-    notesPlaceholder: "Walk us through your visual direction, type choices, prototype entry frame, or edit software used.",
+    notesPlaceholder: "Share your visual direction, typography choices, prototype starting frame, or editing software used.",
   },
 
-  pnm: {
-    id: "pnm",
-    name: "PnM",
-    shortLabel: "PNM",
+  management: {
+    id: "management",
+    name: "Management",
+    shortLabel: "MGMT",
     parentDomain: "MANAGEMENT",
     ink: "#FF5A1F",
     inkSoft: "#FFEBE3",
     inkDark: "#B83507",
-    route: "/round-2/pnm",
+    route: "/round-2/management",
     deviceName: "Swivel Press-Kit USB Drive",
     deviceSerial: "CS-USB-2027-03",
-    deviceCode: "PNM_R2_DECK.KIT",
-    deviceSize: "64 GB · EXFAT",
-    deadlineLabel: "Book by Sat, 19 Dec 2026",
-    headline: "Round 2 · PnM",
-    subtitle: "Flip open the press-kit drive to read interview prep, then punch your own time slot below.",
-    taskFileLabel: "PNM_R2_PREP_KIT.PDF",
+    deviceCode: "MGMT_R2_GD.KIT",
+    deviceSpec: "PNM · EVENTS · GD",
+    headline: "Management Round 2",
+    subtitle: "Flip open the drive for group discussion details, then book your slot on Calendly.",
+    taskFileLabel: "MGMT_R2_GD_BRIEF",
     taskPdfUrl: null,
-    taskExternalUrl: "https://drive.google.com/",
+    taskExternalUrl: null,
+    externalCalendlyUrl: MANAGEMENT_CALENDLY_URL,
     tracks: [
       {
-        id: "interview",
-        label: "Interview Format",
-        title: "20-Minute Conversation + Pitch Prompt",
+        id: "pnm",
+        label: "PnM",
+        title: "Publicity & Media (Group Discussion)",
         summary:
-          "No written portal submission required for PnM Round 2. Pick a slot that fits your timetable and show up ready to talk campaigns, outreach instincts, copywriting, and how you bring a campus crowd to an event.",
-        deliverables: [
-          "15 min conversation on past work, ideas, and chapter fit",
-          "5 min live prompt: pitch an event reel or sponsor DM angle",
-          "Optional Drive/Notion portfolio link pasted in the booking card",
-          "Arrive 5 minutes early (or join the Meet link before start time)",
+          "Management Round 2 for PnM is a live group discussion. Book one slot on Calendly and come ready to discuss outreach ideas, campaign angles, social strategy, and how you bring students to IEEE-CS events.",
+        highlights: [
+          "Applies to PnM applicants cleared from Round 1",
+          "Live group discussion covering publicity, content, and outreach",
+          "Book your preferred date and time directly on Calendly",
+          "Exact venue or meeting link is confirmed in your Calendly invite",
         ],
-        resources: [
-          { label: "Past Campaign Deck", href: "https://drive.google.com/", kind: "DRIVE" },
-          { label: "Chapter Press Kit", href: "https://docs.google.com/", kind: "PDF" },
-        ],
-        timeEstimate: "20 min live slot",
+        resources: [],
       },
       {
-        id: "prep",
-        label: "What to Bring",
-        title: "Ideas > Fancy Jargon",
+        id: "events",
+        label: "Events",
+        title: "Events & Operations (Group Discussion)",
         summary:
-          "Bring one campus reel, poster, caption, or event campaign you noticed recently (good or bad) and explain how you would sharpen it for IEEE-CS VIT Vellore.",
-        deliverables: [
-          "One campaign breakdown you can explain in 90 seconds",
-          "Clear idea of whether you lean toward Publicity, Content, or Media",
-          "Your honest availability for weekly core team syncs",
+          "Management Round 2 for Events is a live group discussion. Book one slot on Calendly and come ready to talk planning, logistics, crisis handling, sponsorship coordination, and running workshops or hackathons smoothly.",
+        highlights: [
+          "Applies to Events applicants cleared from Round 1",
+          "Live group discussion covering event planning, logistics, and hosting",
+          "Book your preferred date and time directly on Calendly",
+          "Exact venue or meeting link is confirmed in your Calendly invite",
         ],
-        resources: [
-          { label: "IEEE-CS Brand Reference", href: "https://drive.google.com/", kind: "LINK" },
-        ],
-        timeEstimate: "10 min prep",
+        resources: [],
       },
     ],
-    notesPlaceholder: "Optional: drop a reel, caption doc, sponsorship pitch, or anything you want the panel to see first.",
+    notesPlaceholder: "",
   },
 };
 
 export const ROUND2_DOMAIN_LIST: readonly Round2DomainConfig[] = [
   ROUND2_DOMAINS.tech,
   ROUND2_DOMAINS.design,
-  ROUND2_DOMAINS.pnm,
+  ROUND2_DOMAINS.management,
 ];
-
-export const PNM_SCHEDULER_CONFIG = {
-  hostLabel: "PnM Core Panel · IEEE-CS VIT",
-  durationMinutes: 20,
-  locationInPerson: "SJT 414 · Cabin Desk B",
-  locationOnline: "Google Meet (link sent on confirmation)",
-  // Optional: wire a live Calendly URL here if the chapter ever wants an external fallback link.
-  externalCalendlyUrl: null as string | null,
-  bookingWindowDays: 18,
-  defaultTimezone: "IST (UTC+5:30)",
-  slotTimes: [
-    "10:00",
-    "10:30",
-    "11:00",
-    "11:30",
-    "14:00",
-    "14:30",
-    "15:00",
-    "16:00",
-    "16:30",
-    "17:30",
-    "18:00",
-    "19:00",
-  ] as readonly string[],
-} as const;

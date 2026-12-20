@@ -6,9 +6,11 @@
   grid-template-columns: minmax(0, 1fr);
   overflow: clip;
   place-items: center;
-  padding: 32px 16px;
-  color: #141725;
-  background: linear-gradient(#73bcfa, #bfe6ff 67%, #eff9ff);
+  margin-top: calc(-1 * var(--navbar-height));
+  padding: calc(32px + var(--navbar-height)) 16px 32px;
+  color: #181512;
+  background: url("/landingPage/grain.svg"), linear-gradient(#fff2da, #fff9ed 68%, #f1e2cb);
+  background-blend-mode: soft-light;
 }
 .sky {
   position: absolute;
@@ -22,16 +24,16 @@
 .wisps { width: 100%; height: 100%; opacity: .82; }
 .leftCloud, .rightCloud {
   opacity: .87;
-  filter: drop-shadow(0 5px 1px #cceaff) drop-shadow(0 0 9px #ffffff70);
+  filter: drop-shadow(0 5px 1px #d3b78166) drop-shadow(0 0 9px #ffffff70);
 }
 .rightCloud { max-width: 120px; }
 .plane { left: 0; width: 19%; bottom: 28%; }
 .window {
   width: min(700px,100%);
-  background: #fffcf5;
+  background: #fffaf1;
   border: 2px solid;
-  border-radius: 14px;
-  box-shadow: 6px 6px #141725;
+  border-radius: 5px;
+  box-shadow: 6px 6px #181512;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -44,11 +46,13 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #a7ccff;
+  background: #ffd347;
   padding: 11px 24px;
-  border-radius: 12px 12px 0 0;
+  border-radius: 3px 3px 0 0;
   border-bottom: 2px solid;
-  font: 700 17px var(--font-sans);
+  font: 800 14px var(--font-bricolage);
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 .clock {
   margin-left: auto;
@@ -73,10 +77,10 @@
 }
 .progress div { display: flex; gap: 5px; width: 32%; }
 .progress i { flex: 1; border: 1.5px solid; height: 10px; border-radius: 2px; }
-.progress i[data-active=true] { background: #f7de55; }
+.progress i[data-active=true] { background: #ffd347; }
 .body h1 {
   font-size: clamp(23px, 2.4vw, 33px);
-  font-weight: 750;
+  font-weight: 800;
   line-height: 1.14;
   letter-spacing: -.025em;
   outline: none;
@@ -91,7 +95,7 @@
   position: relative;
   border: 1.5px solid #696e76;
   border-radius: 7px;
-  background: white;
+  background: #fffdf8;
   padding: 10px 14px;
   font-weight: 550;
   font-size: 18px;
@@ -111,10 +115,10 @@
 .body label:hover { background: #edf6ff; }
 .body label:has(:checked) {
   background: #dcebff;
-  border-color: #141725;
+  border-color: #181512;
   box-shadow: 2px 2px;
 }
-.body label:has(:checked) b { background: #f7de55; }
+.body label:has(:checked) b { background: #ffd347; }
 .body label:has(:checked)::after { content: "✓"; margin-left: auto; }
 .body label:has(:focus-visible), .stage :is(button,a,textarea):focus-visible {
   outline: 3px solid #3532bb;
@@ -133,7 +137,7 @@
 .body button:disabled { opacity: .45; }
 .primary {
   justify-self: end;
-  background: #f7de55;
+  background: #ffd347;
   box-shadow: 3px 3px;
 }
 .primary:hover { background: #ffea80; transform: translateY(-1px); }
@@ -165,7 +169,7 @@
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
 }
-.symbol, .word { filter: drop-shadow(0 5px 2px #cceaff); }
+.symbol, .word { filter: drop-shadow(0 5px 2px #d3b78166); }
 .symbol, .word, .leftCloud, .rightCloud {
   --size: min(13vw, 220px);
   --inset: calc(3vw + var(--x, .5) * (44vw - 350px - var(--size)));
@@ -176,11 +180,11 @@
 .word, .rightCloud { right: var(--inset); transform: rotate(9deg); }
 .window.quiz { animation: none; }
 .quiz footer button { white-space: nowrap; }
-.quiz textarea:focus { box-shadow: 3px 3px #141725; }
+.quiz textarea:focus { box-shadow: 3px 3px #181512; }
 .quiz [data-answered=true] button { background: #ffdf38; box-shadow: 4px 4px; }
 @media (max-width: 1140px) {
   .wisps { clip-path: inset(22% 0 0); }
-  .stage { padding-top: clamp(94px, 15svh, 160px); }
+  .stage { padding-top: calc(var(--navbar-height) + clamp(94px, 15svh, 160px)); }
   .symbol, .word, .leftCloud, .rightCloud {
     --size: clamp(76px, 21vw, 108px);
     --inset: calc(5vw + var(--x, .5) * (41vw - var(--size)));
@@ -234,7 +238,7 @@
       linear-gradient(white 76%,transparent 76%);
     animation: lift .85s cubic-bezier(.6,0,.25,1) forwards;
   }
-  .window { animation: rise .65s .15s ease-out backwards; }
+  .window { animation: rise .3s ease-out; }
 }
 @keyframes drift {
   from { translate: -1.5vw 0; }
@@ -255,11 +259,6 @@
   .plane { bottom: 4%; width: 28%; }
 }
 @media (max-width: 760px) {
-  :global(body):has(.stage) header > div { padding-inline: 10px; gap: 10px; }
-  :global(body):has(.stage) header img + img { display: none; }
-  :global(body):has(.stage) header nav { min-width: 0; gap: 4px; }
-  :global(body):has(.stage) header nav ul { overflow-x: auto; gap: 2px; }
-  :global(body):has(.stage) header nav li a { padding-inline: 5px;  }
   .bar { font-size: 14px; padding: 10px; gap: 6px; }
   .bar > svg { width: 24px; }
   .clock { flex: none; font-size: 16px; padding: 5px; gap: 4px; }
@@ -276,4 +275,48 @@
   .body footer button { min-height: 48px; }
   .quiz .bar > svg { display: none; }
   .body textarea { min-height: 140px; }
+}
+
+.stage:has(.exam) {
+  margin: 0;
+  min-height: 100dvh;
+  padding: 28px 20px;
+}
+:global(body):has(.exam) :global([data-music-player]),
+:global(body):has(.exam) :global(header[data-pinned]),
+.window:has(.exam) > .body > :is(p,footer,section:not(:has(.exam))) {
+  display: none;
+}
+.stage:has(.exam) .sky * { animation: none; }
+.window:has(.exam) .body > section { padding-top: 0; border: 0; }
+.questions:not([hidden]) { display: grid; gap: 20px; }
+.recovery {
+  margin: auto;
+  width: min(92vw, 540px);
+  color: #181512;
+  border: 2px solid;
+  background: #fffaf1;
+  box-shadow: 6px 6px #181512;
+}
+.recovery::backdrop { background: #f6ecda; }
+.recovery .bar { background: #ffac84; }
+.camera {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: 16px;
+  z-index: 45;
+  padding: 6px;
+  width: 184px;
+  background: #fffaf1;
+  color: #181512;
+  border: 2px solid;
+  box-shadow: 4px 4px;
+  text-align: center;
+}
+.camera video { width: 100%; aspect-ratio: 16/9; object-fit: cover; transform: scaleX(-1); background: #282623; }
+.camera button { font-weight: 750; cursor: pointer; min-height: 36px; text-decoration: underline; }
+.camera small { display: block; font-size: 12px; }
+@media(max-width: 1130px) {
+  .stage:has(.exam) { padding: 20px 16px 185px; }
+  .camera { width: 158px; }
 }

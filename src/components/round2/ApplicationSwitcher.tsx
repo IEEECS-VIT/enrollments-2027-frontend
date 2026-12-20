@@ -1,6 +1,6 @@
 "use client";
 
-import type { DashboardApplication } from "@/types/api";
+import type { DashboardApplication } from "@/services/round2Api";
 
 interface ApplicationSwitcherProps {
   applications: DashboardApplication[];
@@ -9,7 +9,7 @@ interface ApplicationSwitcherProps {
   accentInk: string;
 }
 
-/** Shown only when a student holds multiple applications in the same domain (e.g. Web and CC). */
+/** Shown only when a student holds multiple applications in the same domain (e.g. PnM and Events). */
 export function ApplicationSwitcher({
   applications,
   selectedAppId,
@@ -37,7 +37,7 @@ export function ApplicationSwitcher({
             onClick={() => onSelect(app.id)}
             className={`cursor-pointer border-2 border-[#111111] px-3 py-1 font-chip text-[11px] tracking-[0.12em] transition-transform ${
               active
-                ? "text-[#FAF6F3] -translate-y-0.5 shadow-[2px_2px_0_#111111]"
+                ? "-translate-y-0.5 text-[#FAF6F3] shadow-[2px_2px_0_#111111]"
                 : "bg-[#EEE6D8] text-[#111111] hover:bg-[#F7DE55]"
             }`}
             style={{ backgroundColor: active ? accentInk : undefined }}

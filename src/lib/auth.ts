@@ -1,70 +1,109 @@
-// Login flow for the enrollment portal.
-//
-// Login is Google sign-in only: the backend checks the Google email against
-// the seeded list of people who enrolled. On first login the user also gives a
-// username (just for fun) and a mobile number (for the WhatsApp groups).
-//
-// The backend endpoints are not ready yet, so these are stand-ins that resolve
-// after a short delay. Add `?demo=reject` or `?demo=returning` to the /login
-// URL to try the other outcomes. Swap the bodies for real calls later.
+"use client";
 
-export interface PortalUser {
-  email: string;
-  username: string | null;
+import { getApps, initializeApp } from "firebase/app";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from "firebase/auth";
+import { PortalError, request } from "./portal";
+
+const config = {
+  apiKey: "AIzaSyAYkMhXNpW_Ae3H9ww1QRVO0OKXyWj7Uhs",
+  authDomain: "ieeecs-enrollment.firebaseapp.com",
+  projectId: "ieeecs-enrollment",
+  storageBucket: "ieeecs-enrollment.firebasestorage.app",
+  messagingSenderId: "1045887455925",
+  appId: "1:1045887455925:web:1803e18c7f0bec71a564fc",
+};
+
+function firebase() {
+  return getAuth(getApps()[0] ?? initializeApp(config));
 }
 
-export type SignInResult =
-  | { status: "ok"; user: PortalUser }
-  | { status: "not_listed" };
+type Login = { status: "registered"; user: { username: string | null; name: string } }
+  | { status: "not_listed" | "registration_required" };
 
-export interface ProfileInput {
-  username: string;
-  mobile: string;
+let session: User | null = null;
+let initialized = false;
+let signingIn = false;
+const listeners = new Set<() => void>();
+
+function publish(user: User | null) {
+  session = user;
+  listeners.forEach(listener => listener());
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const getSession = () => session;
+export const isSignedIn = () => session !== null;
 
-function demoMode(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("demo");
+export function subscribeSession(listener: () => void) {
+  listeners.add(listener);
+  if (!initialized) {
+    initialized = true;
+    const auth = firebase();
+    auth.onAuthStateChanged(async user => {
+      if (session !== user) publish(null);
+      if (!user || signingIn) return;
+      try {
+        const result = await request<Login>("auth/me", "GET", undefined, await user.getIdToken());
+        if (user === auth.currentUser && !signingIn && result.status === "registered") publish(user);
+      } catch {
+        // Never expose protected pages until the backend verifies this account.
+        if (user === auth.currentUser && !signingIn) publish(null);
+      }
+    });
+  }
+  return () => { listeners.delete(listener); };
 }
 
-export async function signInWithGoogle(): Promise<SignInResult> {
-  await wait(2200);
-  const demo = demoMode();
-  if (demo === "reject") return { status: "not_listed" };
-  return {
-    status: "ok",
-    user: {
-      email: "student@vitstudent.ac.in",
-      username: demo === "returning" ? "disc_jockey" : null,
-    },
-  };
+export async function logout() {
+  await signOut(firebase());
+  publish(null);
 }
 
-export async function saveProfile(input: ProfileInput): Promise<void> {
-  void input;
-  await wait(2000);
+async function resolve(user: User, path: string, data?: object) {
+  const result = await request<Login>(path, "POST", data, await user.getIdToken());
+  if (firebase().currentUser !== user) throw new PortalError(401, "Account changed. Sign in again.");
+  if (result.status === "registered") publish(user);
+  if (result.status === "not_listed") await logout();
+  return result;
 }
 
-/** Usernames: 3-20 letters, numbers, dots or underscores. */
-export function usernameError(value: string): string | null {
-  const v = value.trim();
-  if (!v) return "write a username";
-  if (v.length < 3) return "at least 3 characters";
-  if (v.length > 20) return "20 characters max";
-  if (!/^[a-zA-Z0-9._]+$/.test(v)) return "letters, numbers, . and _ only";
-  return null;
+export async function signInWithGoogle() {
+  signingIn = true;
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const { user } = await signInWithPopup(firebase(), provider);
+    return await resolve(user, "auth/login");
+  } catch (error) {
+    if (error instanceof PortalError) throw error;
+    const code = (error as {code?: string}).code;
+    const messages: Record<string, string> = {
+      "auth/popup-closed-by-user": "Sign-in cancelled. Try again when ready.",
+      "auth/popup-blocked": "Allow pop-ups for this site and try again.",
+      "auth/unauthorized-domain": "This site is not authorized for Google sign-in.",
+      "auth/configuration-not-found": "Google sign-in is not configured for this project yet.",
+      "auth/operation-not-allowed": "Google sign-in is currently disabled.",
+    };
+    throw new PortalError(401, messages[code ?? ""] ?? "Google sign-in failed. Please try again.");
+  } finally {
+    signingIn = false;
+  }
 }
 
-/** Indian mobile numbers: 10 digits starting 6-9, optional +91 / 0. */
-export function mobileError(value: string): string | null {
-  const digits = value.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=\d{10}$)/, "");
-  if (!digits) return "write your mobile number";
-  if (!/^[6-9]\d{9}$/.test(digits)) return "10-digit Indian number";
-  return null;
+export async function saveProfile(input: { username: string; mobile: string }) {
+  const user = firebase().currentUser;
+  if (!user) throw new PortalError(401, "Please sign in again.");
+  const result = await resolve(user, "auth/register", {
+    username: input.username.trim().toLowerCase(), mobile_no: input.mobile,
+  });
+  if (result.status !== "registered") throw new PortalError(400, "Registration incomplete.");
 }
 
-export function normaliseMobile(value: string): string {
-  return value.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=\d{10}$)/, "");
+export function usernameError(value: string) {
+  return /^[a-z0-9_]{3,30}$/i.test(value.trim()) ? null : "3–30 letters, digits or underscores";
+}
+export function normaliseMobile(value: string) {
+  return value.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=[6-9]\d{9}$)/, "");
+}
+export function mobileError(value: string) {
+  return /^[6-9]\d{9}$/.test(normaliseMobile(value)) ? null : "Enter a 10-digit mobile number";
 }

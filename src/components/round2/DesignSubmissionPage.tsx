@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
@@ -11,18 +11,15 @@ import { MiniDiscFallback } from "@/components/round2/models/DeviceFallbacks";
 import { MiniDiscModel } from "@/components/round2/models/MiniDiscModel";
 import { StorageCanvas } from "@/components/round2/models/StorageCanvas";
 import { useRound2Session } from "@/hooks/useRound2Session";
-import { ApiError } from "@/lib/apiClient";
+import { message } from "@/lib/portal";
 import { ROUND2_DOMAINS } from "@/lib/round2Config";
-import {
-  loadSubmission,
-  makeReceiptId,
-  saveSubmission,
-  type Round2SubmissionRecord,
-  type SavedOtherLink,
-} from "@/lib/round2Storage";
 import { validateFigmaLink, validateOtherLink } from "@/lib/round2Validators";
-import { picksStore } from "@/lib/subdomains";
-import { serializeLinkSubmission, subdomainCodeToTrackId } from "@/services/round2Api";
+import {
+  parseLinkSubmission,
+  serializeLinkSubmission,
+  subdomainCodeToTrackId,
+  type SavedOtherLink,
+} from "@/services/round2Api";
 import { getDriveSound } from "@/utils/driveSound";
 import styles from "./round2.module.css";
 
@@ -31,57 +28,64 @@ const CONFIG = ROUND2_DOMAINS.design;
 export function DesignSubmissionPage() {
   const session = useRound2Session("design");
   const [deviceOpen, setDeviceOpen] = useState(false);
-  const [trackId, setTrackId] = useState<string>(CONFIG.tracks[0].id);
-  const [figmaUrl, setFigmaUrl] = useState("");
-  const [figmaTouched, setFigmaTouched] = useState(false);
-  const [otherLinks, setOtherLinks] = useState<OtherLinkDraft[]>([]);
-  const [notes, setNotes] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  const [manualTrack, setManualTrack] = useState<{ appId: string | null; trackId: string } | null>(null);
+  const [draftState, setDraftState] = useState<{
+    appId: string | null;
+    figmaUrl: string;
+    figmaTouched: boolean;
+    otherLinks: OtherLinkDraft[];
+    notes: string;
+    formError: string | null;
+    editing: boolean;
+  } | null>(null);
   const [burning, setBurning] = useState(false);
-  const [savedRecord, setSavedRecord] = useState<Round2SubmissionRecord | null>(null);
-  const [showReceipt, setShowReceipt] = useState(false);
 
   const selectedAppId = session.selectedApp?.id ?? null;
   const selectedSubCode = session.selectedApp?.subdomain_code ?? null;
+  const saved = session.savedPrimary;
 
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const saved = loadSubmission("design", selectedAppId);
-      if (saved && (!selectedAppId || saved.applicationId === selectedAppId)) {
-        setSavedRecord(saved);
-        setShowReceipt(true);
-        setTrackId(saved.trackId);
-        setFigmaUrl(saved.primaryUrl);
-        setNotes(saved.notes);
-        setOtherLinks(saved.otherLinks.map((l) => ({ id: l.id, label: l.label, url: l.url })));
-        return;
-      }
-      setSavedRecord(null);
-      setShowReceipt(false);
-      setFigmaUrl("");
-      setNotes("");
-      setOtherLinks([]);
-      setFigmaTouched(false);
+  const mappedTrackId = selectedSubCode ? subdomainCodeToTrackId(selectedSubCode) : null;
+  const defaultTrackId =
+    mappedTrackId && CONFIG.tracks.some((t) => t.id === mappedTrackId)
+      ? mappedTrackId
+      : CONFIG.tracks[0].id;
+  const trackId = manualTrack?.appId === selectedAppId ? manualTrack.trackId : defaultTrackId;
 
-      if (selectedSubCode) {
-        const mapped = subdomainCodeToTrackId(selectedSubCode);
-        if (CONFIG.tracks.some((t) => t.id === mapped)) {
-          setTrackId(mapped);
-          return;
-        }
-      }
-      const firstDesign = picksStore.get().find((p) => p.startsWith("design:"))?.split(":")[1];
-      if (firstDesign && CONFIG.tracks.some((t) => t.id === firstDesign)) {
-        setTrackId(firstDesign);
-      }
+  const activeDraft = draftState?.appId === selectedAppId ? draftState : null;
+  const figmaUrl = activeDraft?.figmaUrl ?? "";
+  const figmaTouched = activeDraft?.figmaTouched ?? false;
+  const otherLinks = activeDraft?.otherLinks ?? [];
+  const notes = activeDraft?.notes ?? "";
+  const formError = activeDraft?.formError ?? null;
+  const editing = activeDraft?.editing ?? false;
+
+  const updateDraft = (patch: Partial<Omit<NonNullable<typeof draftState>, "appId">>) => {
+    setDraftState((prev) => {
+      const base =
+        prev?.appId === selectedAppId
+          ? prev
+          : {
+              appId: selectedAppId,
+              figmaUrl: "",
+              figmaTouched: false,
+              otherLinks: [],
+              notes: "",
+              formError: null,
+              editing: false,
+            };
+      return { ...base, ...patch };
     });
-    return () => cancelAnimationFrame(id);
-  }, [selectedAppId, selectedSubCode]);
+  };
 
   const figmaCheck = validateFigmaLink(figmaUrl);
   const showFigmaError = (figmaTouched || figmaUrl.trim().length > 0) && !figmaCheck.ok;
   const figmaValid = figmaCheck.ok;
-  const isEditing = Boolean(savedRecord);
+  const showReceipt = Boolean(saved && !editing);
+
+  const activeTrackLabel =
+    CONFIG.tracks.find((t) => t.id === trackId)?.label ??
+    selectedSubCode ??
+    CONFIG.tracks[0].label;
 
   const handleToggleDevice = () => {
     const next = !deviceOpen;
@@ -93,12 +97,17 @@ export function DesignSubmissionPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setFigmaTouched(true);
-    setFormError(null);
+    updateDraft({ figmaTouched: true, formError: null });
+
+    if (!session.primaryQuestionId) {
+      getDriveSound().reject();
+      updateDraft({ formError: "Could not find the Round 2 prompt. Refresh status and try again." });
+      return;
+    }
 
     if (!figmaCheck.ok) {
       getDriveSound().reject();
-      setFormError(figmaCheck.reason);
+      updateDraft({ formError: figmaCheck.reason });
       return;
     }
 
@@ -108,7 +117,7 @@ export function DesignSubmissionPage() {
       const check = validateOtherLink(row.url);
       if (!check.ok) {
         getDriveSound().reject();
-        setFormError(`Fix extra link "${row.label || row.url}": ${check.reason}`);
+        updateDraft({ formError: `Fix extra link "${row.label || row.url}": ${check.reason}` });
         return;
       }
       cleanedExtras.push({
@@ -119,60 +128,25 @@ export function DesignSubmissionPage() {
       });
     }
 
-    const track = CONFIG.tracks.find((t) => t.id === trackId) ?? CONFIG.tracks[0];
     const serialized = serializeLinkSubmission({
       primaryUrl: figmaCheck.data.normalizedUrl,
       otherLinks: cleanedExtras,
       notes: notes.trim(),
     });
-    const qId = savedRecord?.questionId ?? session.primaryQuestionId;
 
     setBurning(true);
     getDriveSound().discOpen();
 
     try {
-      const outcome = await session.submitResponse(
-        qId,
-        serialized,
-        isEditing,
-        savedRecord?.submittedAt ?? null,
-      );
-
-      const record: Round2SubmissionRecord = {
-        receiptId: savedRecord?.receiptId ?? makeReceiptId("DES"),
-        domain: "design",
-        applicationId: outcome.record.application_id,
-        questionId: outcome.record.id,
-        trackId: track.id,
-        trackLabel: track.label,
-        primaryUrl: figmaCheck.data.normalizedUrl,
-        primaryMeta: figmaCheck.data.kind,
-        otherLinks: cleanedExtras,
-        notes: notes.trim(),
-        submittedAt: outcome.record.created_at,
-        lastModifiedAt: outcome.record.last_modified_at,
-        rawResponse: outcome.record.response,
-      };
-      saveSubmission(record);
-      setSavedRecord(record);
-      setShowReceipt(true);
+      await session.submitResponse(session.primaryQuestionId, serialized);
+      updateDraft({ editing: false, formError: null });
       getDriveSound().stampPunch();
     } catch (err) {
       getDriveSound().reject();
-      setFormError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not save your submission. Please try again.",
-      );
+      updateDraft({ formError: message(err) });
     } finally {
       setBurning(false);
     }
-  };
-
-  const handleEdit = () => {
-    getDriveSound().tick();
-    setShowReceipt(false);
-    setFormError(null);
   };
 
   return (
@@ -222,14 +196,15 @@ export function DesignSubmissionPage() {
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
-          onTrackChange={setTrackId}
-          verified={figmaValid || Boolean(savedRecord)}
+          onTrackChange={(next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+          verified={figmaValid || Boolean(saved)}
           actionLabelClosed="SLIDE SHUTTER & VIEW BRIEF"
           actionLabelOpen="CLOSE SHUTTER"
           markerPrompt="slide open the minidisc for your brief"
+          deadlineIso={session.round2?.expires_at ?? null}
           attemptQuestions={session.attemptQuestions}
           attemptLoading={session.attemptLoading}
-          attemptStartedAt={session.attempt?.started_at ?? null}
+          attemptStartedAt={session.attempt?.started_at ?? session.round2?.started_at ?? null}
         >
           <StorageCanvas
             ariaLabel={deviceOpen ? "Close Design Round 2 MiniDisc" : "Open Design Round 2 MiniDisc"}
@@ -242,33 +217,53 @@ export function DesignSubmissionPage() {
             fov={34}
             shadowY={-1.58}
           >
-            <MiniDiscModel open={deviceOpen} verified={figmaValid || Boolean(savedRecord)} />
+            <MiniDiscModel open={deviceOpen} verified={figmaValid || Boolean(saved)} />
           </StorageCanvas>
         </TaskDevicePanel>
 
-        {session.resultPublished && session.result && (
+        {session.loading && (
+          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-chip text-xs tracking-[0.14em] text-[#111111]/75 shadow-[6px_7px_0_#111111]">
+            Loading your Round 2 status...
+          </div>
+        )}
+
+        {!session.loading && session.result && (
           <Round2ResultCard result={session.result} domainName={CONFIG.name} accentInk={CONFIG.ink} />
         )}
 
-        {session.gate && (
+        {!session.loading && session.gate && (
           <Round2GateCard
             gate={session.gate}
-            apiError={session.apiError}
+            errorMessage={session.errorMessage || undefined}
             domainName={CONFIG.name}
             accentInk={CONFIG.ink}
+            onRetry={session.refreshAll}
           />
         )}
 
-        {showReceipt && savedRecord ? (
+        {!session.loading && showReceipt && saved && (
           <SubmissionReceipt
             config={CONFIG}
-            record={savedRecord}
+            saved={saved}
+            trackLabel={activeTrackLabel}
             primaryFieldLabel="VERIFIED FIGMA FILE"
-            stampText={savedRecord.lastModifiedAt !== savedRecord.submittedAt ? "UPDATED" : "DISC BURNED"}
+            stampText={saved.last_modified_at !== saved.created_at ? "UPDATED" : "DISC BURNED"}
             canEdit={session.canWrite}
-            onEdit={handleEdit}
+            onEdit={() => {
+              getDriveSound().tick();
+              const parsed = parseLinkSubmission(saved.response);
+              updateDraft({
+                figmaUrl: parsed.primaryUrl,
+                otherLinks: parsed.otherLinks.map((l) => ({ id: l.id, label: l.label, url: l.url })),
+                notes: parsed.notes,
+                editing: true,
+                formError: null,
+              });
+            }}
           />
-        ) : session.canWrite ? (
+        )}
+
+        {!session.loading && session.canWrite && !showReceipt && (
           <form
             onSubmit={handleSubmit}
             noValidate
@@ -277,7 +272,7 @@ export function DesignSubmissionPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111111] bg-[#18181B] px-5 py-3.5 text-[#FAF6F3]">
               <div className="flex items-center gap-3">
                 <span className="font-chip text-xs tracking-[0.18em]">
-                  {isEditing ? "UPDATE YOUR SUBMISSION" : "SUBMIT YOUR DESIGN"}
+                  {saved ? "UPDATE YOUR SUBMISSION" : "SUBMIT YOUR DESIGN"}
                 </span>
                 <span className="hidden font-chip text-[10px] tracking-[0.14em] text-[#FAF6F3]/60 sm:inline">
                   / FIGMA LINK ONLY
@@ -309,34 +304,6 @@ export function DesignSubmissionPage() {
             <div className="grid gap-8 p-5 md:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)]">
               <div className="space-y-6">
                 <div>
-                  <label className="font-chip text-[11px] tracking-[0.18em] text-[#111111]">
-                    DESIGN TRACK
-                  </label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {CONFIG.tracks.map((track) => {
-                      const active = track.id === trackId;
-                      return (
-                        <button
-                          key={track.id}
-                          type="button"
-                          onClick={() => {
-                            getDriveSound().tick();
-                            setTrackId(track.id);
-                          }}
-                          className={`cursor-pointer border-2 border-[#111111] px-4 py-2 font-chip text-[11px] tracking-[0.12em] transition-transform ${
-                            active
-                              ? "-translate-y-0.5 bg-[#F0388F] text-[#FAF6F3] shadow-[3px_3px_0_#111111]"
-                              : "bg-[#FAF6F3] text-[#111111] hover:bg-[#F7DE55]"
-                          }`}
-                        >
-                          {track.label.toUpperCase()}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <label
                       htmlFor="design-figma-url"
@@ -356,10 +323,9 @@ export function DesignSubmissionPage() {
                       required
                       value={figmaUrl}
                       onChange={(e) => {
-                        setFigmaUrl(e.target.value);
-                        if (formError) setFormError(null);
+                        updateDraft({ figmaUrl: e.target.value, ...(formError ? { formError: null } : {}) });
                       }}
-                      onBlur={() => setFigmaTouched(true)}
+                      onBlur={() => updateDraft({ figmaTouched: true })}
                       placeholder="https://www.figma.com/design/AbCdEf123456/Project-Name"
                       aria-invalid={showFigmaError ? "true" : undefined}
                       aria-describedby="design-figma-feedback"
@@ -403,7 +369,7 @@ export function DesignSubmissionPage() {
                 <div className="border-t-2 border-dashed border-[#111111]/35 pt-6">
                   <OtherLinksField
                     items={otherLinks}
-                    onChange={setOtherLinks}
+                    onChange={(next) => updateDraft({ otherLinks: next })}
                     accentInk={CONFIG.ink}
                     labelHint="Drop your Google Drive export folder, YouTube/Vimeo video reel, Behance case study, Framer preview, or asset PDF."
                     urlPlaceholder="https://drive.google.com/... or https://youtu.be/..."
@@ -421,7 +387,7 @@ export function DesignSubmissionPage() {
                     id="design-notes"
                     rows={3}
                     value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
+                    onChange={(e) => updateDraft({ notes: e.target.value })}
                     placeholder={CONFIG.notesPlaceholder}
                     className={`${styles.ruledCard} mt-2 w-full border-2 border-[#111111] px-4 py-2.5 text-sm leading-relaxed text-[#111111] placeholder:text-[#111111]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F0388F]`}
                   />
@@ -436,7 +402,7 @@ export function DesignSubmissionPage() {
                 {burning && (
                   <div className="space-y-1.5" role="status">
                     <div className="flex justify-between font-chip text-[10px] tracking-[0.16em] text-[#111111]">
-                      <span>{isEditing ? "SAVING CHANGES..." : "BURNING TO DISC..."}</span>
+                      <span>{saved ? "SAVING CHANGES..." : "BURNING TO DISC..."}</span>
                       <span>74 MIN MD-R</span>
                     </div>
                     <div className="h-3.5 w-full overflow-hidden border-2 border-[#111111] bg-[#EEE6D8]">
@@ -452,17 +418,17 @@ export function DesignSubmissionPage() {
                     className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-7 py-3.5 font-chip text-xs tracking-[0.18em] text-[#FAF6F3] shadow-[5px_5px_0_#F0388F] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F0388F]"
                   >
                     {burning
-                      ? isEditing
+                      ? saved
                         ? "SAVING..."
                         : "BURNING..."
-                      : isEditing
+                      : saved
                         ? "SAVE CHANGES →"
                         : "SUBMIT DESIGN ROUND 2 →"}
                   </button>
-                  {isEditing ? (
+                  {saved ? (
                     <button
                       type="button"
-                      onClick={() => setShowReceipt(true)}
+                      onClick={() => updateDraft({ editing: false, formError: null })}
                       className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-4 py-3 font-chip text-[10px] tracking-[0.14em] hover:bg-[#F7DE55]"
                     >
                       CANCEL
@@ -516,7 +482,7 @@ export function DesignSubmissionPage() {
               </aside>
             </div>
           </form>
-        ) : null}
+        )}
       </div>
     </section>
   );

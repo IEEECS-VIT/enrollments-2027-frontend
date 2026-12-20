@@ -1,0 +1,93 @@
+.navbar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--navbar-height);
+  padding: 0 6% 0 3.25%;
+  background: transparent;
+  color: #0b0a09;
+  font: 750 clamp(13px, 1vw, 18px)/1 var(--font-bricolage), sans-serif;
+  letter-spacing: .075em;
+  text-shadow: 0 1px 3px #fff9;
+  text-transform: uppercase;
+}
+.navbar[data-pinned="true"] {
+  position: sticky;
+  top: 0;
+}
+.navbar[data-dark="true"] {
+  color: #fffaf0;
+  text-shadow: 0 1px 4px #000, 0 0 8px #0009;
+}
+.navbar[data-dark="true"] img {
+  filter: brightness(0) invert(1) drop-shadow(0 1px 3px #0009);
+}
+.navbar[data-dark="true"] input {
+  background-image: linear-gradient(currentColor 0 0);
+}
+.navbar img {
+  width: min(14.5vw, calc(var(--navbar-height) * 2.4), 322px);
+}
+.navbar ul {
+  display: flex;
+  gap: clamp(14px, 1.8vw, 28px);
+}
+.link {
+  display: block;
+  padding: 14px 0;
+  white-space: nowrap;
+}
+.link:hover,
+.link[aria-current] {
+  text-decoration: underline .2em #ffc623;
+  text-underline-offset: .38em;
+}
+.navbar nav button {
+  display: none;
+}
+.navbar :focus-visible {
+  outline: 2px solid;
+  outline-offset: 4px;
+}
+@media (max-width: 999px) {
+  .navbar {
+    padding: 0 4%;
+  }
+  .navbar img {
+    width: clamp(84px, 27vw, 150px);
+  }
+  .navbar nav button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    cursor: pointer;
+  }
+  .navbar ul {
+    display: none;
+    position: absolute;
+    inset: 100% 4% auto;
+    color: #111;
+    text-shadow: none;
+    background: #fff6e6 url("/landingPage/grain.svg");
+    background-blend-mode: soft-light;
+    border: 2px solid;
+    box-shadow: 4px 5px #111;
+    padding: 8px;
+  }
+  .navbar ul[data-open="true"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    text-align: center;
+    gap: 0;
+  }
+  .navbar ul[data-open="true"] li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .link {
+    padding: 16px 0;
+  }
+}

@@ -1,319 +1,373 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ApiError, HAS_CONFIGURED_API } from "@/lib/apiClient";
-import type { Round2DomainId } from "@/lib/round2Config";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useApplications } from "@/components/enroll/useApplications";
 import {
-  fetchConfig,
-  fetchDashboard,
-  fetchRound2Result,
-  matchApplicationsForBay,
-  postRound2Response,
-  putRound2Response,
-  startRound2Attempt,
-} from "@/services/round2Api";
-import type {
-  AttemptResponse,
-  ConfigResponse,
-  DashboardApplication,
-  DashboardRound,
-  ResponseOut,
-  RoundResultOut,
-} from "@/types/api";
+  message,
+  PortalError,
+  type Attempt,
+  type Result,
+  type RoundInfo,
+  type SavedResponse,
+} from "@/lib/portal";
+import type { Round2DomainId } from "@/lib/round2Config";
+import { useConfig, usePortal } from "@/lib/usePortal";
+import { indexSavedResponses, matchApplicationsForBay } from "@/services/round2Api";
 
 export type GateReason =
   | null
   | "auth_required"
-  | "not_listed"
-  | "registration_required"
   | "no_application"
   | "locked"
   | "round_not_active"
   | "expired"
   | "error";
 
-export interface SubmitOutcome {
-  record: ResponseOut;
-  methodUsed: "POST" | "PUT";
-}
+const subscribeNoop = () => () => {};
+const EMPTY_SAVED: Record<string, SavedResponse> = {};
 
 function readApplicationIdParam(): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get("applicationId");
 }
 
-function getRound2(app: DashboardApplication | null): DashboardRound | null {
-  return app?.rounds.find((r) => r.number === 2) ?? null;
+interface AppRound2Data {
+  key: string;
+  attempt: Attempt | null;
+  attemptLoading: boolean;
+  savedByQuestion: Record<string, SavedResponse>;
+  responsesLoading: boolean;
+  checkedResult: Result | null;
+  syncError: string;
+  attemptGate: GateReason;
 }
 
-const DEFAULT_QUESTION_ID: Record<Round2DomainId, string> = {
-  tech: "proj-1",
-  design: "design-1",
-  pnm: "pnm-slot-1",
-};
+function getRound2(roundList: readonly RoundInfo[] | undefined): RoundInfo | null {
+  return roundList?.find((r) => r.number === 2) ?? null;
+}
 
 /**
- * Coordinates Round 2 pages with the real backend endpoints when NEXT_PUBLIC_API_BASE_URL is set.
- * Flow: GET /config -> GET /dashboard -> POST /rounds/2/attempt -> POST/PUT /rounds/2/respond -> GET /rounds/2/result.
+ * Coordinates Round 2 pages with the live /api/portal/* proxy and Firebase session.
+ * - Loads saved Round 2 answers directly from GET applications/{id}/rounds/2/responses.
+ * - Never fakes success on error or missing backend.
+ * - No localStorage tokens or browser-only submission receipts.
  */
 export function useRound2Session(bay: Round2DomainId) {
-  const [ready, setReady] = useState(!HAS_CONFIGURED_API);
-  const [config, setConfig] = useState<ConfigResponse | null>(null);
-  const [applications, setApplications] = useState<DashboardApplication[]>([]);
+  const { config, error: configError, loading: configLoading, refresh: refreshConfig } = useConfig();
+  const { call } = usePortal();
+  const apps = useApplications();
+
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState<AttemptResponse | null>(null);
-  const [attemptLoading, setAttemptLoading] = useState(false);
-  const [result, setResult] = useState<RoundResultOut | null>(null);
-  const [resultPublished, setResultPublished] = useState(false);
-  const [gate, setGate] = useState<GateReason>(null);
-  const [apiError, setApiError] = useState<ApiError | null>(null);
+  const [appData, setAppData] = useState<AppRound2Data | null>(null);
 
+  const matchingApps = apps.current
+    ? matchApplicationsForBay(apps.current.dashboard.applications, bay)
+    : [];
+
+  const preferredParam = useSyncExternalStore(
+    subscribeNoop,
+    readApplicationIdParam,
+    () => null,
+  );
   const selectedApp =
-    applications.find((a) => a.id === selectedAppId) ?? applications[0] ?? null;
-  const round2 = getRound2(selectedApp);
+    matchingApps.find((a) => a.id === selectedAppId) ??
+    matchingApps.find((a) => a.id === preferredParam) ??
+    matchingApps[0] ??
+    null;
 
+  const round2 = getRound2(selectedApp?.rounds);
+  const activeRound = config?.active_round;
+  const requestKey =
+    apps.user && selectedApp && round2
+      ? `${apps.user.uid}:${selectedApp.id}:${round2.status}:${round2.state}:${round2.started_at ?? ""}`
+      : null;
+
+  const activeData = requestKey && appData?.key === requestKey ? appData : null;
+  const attempt = activeData?.attempt ?? null;
+  const attemptLoading = activeData?.attemptLoading ?? false;
+  const savedByQuestion = activeData?.savedByQuestion ?? EMPTY_SAVED;
+  const responsesLoading = activeData?.responsesLoading ?? false;
+  const checkedResult = activeData?.checkedResult ?? null;
+  const syncError = activeData?.syncError ?? "";
+  const attemptGate = activeData?.attemptGate ?? null;
+
+  // Determine the gate from real config + auth + dashboard state.
+  let gate: GateReason = null;
+  if (configError || apps.error || syncError) {
+    gate = attemptGate ?? "error";
+  } else if (configLoading) {
+    gate = null;
+  } else if (!apps.user) {
+    gate = "auth_required";
+  } else if (!apps.current) {
+    gate = null; // still loading applications/dashboard
+  } else if (!selectedApp) {
+    gate = "no_application";
+  } else if (!round2) {
+    gate = "round_not_active";
+  } else if (round2.state === "locked") {
+    gate = "locked";
+  } else if (round2.state === "expired") {
+    gate = "expired";
+  } else if (
+    round2.state !== "qualified" &&
+    round2.state !== "disqualified" &&
+    !(round2.status === "active" && (!activeRound || (activeRound.number === 2 && activeRound.status === "active")))
+  ) {
+    gate = "round_not_active";
+  } else if (attemptGate) {
+    gate = attemptGate;
+  }
+
+  // Load Round 2 attempt prompt, server-saved responses, and published result for the selected app.
   useEffect(() => {
-    if (!HAS_CONFIGURED_API) return;
+    if (!requestKey || !selectedApp || !round2) return;
+
     let active = true;
+    const key = requestKey;
+    const currentRound = round2;
+    const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
 
-    async function load() {
-      try {
-        const cfg = await fetchConfig();
-        if (!active) return;
-        setConfig(cfg);
-      } catch (err) {
-        if (!active) return;
-        if (err instanceof ApiError) setApiError(err);
-        setGate("error");
-        setReady(true);
-        return;
-      }
-
-      try {
-        const dash = await fetchDashboard();
-        if (!active) return;
-        const matching = matchApplicationsForBay(dash.applications, bay);
-        setApplications(matching);
-        setApiError(null);
-
-        if (matching.length === 0) {
-          setSelectedAppId(null);
-          setGate("no_application");
-          setReady(true);
-          return;
-        }
-
-        const preferred = readApplicationIdParam();
-        const chosen = matching.find((a) => a.id === preferred) ?? matching[0];
-        setSelectedAppId(chosen.id);
-        setReady(true);
-      } catch (err) {
-        if (!active) return;
-        if (err instanceof ApiError) {
-          setApiError(err);
-          if (err.status === 401) setGate("auth_required");
-          else if (err.detail === "not_listed") setGate("not_listed");
-          else if (err.detail === "registration_required") setGate("registration_required");
-          else setGate("error");
-        } else {
-          setGate("error");
-        }
-        setReady(true);
-      }
-    }
-
-    void load();
-    return () => {
-      active = false;
+    const patchData = (patch: Partial<Omit<AppRound2Data, "key">>) => {
+      if (!active) return;
+      setAppData((prev) => {
+        const base: AppRound2Data =
+          prev?.key === key
+            ? prev
+            : {
+                key,
+                attempt: null,
+                attemptLoading: false,
+                savedByQuestion: {},
+                responsesLoading: false,
+                checkedResult: null,
+                syncError: "",
+                attemptGate: null,
+              };
+        return { ...base, ...patch };
+      });
     };
-  }, [bay]);
 
-  useEffect(() => {
-    if (!HAS_CONFIGURED_API || !selectedApp) return;
-    let active = true;
-    const appId = selectedApp.id;
-    const r2 = getRound2(selectedApp);
-
-    async function syncApp() {
-      setAttempt(null);
-      setResult(null);
-      setResultPublished(false);
-      setApiError(null);
-
-      if (!r2) {
-        setGate("round_not_active");
-        return;
-      }
-      if (r2.state === "locked") {
-        setGate("locked");
-        return;
-      }
-      if (r2.state === "qualified" || r2.state === "disqualified") {
-        setGate(null);
-        if (r2.result) {
-          setResult(r2.result);
-          setResultPublished(true);
-        }
-      } else if (r2.state === "expired") {
-        setGate("expired");
-      } else if (r2.status !== "active") {
-        setGate("round_not_active");
-      } else {
-        setGate(null);
-      }
-
-      try {
-        const res = await fetchRound2Result(appId);
-        if (!active) return;
-        if (res.published) {
-          setResultPublished(true);
-          setResult(res.result);
-        }
-      } catch {
-        // Result not published yet for this application.
-      }
-
-      if (
-        r2.status === "active" &&
-        (r2.state === "available" || r2.state === "in_progress" || r2.state === "awaiting_result")
-      ) {
-        setAttemptLoading(true);
+    async function loadAppRound2() {
+      // 1. Restore any server-saved Round 2 responses once an attempt has started (GET /applications/{id}/rounds/2/responses).
+      if (currentRound.state !== "locked" && currentRound.started_at) {
+        patchData({ responsesLoading: true });
         try {
-          const att = await startRound2Attempt(appId);
-          if (!active) return;
-          setAttempt(att);
+          const items = await call<SavedResponse[]>(`${prefix}responses`);
+          if (active && Array.isArray(items)) {
+            patchData({ savedByQuestion: indexSavedResponses(items) });
+          }
         } catch (err) {
-          if (!active) return;
-          if (err instanceof ApiError) {
-            setApiError(err);
-            if (err.detail === "previous_round_not_qualified") setGate("locked");
-            else if (err.detail === "round_not_active") setGate("round_not_active");
-            else if (err.detail === "attempt_expired") setGate("expired");
-            else if (err.status === 401) setGate("auth_required");
-            else if (err.detail === "not_listed") setGate("not_listed");
-            else if (err.detail === "registration_required") setGate("registration_required");
-            else setGate("error");
+          if (active && !(err instanceof PortalError && err.status === 404)) {
+            patchData({ syncError: message(err) });
           }
         } finally {
-          if (active) setAttemptLoading(false);
+          patchData({ responsesLoading: false });
+        }
+      }
+
+      // 2. Check published result if not already attached on dashboard.
+      if (!currentRound.result && currentRound.state !== "locked") {
+        try {
+          const res = await call<{ published: boolean; result: Result | null }>(`${prefix}result`);
+          if (active && res.published && res.result) {
+            patchData({ checkedResult: res.result });
+          }
+        } catch {
+          // Result not yet published or created.
+        }
+      }
+
+      // 3. Fetch Round 2 prompt idempotently when Round 2 is open.
+      const canFetchAttempt =
+        currentRound.status === "active" &&
+        currentRound.state !== "locked" &&
+        currentRound.state !== "expired" &&
+        currentRound.state !== "qualified" &&
+        currentRound.state !== "disqualified";
+
+      if (canFetchAttempt) {
+        patchData({ attemptLoading: true });
+        try {
+          const att = await call<Attempt>(`${prefix}attempt`, "POST");
+          patchData({ attempt: att });
+        } catch (err) {
+          if (!active) return;
+          if (err instanceof PortalError) {
+            const lower = err.message.toLowerCase();
+            if (lower.includes("previous round not qualified")) patchData({ attemptGate: "locked" });
+            else if (lower.includes("round not active")) patchData({ attemptGate: "round_not_active" });
+            else if (lower.includes("attempt expired")) patchData({ attemptGate: "expired" });
+            else if (err.status === 401) patchData({ attemptGate: "auth_required" });
+            else patchData({ syncError: err.message });
+          } else {
+            patchData({ syncError: message(err) });
+          }
+        } finally {
+          patchData({ attemptLoading: false });
         }
       }
     }
 
-    void syncApp();
+    void loadAppRound2();
     return () => {
       active = false;
     };
-  }, [selectedApp]);
+  }, [requestKey, call, selectedApp, round2]);
 
   const refreshAttempt = useCallback(async () => {
-    if (!HAS_CONFIGURED_API || !selectedApp) return attempt;
-    setAttemptLoading(true);
+    if (!requestKey || !apps.user || !selectedApp || !round2 || round2.status !== "active" || round2.state === "locked") {
+      return null;
+    }
+    const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
+    const key = requestKey;
+    const patch = (next: Partial<Omit<AppRound2Data, "key">>) => {
+      setAppData((prev) => {
+        const base: AppRound2Data =
+          prev?.key === key
+            ? prev
+            : {
+                key,
+                attempt: null,
+                attemptLoading: false,
+                savedByQuestion: {},
+                responsesLoading: false,
+                checkedResult: null,
+                syncError: "",
+                attemptGate: null,
+              };
+        return { ...base, ...next };
+      });
+    };
+
+    patch({ attemptLoading: true });
     try {
-      const att = await startRound2Attempt(selectedApp.id);
-      setAttempt(att);
-      setApiError(null);
+      const att = await call<Attempt>(`${prefix}attempt`, "POST");
+      patch({ attempt: att, syncError: "", attemptGate: null });
       return att;
     } catch (err) {
-      if (err instanceof ApiError) setApiError(err);
+      patch({ syncError: message(err) });
       return null;
     } finally {
-      setAttemptLoading(false);
+      patch({ attemptLoading: false });
     }
-  }, [selectedApp, attempt]);
+  }, [requestKey, apps.user, call, selectedApp, round2]);
 
   const submitResponse = useCallback(
-    async (
-      questionId: string,
-      responseText: string,
-      isUpdate: boolean,
-      existingCreatedAt?: string | null,
-    ): Promise<SubmitOutcome> => {
+    async (questionId: string, responseText: string): Promise<SavedResponse> => {
+      if (!apps.user) throw new PortalError(401, "Sign in with Google to submit.");
+      if (!selectedApp || !requestKey) throw new PortalError(404, "No matching application found.");
       const trimmed = responseText.trim();
-      if (!trimmed) {
-        throw new ApiError(400, "empty_response");
-      }
+      if (!trimmed) throw new PortalError(400, "Your submission cannot be empty.");
 
-      if (!HAS_CONFIGURED_API) {
-        const now = new Date().toISOString();
-        return {
-          methodUsed: isUpdate ? "PUT" : "POST",
-          record: {
-            id: questionId,
-            cycle: 2027,
-            round_number: 2,
-            application_id: selectedApp?.id ?? "",
-            response: trimmed,
-            created_at: isUpdate && existingCreatedAt ? existingCreatedAt : now,
-            last_modified_at: now,
-          },
-        };
-      }
-
-      if (!selectedApp) {
-        throw new ApiError(404, "application_not_found");
-      }
-
+      const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
       const payload = { question_id: questionId, response: trimmed };
-      if (!isUpdate) {
+      const existing = Boolean(savedByQuestion[questionId]);
+
+      let saved: SavedResponse & { id?: string };
+      if (!existing) {
         try {
-          const rec = await postRound2Response(selectedApp.id, payload);
-          return { record: rec, methodUsed: "POST" };
+          saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "POST", payload);
         } catch (err) {
-          if (err instanceof ApiError && err.detail === "already_answered") {
-            const rec = await putRound2Response(selectedApp.id, payload);
-            return { record: rec, methodUsed: "PUT" };
+          if (err instanceof PortalError && err.status === 409) {
+            saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "PUT", payload);
+          } else {
+            throw err;
           }
-          throw err;
+        }
+      } else {
+        try {
+          saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "PUT", payload);
+        } catch (err) {
+          if (err instanceof PortalError && err.status === 404) {
+            saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "POST", payload);
+          } else {
+            throw err;
+          }
         }
       }
 
-      try {
-        const rec = await putRound2Response(selectedApp.id, payload);
-        return { record: rec, methodUsed: "PUT" };
-      } catch (err) {
-        if (err instanceof ApiError && err.detail === "response_not_found") {
-          const rec = await postRound2Response(selectedApp.id, payload);
-          return { record: rec, methodUsed: "POST" };
-        }
-        throw err;
-      }
+      // Backend ResponseOut returns `id` on POST/PUT while GET /responses returns `question_id`.
+      const normalized: SavedResponse = {
+        question_id: saved.question_id || saved.id || questionId,
+        response: saved.response ?? trimmed,
+        created_at: saved.created_at,
+        last_modified_at: saved.last_modified_at,
+      };
+      const key = requestKey;
+      setAppData((prev) => {
+        const base: AppRound2Data =
+          prev?.key === key
+            ? prev
+            : {
+                key,
+                attempt: null,
+                attemptLoading: false,
+                savedByQuestion: {},
+                responsesLoading: false,
+                checkedResult: null,
+                syncError: "",
+                attemptGate: null,
+              };
+        return {
+          ...base,
+          savedByQuestion: { ...base.savedByQuestion, [normalized.question_id]: normalized },
+        };
+      });
+      return normalized;
     },
-    [selectedApp],
+    [apps.user, call, selectedApp, requestKey, savedByQuestion],
   );
 
+  const refreshAll = useCallback(() => {
+    refreshConfig();
+    if (apps.user) apps.refresh();
+  }, [refreshConfig, apps]);
+
   const attemptQuestions = attempt ? Object.entries(attempt.questions) : [];
-  const primaryQuestionId = attemptQuestions[0]?.[0] ?? DEFAULT_QUESTION_ID[bay];
+  const savedKeys = Object.keys(savedByQuestion);
+  const primaryQuestionId = attemptQuestions[0]?.[0] ?? savedKeys[0] ?? null;
+  const savedPrimary = primaryQuestionId ? savedByQuestion[primaryQuestionId] ?? null : null;
+  const result = round2?.result ?? checkedResult;
+  const loading = configLoading || (Boolean(apps.user) && !apps.current && !apps.error);
+  const errorMessage = configError || apps.error || syncError || "";
 
   const canWrite =
-    ready &&
+    !loading &&
     gate === null &&
-    !resultPublished &&
-    (!HAS_CONFIGURED_API ||
-      Boolean(
+    !result &&
+    Boolean(
+      apps.user &&
         selectedApp &&
-          round2?.status === "active" &&
-          round2.state !== "expired" &&
-          round2.state !== "locked",
-      ));
+        round2 &&
+        round2.status === "active" &&
+        round2.state !== "locked" &&
+        round2.state !== "expired" &&
+        (!activeRound || (activeRound.number === 2 && activeRound.status === "active")) &&
+        primaryQuestionId,
+    );
 
   return {
-    ready,
     config,
-    applications,
+    user: apps.user,
+    loading,
+    applications: matchingApps,
     selectedApp,
     setSelectedAppId,
     round2,
     attempt,
     attemptLoading,
+    responsesLoading,
     attemptQuestions,
     primaryQuestionId,
+    savedPrimary,
+    savedByQuestion,
     result,
-    resultPublished,
     gate,
-    apiError,
+    errorMessage,
     canWrite,
     refreshAttempt,
+    refreshAll,
     submitResponse,
   };
 }

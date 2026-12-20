@@ -1,4 +1,4 @@
-// Strict regex validators for Round 2 domain submissions + calendar export helpers.
+// Strict regex validators for Round 2 Tech & Design link submissions.
 
 export type LinkValidationResult<T> =
   | { ok: true; data: T }
@@ -70,11 +70,6 @@ const GITHUB_RESERVED_OWNERS = new Set([
   "trending",
 ]);
 
-/**
- * Strict GitHub repository URL pattern:
- * Matches https://github.com/<owner>/<repo> (optional http/www/.git/trailing slash).
- * Rejects profile-only URLs, subpages (/issues, /blob/...), non-GitHub hosts.
- */
 export const GITHUB_REPO_REGEX =
   /^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/i;
 
@@ -89,8 +84,6 @@ const FIGMA_COMMUNITY_REGEX =
 
 const GENERAL_HTTP_URL_REGEX =
   /^https?:\/\/([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d{1,5})?(?:[/?#][^\s]*)?$/i;
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function validateGithubRepo(raw: string): LinkValidationResult<ParsedGithubRepo> {
   const value = raw.trim();
@@ -281,108 +274,4 @@ export function validateOtherLink(raw: string): LinkValidationResult<{ normalize
       kind: classifyOtherLink(withScheme),
     },
   };
-}
-
-export function validateEmail(raw: string): { ok: boolean; error: string | null; isVit: boolean } {
-  const value = raw.trim();
-  if (!value) return { ok: false, error: "Enter your email address.", isVit: false };
-  if (!EMAIL_REGEX.test(value)) return { ok: false, error: "Enter a valid email address.", isVit: false };
-  return { ok: true, error: null, isVit: /@vitstudent\.ac\.in$/i.test(value) };
-}
-
-export function formatSlotTime12h(hhmm: string): string {
-  const [hStr, mStr] = hhmm.split(":");
-  const h = Number(hStr);
-  const suffix = h >= 12 ? "PM" : "AM";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${mStr} ${suffix}`;
-}
-
-export function dateKeyFromDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function toIcsUtcStamp(dateKey: string, hhmm: string, offsetMinutes = 330): string {
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const [hh, mm] = hhmm.split(":").map(Number);
-  // Treat slot time as IST (UTC+5:30 = +330m) and convert to UTC.
-  const utcMs = Date.UTC(y, m - 1, d, hh, mm) - offsetMinutes * 60_000;
-  const dt = new Date(utcMs);
-  return (
-    dt.getUTCFullYear().toString() +
-    String(dt.getUTCMonth() + 1).padStart(2, "0") +
-    String(dt.getUTCDate()).padStart(2, "0") +
-    "T" +
-    String(dt.getUTCHours()).padStart(2, "0") +
-    String(dt.getUTCMinutes()).padStart(2, "0") +
-    "00Z"
-  );
-}
-
-function toIcsEndUtcStamp(dateKey: string, hhmm: string, durationMinutes: number, offsetMinutes = 330): string {
-  const [y, m, d] = dateKey.split("-").map(Number);
-  const [hh, mm] = hhmm.split(":").map(Number);
-  const utcMs = Date.UTC(y, m - 1, d, hh, mm) - offsetMinutes * 60_000 + durationMinutes * 60_000;
-  const dt = new Date(utcMs);
-  return (
-    dt.getUTCFullYear().toString() +
-    String(dt.getUTCMonth() + 1).padStart(2, "0") +
-    String(dt.getUTCDate()).padStart(2, "0") +
-    "T" +
-    String(dt.getUTCHours()).padStart(2, "0") +
-    String(dt.getUTCMinutes()).padStart(2, "0") +
-    "00Z"
-  );
-}
-
-export interface CalendarEventInput {
-  bookingCode: string;
-  dateKey: string;
-  slotTime: string;
-  durationMinutes: number;
-  title: string;
-  location: string;
-  description: string;
-}
-
-export function buildIcsContent(ev: CalendarEventInput): string {
-  const now = new Date();
-  const dtStamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const start = toIcsUtcStamp(ev.dateKey, ev.slotTime);
-  const end = toIcsEndUtcStamp(ev.dateKey, ev.slotTime, ev.durationMinutes);
-  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//IEEE-CS VIT//Enrollments 2027 Round 2//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${ev.bookingCode}@ieeecsvit.com`,
-    `DTSTAMP:${dtStamp}`,
-    `DTSTART:${start}`,
-    `DTEND:${end}`,
-    `SUMMARY:${esc(ev.title)}`,
-    `LOCATION:${esc(ev.location)}`,
-    `DESCRIPTION:${esc(ev.description)}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-}
-
-export function buildGoogleCalendarUrl(ev: CalendarEventInput): string {
-  const start = toIcsUtcStamp(ev.dateKey, ev.slotTime);
-  const end = toIcsEndUtcStamp(ev.dateKey, ev.slotTime, ev.durationMinutes);
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: ev.title,
-    dates: `${start}/${end}`,
-    location: ev.location,
-    details: ev.description,
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }

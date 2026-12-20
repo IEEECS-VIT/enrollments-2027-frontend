@@ -6,14 +6,14 @@ import { ROUND2_DOMAIN_LIST, type Round2DomainId } from "@/lib/round2Config";
 const DEVICE_SHORT: Record<Round2DomainId, string> = {
   tech: "HDD-01",
   design: "DISC-02",
-  pnm: "USB-03",
+  management: "USB-03",
 };
 
 interface MediaNavStripProps {
   active: Round2DomainId | "hub";
 }
 
-/** Physical drive-bay index strip letting applicants jump between all three Round 2 pages. */
+/** Drive-bay navigation strip to switch between all Round 2 domain pages. */
 export function MediaNavStrip({ active }: MediaNavStripProps) {
   return (
     <nav aria-label="Round 2 domain bays" className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">

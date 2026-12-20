@@ -53,7 +53,7 @@ export function UsbDriveFallback({ open }: { open: boolean }) {
         <circle cx="32" cy="75" r="18" fill="none" stroke="#D9A84E" strokeWidth="8" />
         <rect x="46" y="34" width="198" height="82" rx="8" fill="#FF5A1F" stroke="#111111" strokeWidth="5" />
         <rect x="64" y="48" width="162" height="54" rx="4" fill="#F7F1E3" stroke="#111111" strokeWidth="3" />
-        <text x="145" y="83" textAnchor="middle" fill="#111111" fontWeight="900" fontSize="24">PNM R2</text>
+        <text x="145" y="83" textAnchor="middle" fill="#111111" fontWeight="900" fontSize="22">MGMT R2</text>
         <rect x="244" y="46" width="82" height="58" rx="4" fill="#DDE4EC" stroke="#111111" strokeWidth="4" />
         <rect x="268" y="57" width="46" height="8" fill="#E5B64C" />
         <rect x="268" y="85" width="46" height="8" fill="#E5B64C" />

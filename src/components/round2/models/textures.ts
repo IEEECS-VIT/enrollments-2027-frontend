@@ -375,16 +375,16 @@ export function makeUsbLabelTexture(): THREE.CanvasTexture {
   ctx.fillRect(36, 34, 420, 34);
   ctx.fillStyle = "#F7DE55";
   ctx.font = "bold 17px monospace";
-  ctx.fillText("IEEE-CS VIT · PRESS KIT  ·  64 GB", 52, 58);
+  ctx.fillText("IEEE-CS VIT · GROUP DISCUSSION", 52, 58);
 
   // Bold title
   ctx.fillStyle = "#111111";
-  ctx.font = "900 58px sans-serif";
-  ctx.fillText("PNM R2", 54, 128);
+  ctx.font = "900 54px sans-serif";
+  ctx.fillText("MGMT R2", 52, 128);
 
   ctx.fillStyle = "#FF5A1F";
   ctx.font = "bold 18px monospace";
-  ctx.fillText("SWIVEL TO OPEN BRIEF", 54, 162);
+  ctx.fillText("PNM + EVENTS · CALENDLY", 52, 162);
 
   // Mini arrow badge
   ctx.fillStyle = "#111111";

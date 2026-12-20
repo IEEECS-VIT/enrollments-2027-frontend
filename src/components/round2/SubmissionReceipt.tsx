@@ -1,52 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import type { SavedResponse } from "@/lib/portal";
 import type { Round2DomainConfig } from "@/lib/round2Config";
-import type { Round2SubmissionRecord } from "@/lib/round2Storage";
+import { parseLinkSubmission } from "@/services/round2Api";
 import styles from "./round2.module.css";
 
 interface SubmissionReceiptProps {
   config: Round2DomainConfig;
-  record: Round2SubmissionRecord;
+  saved: SavedResponse;
+  trackLabel: string;
   primaryFieldLabel: string;
   stampText: string;
   canEdit?: boolean;
   onEdit: () => void;
 }
 
-/** Printed card-stock receipt shown after a Tech or Design Round 2 submission. */
+/** Server-backed submission receipt populated directly from GET/POST/PUT Round 2 responses. */
 export function SubmissionReceipt({
   config,
-  record,
+  saved,
+  trackLabel,
   primaryFieldLabel,
   stampText,
   canEdit = true,
   onEdit,
 }: SubmissionReceiptProps) {
-  const [copied, setCopied] = useState(false);
-
-  const copyId = async () => {
-    try {
-      await navigator.clipboard.writeText(record.receiptId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard may be unavailable in restricted contexts.
-    }
-  };
+  const parsed = parseLinkSubmission(saved.response);
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    Number.isFinite(Date.parse(iso))
+      ? new Date(iso).toLocaleString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : iso;
 
-  const formattedCreated = fmt(record.submittedAt);
-  const formattedModified = fmt(record.lastModifiedAt);
-  const wasEdited = record.lastModifiedAt !== record.submittedAt;
+  const formattedCreated = fmt(saved.created_at);
+  const formattedModified = fmt(saved.last_modified_at);
+  const wasEdited = saved.last_modified_at !== saved.created_at;
 
   return (
     <div className="relative border-2 border-[#111111] bg-[#FAF6F3] shadow-[8px_10px_0_#111111]">
@@ -78,51 +72,47 @@ export function SubmissionReceipt({
 
         <dl className="mt-6 grid gap-5 sm:grid-cols-2">
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">REFERENCE CODE</dt>
-            <dd className="mt-1 flex items-center gap-2">
-              <span className="font-chip text-lg tracking-[0.1em] text-[#111111]">{record.receiptId}</span>
-              <button
-                type="button"
-                onClick={copyId}
-                className="cursor-pointer border border-[#111111] bg-[#EEE6D8] px-2 py-0.5 font-chip text-[10px] tracking-[0.12em] hover:bg-[#F7DE55]"
-              >
-                {copied ? "COPIED" : "COPY"}
-              </button>
+            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">TRACK</dt>
+            <dd className="mt-1 text-base font-bold text-[#111111]">
+              {config.name} / {trackLabel}
             </dd>
           </div>
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">TRACK</dt>
-            <dd className="mt-1 text-base font-bold text-[#111111]">
-              {config.name} / {record.trackLabel}
+            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">STATUS</dt>
+            <dd className="mt-1">
+              <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-chip text-[10px] tracking-[0.12em] text-[#14532D]">
+                SAVED ON SERVER
+              </span>
             </dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">
               {primaryFieldLabel}
             </dt>
-            <dd className="mt-1 flex flex-wrap items-center gap-2">
-              <a
-                href={record.primaryUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="break-all font-bold underline decoration-2 underline-offset-4 hover:bg-[#F7DE55]/50"
-                style={{ color: config.inkDark }}
-              >
-                {record.primaryUrl} ↗
-              </a>
-              <span className="border border-[#111111] bg-[#DCFCE7] px-2 py-0.5 font-chip text-[10px] tracking-[0.1em] text-[#14532D]">
-                {record.primaryMeta}
-              </span>
+            <dd className="mt-1">
+              {/^https?:\/\//i.test(parsed.primaryUrl) ? (
+                <a
+                  href={parsed.primaryUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="break-all font-bold underline decoration-2 underline-offset-4 hover:bg-[#F7DE55]/50"
+                  style={{ color: config.inkDark }}
+                >
+                  {parsed.primaryUrl} ↗
+                </a>
+              ) : (
+                <span className="break-words font-semibold text-[#111111]">{parsed.primaryUrl}</span>
+              )}
             </dd>
           </div>
 
-          {record.otherLinks.length > 0 && (
+          {parsed.otherLinks.length > 0 && (
             <div className="sm:col-span-2">
               <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">
-                OTHER ATTACHED LINKS ({record.otherLinks.length})
+                OTHER ATTACHED LINKS ({parsed.otherLinks.length})
               </dt>
               <dd className="mt-2 space-y-1.5">
-                {record.otherLinks.map((lnk) => (
+                {parsed.otherLinks.map((lnk) => (
                   <div key={lnk.id} className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-chip text-[9px]">
                       {lnk.kind}
@@ -142,11 +132,11 @@ export function SubmissionReceipt({
             </div>
           )}
 
-          {record.notes && (
+          {parsed.notes && (
             <div className="sm:col-span-2">
               <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">NOTES</dt>
               <dd className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#111111]/85">
-                {record.notes}
+                {parsed.notes}
               </dd>
             </div>
           )}
@@ -163,7 +153,7 @@ export function SubmissionReceipt({
                 EDIT SUBMISSION
               </button>
               <span className="font-marker text-sm text-[#111111]/70">
-                you can update your links anytime before the deadline.
+                you can update your links anytime before Round 2 closes.
               </span>
             </>
           ) : (

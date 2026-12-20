@@ -1,83 +1,35 @@
-// Round 2 API service aligned strictly to the IEEE-CS Enrollments 2027 backend endpoints.
-// Pure frontend client: no mock server or testing simulators.
+// Shared Round 2 domain matching & response serialization helpers over src/lib/portal.ts.
+// All HTTP calls go through /api/portal/* using the real Firebase session from usePortal().
 
-import { apiRequest } from "@/lib/apiClient";
-import { PNM_SCHEDULER_CONFIG, type Round2DomainId } from "@/lib/round2Config";
-import { classifyOtherLink, formatSlotTime12h } from "@/lib/round2Validators";
-import type { SavedOtherLink } from "@/lib/round2Storage";
-import type {
-  AttemptResponse,
-  ConfigResponse,
-  DashboardApplication,
-  DashboardResponse,
-  HealthResponse,
-  RespondRequest,
-  ResponseOut,
-  RoundResultResponse,
-} from "@/types/api";
+import type { Round2DomainId } from "@/lib/round2Config";
+import { classifyOtherLink, type OtherLinkKind } from "@/lib/round2Validators";
+import type { Dashboard, SavedResponse } from "@/lib/portal";
 
-export function fetchHealth() {
-  return apiRequest<HealthResponse>("/health", { auth: false, timeoutMs: 4000 });
+export type DashboardApplication = Dashboard["applications"][number];
+
+export interface SavedOtherLink {
+  id: string;
+  label: string;
+  url: string;
+  kind: OtherLinkKind;
 }
 
-export function fetchConfig() {
-  return apiRequest<ConfigResponse>("/config", { auth: false, timeoutMs: 4000 });
+export interface LinkSubmissionPayload {
+  primaryUrl: string;
+  otherLinks: SavedOtherLink[];
+  notes: string;
 }
 
-export function fetchDashboard() {
-  return apiRequest<DashboardResponse>("/dashboard", { auth: true, timeoutMs: 6000 });
-}
-
-/** Idempotent in Round 2. Requires Round 1 qualified result. */
-export function startRound2Attempt(applicationId: string) {
-  return apiRequest<AttemptResponse>(
-    `/applications/${encodeURIComponent(applicationId)}/rounds/2/attempt`,
-    { method: "POST", auth: true },
-  );
-}
-
-/** First-time submission. Body strictly `{ question_id, response }`. */
-export function postRound2Response(applicationId: string, body: RespondRequest) {
-  const cleanPayload: RespondRequest = {
-    question_id: body.question_id.trim(),
-    response: body.response.trim(),
-  };
-  return apiRequest<ResponseOut>(
-    `/applications/${encodeURIComponent(applicationId)}/rounds/2/respond`,
-    { method: "POST", body: cleanPayload, auth: true },
-  );
-}
-
-/** Update an existing Round 2 submission while Round 2 remains active. */
-export function putRound2Response(applicationId: string, body: RespondRequest) {
-  const cleanPayload: RespondRequest = {
-    question_id: body.question_id.trim(),
-    response: body.response.trim(),
-  };
-  return apiRequest<ResponseOut>(
-    `/applications/${encodeURIComponent(applicationId)}/rounds/2/respond`,
-    { method: "PUT", body: cleanPayload, auth: true },
-  );
-}
-
-/** Fetch Round 2 result (returns `{ published: false, result: null }` until published). */
-export function fetchRound2Result(applicationId: string) {
-  return apiRequest<RoundResultResponse>(
-    `/applications/${encodeURIComponent(applicationId)}/rounds/2/result`,
-    { method: "GET", auth: true },
-  );
-}
-
+/** Matches backend applications for each Round 2 bay (Management covers BOTH PnM and Events). */
 export function matchApplicationsForBay(
   applications: readonly DashboardApplication[],
   bay: Round2DomainId,
 ): DashboardApplication[] {
   return applications.filter((app) => {
     const dom = app.domain_code.toUpperCase();
-    const sub = app.subdomain_code.toUpperCase();
     if (bay === "tech") return dom === "TECH";
     if (bay === "design") return dom === "DESIGN";
-    return (dom === "MANAGEMENT" && sub === "PNM") || dom === "PNM";
+    return dom === "MANAGEMENT";
   });
 }
 
@@ -89,6 +41,8 @@ export function subdomainCodeToTrackId(code: string): string {
   if (norm === "APP") return "app";
   if (norm === "UIUX" || norm === "UI/UX" || norm === "UI_UX") return "uiux";
   if (norm === "VIDEO" || norm === "VIDEO_EDITING") return "video";
+  if (norm === "PNM") return "pnm";
+  if (norm === "EVENTS") return "events";
   return norm.toLowerCase();
 }
 
@@ -124,15 +78,9 @@ export function extractUrlsFromText(
   return out;
 }
 
-export interface LinkSubmissionPayload {
-  primaryUrl: string;
-  otherLinks: SavedOtherLink[];
-  notes: string;
-}
-
 /**
- * Serializes the primary link, optional Other Links, and Notes cleanly into a single
- * `response` string so it satisfies the backend's strict `{ question_id, response }` schema.
+ * Serializes primary URL + optional Other Links + optional Notes cleanly into one string
+ * matching the backend `{ question_id, response }` contract.
  */
 export function serializeLinkSubmission(data: LinkSubmissionPayload): string {
   const primary = data.primaryUrl.trim();
@@ -155,35 +103,48 @@ export function serializeLinkSubmission(data: LinkSubmissionPayload): string {
   return blocks.join("\n\n");
 }
 
-export interface PnmSlotPayload {
-  bookingCode: string;
-  dateKey: string;
-  slotTime: string;
-  format: "in-person" | "online";
-  timezone: string;
-  name: string;
-  email: string;
-  phone: string;
-  portfolioUrl: string;
-  notes: string;
+export function parseLinkSubmission(raw: string): LinkSubmissionPayload {
+  const trimmed = raw.trim();
+  const parts = trimmed.split(/\n\s*\n/);
+  const primaryUrl = (parts[0] ?? "").trim();
+  const otherLinks: SavedOtherLink[] = [];
+  let notes = "";
+
+  for (let i = 1; i < parts.length; i++) {
+    const block = parts[i].trim();
+    if (block.startsWith("Other Links:")) {
+      const lines = block.replace(/^Other Links:\s*/i, "").split("\n");
+      lines.forEach((line, idx) => {
+        const clean = line.replace(/^-\s*/, "").trim();
+        const sep = clean.indexOf(": http");
+        if (sep !== -1) {
+          const label = clean.slice(0, sep).trim();
+          const url = clean.slice(sep + 2).trim();
+          otherLinks.push({ id: `saved-${idx}`, label, url, kind: classifyOtherLink(url) });
+        } else if (/^https?:\/\//i.test(clean)) {
+          otherLinks.push({
+            id: `saved-${idx}`,
+            label: classifyOtherLink(clean),
+            url: clean,
+            kind: classifyOtherLink(clean),
+          });
+        }
+      });
+    } else if (block.startsWith("Notes:")) {
+      notes = block.replace(/^Notes:\s*/i, "").trim();
+    }
+  }
+
+  return { primaryUrl, otherLinks, notes };
 }
 
-export function serializePnmBooking(data: PnmSlotPayload): string {
-  const location =
-    data.format === "in-person"
-      ? PNM_SCHEDULER_CONFIG.locationInPerson
-      : PNM_SCHEDULER_CONFIG.locationOnline;
-  const lines = [
-    `PnM Round 2 Interview Slot`,
-    `Pass Code: ${data.bookingCode}`,
-    `Date: ${data.dateKey}`,
-    `Time: ${formatSlotTime12h(data.slotTime)} (${data.slotTime}) · ${data.timezone}`,
-    `Format: ${data.format === "in-person" ? "In-Person" : "Online"} · ${location}`,
-    `Name: ${data.name}`,
-    `Email: ${data.email}`,
-  ];
-  if (data.phone) lines.push(`Mobile: +91 ${data.phone}`);
-  if (data.portfolioUrl) lines.push(`Portfolio: ${data.portfolioUrl}`);
-  if (data.notes) lines.push(`Notes: ${data.notes}`);
-  return lines.join("\n");
+/** Key saved Round 2 responses by `question_id` (matches backend GET /rounds/2/responses). */
+export function indexSavedResponses(items: readonly SavedResponse[]): Record<string, SavedResponse> {
+  const map: Record<string, SavedResponse> = {};
+  for (const item of items) {
+    if (item && typeof item.question_id === "string") {
+      map[item.question_id] = item;
+    }
+  }
+  return map;
 }

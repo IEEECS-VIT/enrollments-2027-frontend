@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import type { GateReason } from "@/hooks/useRound2Session";
-import type { ApiError } from "@/lib/apiClient";
-import type { RoundResultOut } from "@/types/api";
+import type { Result } from "@/lib/portal";
 import styles from "./round2.module.css";
 
 interface Round2GateCardProps {
   gate: GateReason;
-  apiError: ApiError | null;
+  errorMessage?: string;
   domainName: string;
   accentInk: string;
+  onRetry?: () => void;
 }
 
 const GATE_COPY: Record<
@@ -20,26 +20,10 @@ const GATE_COPY: Record<
   auth_required: {
     eyebrow: "SIGN IN REQUIRED",
     title: "Sign In To Continue",
-    body: "Please sign in with your @vitstudent.ac.in Google account to view your Round 2 task and submit.",
+    body: "Sign in with your @vitstudent.ac.in Google account to view your Round 2 status, prompt, and submission.",
     ctaLabel: "GO TO LOGIN →",
     ctaHref: "/login",
     stamp: "SIGN IN",
-  },
-  registration_required: {
-    eyebrow: "PROFILE INCOMPLETE",
-    title: "Finish Your Profile First",
-    body: "Add your username and mobile number before opening your Round 2 submission page.",
-    ctaLabel: "COMPLETE PROFILE →",
-    ctaHref: "/login",
-    stamp: "PROFILE",
-  },
-  not_listed: {
-    eyebrow: "ACCESS UNAVAILABLE",
-    title: "Email Not On Roster",
-    body: "We could not find this Google account in the Enrollments 2027 list. Make sure you are using your @vitstudent.ac.in email.",
-    ctaLabel: "SWITCH ACCOUNT →",
-    ctaHref: "/login",
-    stamp: "UNLISTED",
   },
   no_application: {
     eyebrow: "NO APPLICATION FOUND",
@@ -52,7 +36,7 @@ const GATE_COPY: Record<
   locked: {
     eyebrow: "ROUND 2 LOCKED",
     title: "Clear Round 1 To Unlock",
-    body: "This submission bay opens automatically once you qualify Round 1 for this application.",
+    body: "This Round 2 page unlocks automatically once you qualify Round 1 for this application.",
     ctaLabel: "EXPLORE DOMAINS →",
     ctaHref: "/domains",
     stamp: "LOCKED",
@@ -60,7 +44,7 @@ const GATE_COPY: Record<
   round_not_active: {
     eyebrow: "SUBMISSIONS CLOSED",
     title: "Round 2 Is Not Open Right Now",
-    body: "Submissions for this round are currently closed. Check back once Round 2 opens.",
+    body: "Round 2 is currently closed. Check back once submissions open.",
     ctaLabel: "BACK TO ROUND 2 →",
     ctaHref: "/round-2",
     stamp: "CLOSED",
@@ -76,14 +60,18 @@ const GATE_COPY: Record<
   error: {
     eyebrow: "CONNECTION ISSUE",
     title: "Could Not Load Round 2",
-    body: "We ran into a problem loading your enrollment details. Please refresh and try again shortly.",
-    ctaLabel: "BACK TO ROUND 2 →",
-    ctaHref: "/round-2",
+    body: "We ran into a problem reaching the enrollment service. Please retry shortly.",
     stamp: "RETRY",
   },
 };
 
-export function Round2GateCard({ gate, apiError, domainName, accentInk }: Round2GateCardProps) {
+export function Round2GateCard({
+  gate,
+  errorMessage,
+  domainName,
+  accentInk,
+  onRetry,
+}: Round2GateCardProps) {
   if (!gate) return null;
   const info = GATE_COPY[gate];
 
@@ -103,7 +91,7 @@ export function Round2GateCard({ gate, apiError, domainName, accentInk }: Round2
               {info.title}
             </h2>
             <p className="mt-2 max-w-[58ch] text-sm leading-relaxed text-[#111111]/85">
-              {apiError ? apiError.message : info.body}
+              {errorMessage || info.body}
             </p>
           </div>
           <span
@@ -113,8 +101,8 @@ export function Round2GateCard({ gate, apiError, domainName, accentInk }: Round2
           </span>
         </div>
 
-        {info.ctaHref && info.ctaLabel && (
-          <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {info.ctaHref && info.ctaLabel && (
             <Link
               href={info.ctaHref}
               className="inline-flex border-2 border-[#111111] px-5 py-2.5 font-chip text-xs tracking-[0.16em] text-[#FAF6F3] shadow-[4px_4px_0_#111111] transition-transform hover:-translate-y-0.5"
@@ -122,28 +110,30 @@ export function Round2GateCard({ gate, apiError, domainName, accentInk }: Round2
             >
               {info.ctaLabel}
             </Link>
-          </div>
-        )}
+          )}
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-5 py-2.5 font-chip text-xs tracking-[0.14em] text-[#111111] hover:bg-[#F7DE55]"
+            >
+              REFRESH STATUS
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 interface Round2ResultCardProps {
-  result: RoundResultOut;
+  result: Result;
   domainName: string;
   accentInk: string;
 }
 
 export function Round2ResultCard({ result, domainName, accentInk }: Round2ResultCardProps) {
   const qualified = result.status.toLowerCase() === "qualified";
-  const updated = new Date(result.last_modified_at).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
   return (
     <div className="relative border-2 border-[#111111] bg-[#FAF6F3] shadow-[8px_10px_0_#111111]">
@@ -160,9 +150,6 @@ export function Round2ResultCard({ result, domainName, accentInk }: Round2Result
             >
               {qualified ? "You Made It Through" : "Evaluation Complete"}
             </h2>
-            <p className="mt-1.5 text-sm text-[#111111]/75">
-              Published {updated} · Enrollments {result.cycle}
-            </p>
           </div>
           <span
             className={`${styles.stampIn} inline-block border-4 px-4 py-2 font-chip text-sm font-bold tracking-[0.2em]`}
@@ -182,12 +169,14 @@ export function Round2ResultCard({ result, domainName, accentInk }: Round2Result
               className="mt-1 font-display text-4xl font-extrabold leading-none"
               style={{ color: accentInk }}
             >
-              {result.score !== null ? result.score : "N/A"}
+              {Number.isFinite(result.score) ? result.score : "N/A"}
             </dd>
           </div>
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">ROUND</dt>
-            <dd className="mt-1 font-chip text-sm text-[#111111]">ROUND 0{result.round_number}</dd>
+            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">STATUS</dt>
+            <dd className="mt-1 font-chip text-sm uppercase text-[#111111]">
+              {result.status.replaceAll("_", " ")}
+            </dd>
           </div>
         </dl>
       </div>
