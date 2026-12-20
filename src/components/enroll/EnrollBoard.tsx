@@ -107,7 +107,7 @@ function phaseOf(config?: Config): Phase | "loading" {
 }
 
 export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; subdomain?: string; preview?: Phase }) {
-  const { config, error, loading, refresh } = useConfig();
+  const { config, error, loading } = useConfig();
   const phase = preview ?? phaseOf(config);
   const applications = useApplications();
   const discs = catalogue(config);
@@ -181,7 +181,8 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
     });
   }
 
-  const hint = error || applications.error || (!config ? "Checking enrollment status..."
+  const failure = error || applications.error;
+  const hint = failure === "Not Found" ? null : failure || (!config ? "Checking enrollment status..."
     : !published ? "Preview only. No domains are currently open for applications."
     : !open ? "Domain selection is closed."
     : !applications.user ? "Sign in to apply."
@@ -213,11 +214,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
           {list.length ? `${chosen.length}/${MAX_DOMAINS} domains / ${list.length} picked` : "Nothing is selected"}
         </p>
       </header>
-      <div className="relative mt-3 flex flex-wrap items-center gap-4">
-        <button type="button" className="min-h-11 font-bold underline" disabled={applications.busy || loading}
-          onClick={() => { refresh(); if (applications.user) applications.refresh(); }}>
-          {applications.busy || loading ? "Updating..." : "Refresh status"}
-        </button>
+      <div className="relative mt-3 flex flex-wrap items-center gap-4 empty:hidden">
         {open && !applications.user && <Link className="font-bold underline" href="/login">Log in to apply</Link>}
         {dashboard.map(a => (
           <Link key={a.id} href={"/rounds?application=" + encodeURIComponent(a.id)}
@@ -236,7 +233,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               <button type="button" onClick={() => select(-1)} className="min-h-11 font-marker underline underline-offset-4">All domains</button>
             </div>
             <h2 className={styles.heading}>{disc.name}</h2>
-            <p className="mb-2 font-semibold" role="status">{writable ? "Pick a subdomain" : hint}</p>
+            <p className="mb-2 font-semibold" role="status">{writable ? "Pick a subdomain" : hint ?? "Enrollment is temporarily unavailable."}</p>
             <div className={styles.tracks}>
               {disc.subs.map((s, i) => (
                 <button type="button" key={s.id} data-track={i} aria-pressed={i === track} onClick={() => setSubcode(s.id)}>
@@ -276,9 +273,11 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         </div>
       ) : (
         <>
-          <p className="relative mx-auto mt-4 flex w-fit items-center gap-2 bg-[#eee6d8]/95 px-2 text-center text-base font-semibold">
-            <span role="status">{hint}</span> {writable && <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />}
-          </p>
+          {hint && (
+            <p className="relative mx-auto mt-4 flex w-fit items-center gap-2 bg-[#eee6d8]/95 px-2 text-center text-base font-semibold">
+              <span role="status">{hint}</span> {writable && <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />}
+            </p>
+          )}
           <div className={styles.collection}>
             {discs.map((item, i) => closed && !chosen.includes(item.id) ? (
               <button type="button" disabled key={item.id} aria-label={item.name + ", not enrolled"}
