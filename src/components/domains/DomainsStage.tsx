@@ -82,7 +82,7 @@ function disksFor(items: ReturnType<typeof catalogue>) {
     return {
       domain: { id: item.style, label: item.name.toUpperCase(), areas: [area] },
       area,
-      params: new URLSearchParams({domain: item.id, subdomain: sub.id}).toString(),
+      key: [item.id, sub.id],
     };
   }));
 }
@@ -90,7 +90,7 @@ function disksFor(items: ReturnType<typeof catalogue>) {
 export function DomainsStage() {
   const { config } = useConfig();
   const disks = disksFor(catalogue(config));
-  return <Carousel key={disks.map(d => d.params).join("|")} disks={disks} />;
+  return <Carousel key={JSON.stringify(disks.map(d => d.key))} disks={disks} />;
 }
 
 function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
@@ -389,7 +389,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
   }, [nudge, closeDisk]);
 
   const shownSlot = openSlot ?? front;
-  const { domain, area, params } = DISKS[shownSlot % DISKS.length];
+  const { domain, area } = DISKS[shownSlot % DISKS.length];
   const look = LOOKS[domain.id];
 
   return (
@@ -526,7 +526,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
-            onApply={() => wipeTo(ROUTES.ENROLL + "?" + params)}
+            onApply={() => wipeTo(ROUTES.ENROLL)}
           />
         )}
         </div>

@@ -6,14 +6,21 @@ import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { isDomainSlide, wipeTo } from "./PageWipe";
 import { useRef, useState } from "react";
-import { HeaderControls } from "./HeaderControls";
+import { HeaderControls, useSignedIn } from "./HeaderControls";
 import s from "./Navbar.module.css";
 
 export function Navbar() {
   const pathname = usePathname();
+  const signedIn = useSignedIn();
+  if (pathname === ROUTES.HOME) return null;
+  if (!signedIn) return <div className={s.navbar} aria-hidden="true" />;
+
+  return <SignedInNavbar pathname={pathname} />;
+}
+
+function SignedInNavbar({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
-  if (pathname === ROUTES.HOME) return null;
 
   return (
     <header
@@ -71,7 +78,7 @@ export function Navbar() {
           })}
         </ul>
       </nav>
-      <HeaderControls onLogin={pathname === ROUTES.LOGIN} />
+      <HeaderControls />
     </header>
   );
 }
