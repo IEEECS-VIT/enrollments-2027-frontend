@@ -278,7 +278,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         <>
           {hint && (
             <p className={`relative mx-auto mt-4 flex w-fit items-center gap-2 px-2 text-center ${
-              published && !open && !failure
+              writable || (published && !open && !failure)
                 ? "-rotate-2 font-marker text-sm sm:text-lg"
                 : "bg-[#eee6d8]/95 text-base font-semibold"
             }`}>
