@@ -276,7 +276,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         </div>
       ) : (
         <>
-          <p className="relative mx-auto mt-4 flex w-fit items-center gap-2 bg-[#eee6d8]/95 px-2 text-center text-base font-semibold">
+          <p className="relative mx-auto mt-4 flex w-fit -rotate-2 items-center gap-2 text-center text-base font-marker">
             <span role="status">{hint}</span> {writable && <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />}
           </p>
           <div className={styles.collection}>
