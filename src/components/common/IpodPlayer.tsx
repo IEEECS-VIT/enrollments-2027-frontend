@@ -7,7 +7,7 @@ import { PLAYLIST } from "@/lib/music";
 
 type Screen = "now" | "list";
 
-function PlayPause({ playing }: { playing: boolean }) {
+export function PlayPause({ playing }: { playing: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto size-6 fill-current">
       <path d={playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M5 3v18l16-9z"} />
@@ -126,7 +126,7 @@ function useMusicPulse(active: boolean) {
   return { player, connect, spectrum };
 }
 
-const formatTime = (seconds: number) => {
+export const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
@@ -139,6 +139,16 @@ const MusicContext = createContext<{
   volume: number;
   setVolume: (value: number) => void;
   toggle: () => void;
+  pause: () => void;
+  skip: (step: number) => void;
+  seek: (seconds: number) => void;
+  openPlaylist: () => void;
+  index: number;
+  time: number;
+  duration: number;
+  failed: boolean;
+  repeat: boolean;
+  toggleRepeat: () => void;
 } | null>(null);
 
 export function useMusic() {
@@ -169,6 +179,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const { spectrum, player, connect } = useMusicPulse(playing);
+  const [repeat, setRepeat] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, storeVolume] = useState(0.7);
@@ -293,7 +304,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const progress = duration > 0 ? time / duration : 0;
 
   return (
-    <MusicContext.Provider value={{ spectrum, playing, volume, setVolume, toggle }}>
+    <MusicContext.Provider value={{
+      spectrum, playing, volume, setVolume, toggle, skip, index, time, duration, failed, repeat,
+      pause: () => audioRef.current?.pause(),
+      toggleRepeat: () => setRepeat(value => !value),
+      openPlaylist: () => { setCursor(index); setScreen("list"); setOpen(true); setDiscovered(true); },
+      seek: seconds => { if (audioRef.current) audioRef.current.currentTime = seconds; },
+    }}>
       {children}
     <div ref={player} data-music-player className={`${docked && !open ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] right-5 sm:right-7 select-none`} style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px)" : "max(26px, env(safe-area-inset-bottom))" }}>
       <style>{`
@@ -344,6 +361,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       <audio
         ref={audioRef}
         crossOrigin={canAnalyse ? "anonymous" : undefined}
+        loop={repeat}
         preload="none"
         onPlaying={() => setPlaying(true)}
         onPause={() => setPlaying(false)}

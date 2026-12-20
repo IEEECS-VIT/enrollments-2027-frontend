@@ -8,7 +8,8 @@ import { useConfig, usePortal } from "@/lib/usePortal";
 import { message, PortalError, request, type Attempt, type Result, type RoundInfo } from "@/lib/portal";
 import { CameraPreview, QuizGuard, useQuizCamera, limit, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
 import { ROUND2_DOMAIN_LIST } from "@/lib/round2Config";
-import { Sky } from "./Sky";
+import { useMusic } from "@/components/common/IpodPlayer";
+import { Briefing } from "./Briefing";
 import s from "./rounds.module.css";
 
 const display = (value: string) => value.replaceAll("_", " ");
@@ -27,9 +28,10 @@ export function Round({ application, domain }: { application?: string; domain?: 
   const active = config?.active_round;
   const bay = ROUND2_DOMAIN_LIST.find(item => item.id === selected?.domain_code.toLowerCase());
   return <>
-    <Sky sub={selected?.subdomain_code} />
     <article className={s.window}>
-      <header className={s.bar}>IEEE-CS / {selected ? subName(selected.subdomain_code) : "Enrollment"} / Rounds</header>
+      <header className={s.bar}>IEEE-CS / {selected ? subName(selected.subdomain_code) : "Enrollment"} / Rounds
+        {selected && <span className={s.nowPlaying}>&bull; Now playing &middot; {selected.cycle} {domainName(selected.domain_code)}</span>}
+      </header>
       <div className={s.body}>
         {error || apps.error ? (
           <p role="alert">{error || apps.error}</p>
@@ -82,6 +84,7 @@ export function Round({ application, domain }: { application?: string; domain?: 
               </Link>
             ) : (
               <RoundPanel key={[apps.user?.uid, selected.id, r.number].join(":")}
+                details={[selected.cycle, domainName(selected.domain_code), display(selected.status)].join(" \u00b7 ")}
                 round={r} application={selected.id} uid={apps.user!.uid}
                 eligible={selected.cycle === config.current_cycle && selected.status === "in_progress" &&
                   active?.number === r.number && active.status === "active"} />
@@ -111,10 +114,12 @@ function restore(key: string): Progress | null {
   } catch { return null; }
 }
 
-function RoundPanel({ round, application, uid, eligible }: {
+function RoundPanel({ round, application, uid, eligible, details }: {
+  details: string;
   round: RoundInfo; application: string; uid: string; eligible: boolean;
 }) {
   const { call } = usePortal();
+  const { pause } = useMusic();
   const n = round.number;
   const prefix = "applications/" + encodeURIComponent(application) + "/rounds/" + n + "/";
   const key = JSON.stringify(["portal-attempt", uid, application, n]);
@@ -201,6 +206,7 @@ function RoundPanel({ round, application, uid, eligible }: {
     if (!Object.keys(attempt.questions).length) throw new PortalError(409, "No questions are available.");
     setNow(Date.now());
     setDraft("");
+    if (isQuiz) pause();
     save({ attempt, answers: {}, index: 0 });
   }
 
@@ -267,8 +273,9 @@ function RoundPanel({ round, application, uid, eligible }: {
     </button>
   </>;
 
-  return <section className="grid gap-4 border-t pt-4" aria-busy={busy}>
-    <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>
+  const briefing = isQuiz && accessible && !progress && !round.started_at && round.state !== "in_progress";
+  return <section className={briefing ? s.briefing : "grid gap-4 border-t pt-4"} aria-busy={busy}>
+    {!briefing && <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>}
     {result ? <p>Result: {display(result.status)} · Score {result.score}</p> :
       round.status === "closed" && <div>
         {result === null && <p>Results have not been published yet.</p>}
@@ -284,26 +291,31 @@ function RoundPanel({ round, application, uid, eligible }: {
       {error && !busy && draft.trim() && <button className={s.primary}
         onClick={() => run(() => submit(true))}>Retry final answer</button>}
     </div>}
-    {camera.video && <CameraPreview stream={camera.video} active={!!question} />}
+    {camera.video && !briefing && <CameraPreview stream={camera.video} active={!!question} />}
     {accessible && !progress && (n === 1 && (round.started_at || round.state === "in_progress") ? (
       <p>Round 1 has already started. Continue in the original browser tab. A second attempt is not allowed.</p>
     ) : <>
-      <p>One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final.</p>
-      {camera.required && <p>Keep your camera on. The preview stays on this device.</p>}
-      {isQuiz && <>
-        <p>Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
-        <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
+      <Briefing title={"Round " + n + " \u00b7 " + display(round.state)} details={details}>
+        <div className={s.rules}>
+          <p>One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final.</p>
+          {camera.required && <p>Keep your camera on. The preview stays on this device.</p>}
+          <p>Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
+          <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
+        </div>
+      </Briefing>
+      {camera.video && <CameraPreview stream={camera.video} active={false} />}
+      <div className={s.actions}>
         {camera.setup}
-      </>}
-      <button className={s.primary} disabled={busy || (isQuiz && !camera.ready)} onClick={() => run(async () => {
-        const entered = isQuiz && !document.fullscreenElement;
-        try { await start(); } catch (err) {
-          if (entered && document.fullscreenElement) await document.exitFullscreen();
-          throw err;
-        }
-      })}>
-        {busy ? "Opening…" : round.started_at ? "Continue round" : "Start round " + n}
-      </button>
+        <button className={s.primary} disabled={busy || (isQuiz && !camera.ready)} onClick={() => run(async () => {
+          const entered = isQuiz && !document.fullscreenElement;
+          try { await start(); } catch (err) {
+            if (entered && document.fullscreenElement) await document.exitFullscreen();
+            throw err;
+          }
+        })}>
+          {busy ? "Opening…" : round.started_at ? "Continue round" : "Start round " + n}
+        </button>
+      </div>
     </>)}
     {accessible && progress && (editor ? (
       isQuiz ? <QuizGuard camera={camera} count={count} onViolation={violation} clock={clock}>
