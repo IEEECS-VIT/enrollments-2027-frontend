@@ -48,7 +48,9 @@ export function Navbar() {
         </button>
         <ul id="site-links" data-open={open}>
           {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              pathname === item.href ||
+              (item.href !== ROUTES.HOME && pathname.startsWith(`${item.href}/`));
 
             return (
               <li key={item.id}>

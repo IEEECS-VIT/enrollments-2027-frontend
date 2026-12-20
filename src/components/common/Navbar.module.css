@@ -34,11 +34,12 @@
 }
 .navbar ul {
   display: flex;
-  gap: 2vw;
+  gap: clamp(14px, 1.8vw, 28px);
 }
 .link {
   display: block;
   padding: 14px 0;
+  white-space: nowrap;
 }
 .link:hover,
 .link[aria-current] {
@@ -83,6 +84,9 @@
     grid-template-columns: 1fr 1fr;
     text-align: center;
     gap: 0;
+  }
+  .navbar ul[data-open="true"] li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .link {
     padding: 16px 0;

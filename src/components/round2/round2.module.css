@@ -1,0 +1,122 @@
+/* Round 2 tactile print & storage-bay surface rules.
+   Strictly matches the repository warm-paper (#EEE6D8 / #FAF6F3) and #111111 ink system. */
+
+.stage {
+  position: relative;
+  flex: 1;
+  background-color: #eee6d8;
+  background-image:
+    radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.22  0 0 0 0 0.18  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 24px 24px, 220px 220px;
+}
+
+.blueprintStage {
+  background-color: #eee6d8;
+  background-image:
+    linear-gradient(to right, rgba(91, 61, 245, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(91, 61, 245, 0.065) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22  0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 32px 32px, 32px 32px, 200px 200px;
+}
+
+.cuttingMatStage {
+  background-color: #eee6d8;
+  background-image:
+    linear-gradient(to right, rgba(240, 56, 143, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 56, 143, 0.07) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22  0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 28px 28px, 28px 28px, 200px 200px;
+}
+
+.ruledCard {
+  background-color: #f7f3ea;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(143, 167, 200, 0.22) 31px,
+    rgba(143, 167, 200, 0.22) 32px
+  );
+}
+
+.maskingTape {
+  position: absolute;
+  height: 28px;
+  width: 108px;
+  background: rgba(244, 235, 201, 0.88);
+  border-inline: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 2px 3px rgba(17, 17, 17, 0.12);
+  pointer-events: none;
+}
+
+.perforatedTop {
+  background-image: radial-gradient(circle at 10px 0, #eee6d8 7px, transparent 7.5px);
+  background-size: 20px 10px;
+  background-repeat: repeat-x;
+}
+
+.bookedHatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    rgba(17, 17, 17, 0.11) 5px,
+    rgba(17, 17, 17, 0.11) 7px
+  );
+}
+
+.briefSlide {
+  animation: briefReveal 340ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes briefReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stampIn {
+  animation: stampPunch 360ms cubic-bezier(0.18, 1.35, 0.38, 1) both;
+}
+
+@keyframes stampPunch {
+  0% {
+    opacity: 0;
+    transform: scale(1.22) rotate(-8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.sectorFill {
+  animation: sectorPulse 680ms steps(12, end) forwards;
+}
+
+@keyframes sectorPulse {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .briefSlide,
+  .stampIn,
+  .sectorFill {
+    animation: none;
+  }
+}
