@@ -115,13 +115,15 @@ function RoundPanel({ round, application, uid, eligible }: {
   const n = round.number;
   const prefix = "applications/" + encodeURIComponent(application) + "/rounds/" + n + "/";
   const key = JSON.stringify(["portal-attempt", uid, application, n]);
-  const camera = useQuizCamera(n === 1);
+  const isQuiz = n === 1;
+  const camera = useQuizCamera(isQuiz);
   const warningKey = key + ":warnings";
   const [count, setCount] = useState(() => {
+    if (!isQuiz) return 0;
     try { return Number(localStorage.getItem(warningKey)) || 0; }
     catch { return 0; }
   });
-  const ended = count >= limit;
+  const ended = isQuiz && count >= limit;
   const [progress, setProgress] = useState(() => {
     const cached = restore(key);
     return cached && round.started_at && Date.parse(round.started_at) === Date.parse(cached.attempt.started_at)
@@ -142,7 +144,7 @@ function RoundPanel({ round, application, uid, eligible }: {
   // A restored answer may arrive after the editor mounts. Preserve intentional edits, including clearing it.
   const draft = draftOverride ?? (n === 2 ? answers[id] ?? "" : "");
   const expiry = Date.parse(progress?.attempt.expires_at ?? "");
-  const timed = !!question && Number.isFinite(expiry) && !ended;
+  const timed = isQuiz && !!question && Number.isFinite(expiry) && !ended;
   const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
   const clock = timed ? (now ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "…") : "";
   const expired = timed && seconds === 0;
@@ -150,6 +152,7 @@ function RoundPanel({ round, application, uid, eligible }: {
 
   const stopCamera = camera.stop;
   useEffect(() => {
+    if (!isQuiz) return;
     function syncWarnings(event: StorageEvent) {
       if (event.key !== warningKey || !event.newValue) return;
       const updated = Number(event.newValue);
@@ -158,7 +161,7 @@ function RoundPanel({ round, application, uid, eligible }: {
     }
     window.addEventListener("storage", syncWarnings);
     return () => window.removeEventListener("storage", syncWarnings);
-  }, [warningKey, stopCamera]);
+  }, [isQuiz, warningKey, stopCamera]);
 
   useEffect(() => {
     if (n !== 2 || !round.started_at) return;
@@ -202,15 +205,15 @@ function RoundPanel({ round, application, uid, eligible }: {
   }
 
   async function start() {
-    await enterFullscreen();
+    if (isQuiz) await enterFullscreen();
     const status = await request<{ status: string }>("rounds/" + n + "/status");
     if (status.status !== "active") throw new PortalError(409, "The round is no longer active.");
-    if (!readyForQuiz()) {
+    if (isQuiz && !readyForQuiz()) {
       throw new PortalError(409, supportsFullscreen()
         ? "Return to fullscreen and try again."
         : "Keep this tab active and try again.");
     }
-    if (!camera.live()) throw new PortalError(409, "Start your camera before beginning.");
+    if (isQuiz && !camera.live()) throw new PortalError(409, "Start your camera before beginning.");
     const attempt = await call<Attempt>(prefix + "attempt", "POST");
     if (!Object.keys(attempt.questions).length) throw new PortalError(409, "No questions are available.");
     let restored: Record<string, string> = {};
@@ -239,7 +242,7 @@ function RoundPanel({ round, application, uid, eligible }: {
   }
 
   async function submit(final = false) {
-    if (!final && (!readyForQuiz() || !camera.live())) return;
+    if (isQuiz && !final && (!readyForQuiz() || !camera.live())) return;
     if (timed && Date.now() >= expiry) throw new PortalError(409, "Time has expired.");
     try {
       const saved = await call<{ response: string }>(prefix + "respond", editing ? "PUT" : "POST",
@@ -275,6 +278,28 @@ function RoundPanel({ round, application, uid, eligible }: {
 
   const accessible = !ended && eligible && round.status === "active" &&
     (["available", "in_progress"].includes(round.state) || (round.state === "expired" && progress));
+  const editor = progress && question && <>
+    <div className={s.progress}>
+      Question {progress.index + 1} / {entries.length}
+      {timed && <span className={s.clock} data-low={seconds < 30}>{clock}</span>}
+    </div>
+    <h1 id={"prompt-" + n}>{question.question}</h1>
+    {expired ? <p>Time has expired for this question.</p> :
+      question.type === "mcq" ? <fieldset disabled={busy} aria-labelledby={"prompt-" + n}>
+        {Object.entries(question.options ?? {}).map(([option, text]) => (
+          <label key={option}>
+            <input type="radio" name={"choice-" + n} checked={draft === option} onChange={() => setDraft(option)} />
+            <b>{option}</b>{text}
+          </label>
+        ))}
+      </fieldset> :
+      <textarea aria-labelledby={"prompt-" + n} disabled={busy} value={draft} onChange={e => setDraft(e.target.value)} />}
+    <button className={s.primary} disabled={busy || (!expired && !draft.trim())}
+      onClick={() => expired ? advance() : run(() => submit())}>
+      {busy ? "Saving…" : expired ? "Continue" : editing ? "Update answer" : "Submit answer"}
+    </button>
+  </>;
+
   return <section className="grid gap-4 border-t pt-4" aria-busy={busy}>
     <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>
     {result ? <p>Result: {display(result.status)} · Score {result.score}</p> :
@@ -298,11 +323,13 @@ function RoundPanel({ round, application, uid, eligible }: {
     ) : <>
       <p>{n === 1 ? "One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final." : "Starting locks withdrawal. You can update Round 2 responses while it is active."}</p>
       {camera.required && <p>Keep your camera on. The preview stays on this device.</p>}
-      <p>Do not switch tabs or exit fullscreen.{n === 1 && " The timer keeps running during interruptions."}</p>
-      <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
-      {camera.setup}
-      <button className={s.primary} disabled={busy || !camera.ready} onClick={() => run(async () => {
-        const entered = !document.fullscreenElement;
+      {isQuiz && <>
+        <p>Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
+        <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
+        {camera.setup}
+      </>}
+      <button className={s.primary} disabled={busy || (isQuiz && !camera.ready)} onClick={() => run(async () => {
+        const entered = isQuiz && !document.fullscreenElement;
         try { await start(); } catch (err) {
           if (entered && document.fullscreenElement) await document.exitFullscreen();
           throw err;
@@ -311,34 +338,17 @@ function RoundPanel({ round, application, uid, eligible }: {
         {busy ? "Opening…" : round.started_at ? "Continue round" : "Start round " + n}
       </button>
     </>)}
-    {accessible && progress && (question ? <QuizGuard camera={camera} count={count} onViolation={violation} clock={clock}>
-      <div className={s.progress}>
-        Question {progress.index + 1} / {entries.length}
-        {timed && <span className={s.clock} data-low={seconds < 30}>{clock}</span>}
-      </div>
-      <h1 id={"prompt-" + n}>{question.question}</h1>
-      {expired ? <p>Time has expired for this question.</p> :
-        question.type === "mcq" ? <fieldset disabled={busy} aria-labelledby={"prompt-" + n}>
-          {Object.entries(question.options ?? {}).map(([option, text]) => (
-            <label key={option}>
-              <input type="radio" name={"choice-" + n} checked={draft === option} onChange={() => setDraft(option)} />
-              <b>{option}</b>{text}
-            </label>
-          ))}
-        </fieldset> :
-        <textarea aria-labelledby={"prompt-" + n} disabled={busy} value={draft} onChange={e => setDraft(e.target.value)} />}
-      <button className={s.primary} disabled={busy || (!expired && !draft.trim())}
-        onClick={() => expired ? advance() : run(() => submit())}>
-        {busy ? "Saving…" : expired ? "Continue" : editing ? "Update answer" : "Submit answer"}
-      </button>
-    </QuizGuard> : <>
+    {accessible && progress && (editor ? (
+      isQuiz ? <QuizGuard camera={camera} count={count} onViolation={violation} clock={clock}>
+        {editor}
+      </QuizGuard> : <div className={s.questions}>{editor}</div>
+    ) : <>
       <h1>Round complete</h1>
       <p>{Object.keys(answers).length} of {entries.length} answers {n === 2 ? "saved" : "confirmed in this tab"}.</p>
-      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy} onClick={() => run(async () => {
-        await enterFullscreen();
+      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy} onClick={() => {
         setDraft(null);
         save({ ...progress, answers, index });
-      })}>Edit answer {index + 1}</button>)}
+      }}>Edit answer {index + 1}</button>)}
     </>)}
     {n === 2 && !question && Object.keys(savedAnswers).length > 0 && (
       <div className="grid gap-2">
