@@ -260,7 +260,8 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {writable && !started && <button type="button" disabled={locked || applications.busy}
+              {sub.previewOnly && <p className="font-marker">Preview only. Applications are closed for this track.</p>}
+              {writable && !sub.previewOnly && !started && <button type="button" disabled={locked || applications.busy}
                 onClick={() => applications.change(disc.id, sub.id, existing)}
                 className={added
                   ? "flex min-h-11 items-center text-sm font-semibold text-[#111]/70 underline underline-offset-4 hover:text-[#111]"
