@@ -185,7 +185,7 @@ export function QuizGuard({ children, camera, count, onViolation, clock }: {
       <div className={s.bar}>Quiz access</div>
       <div className={s.body}>
         <h1 id="recovery-title">{warned ? "Warning " + count + " of " + limit : "Return to your quiz"}</h1>
-        <p>Switching tabs or leaving fullscreen is not allowed. Warning 3 automatically submits your answers and ends the quiz.</p>
+        <p>Switching tabs or leaving fullscreen is not allowed.</p>
         {clock && <p>Time remaining <strong>{clock}</strong>. The timer keeps running.</p>}
         {error && <p role="alert">{error}</p>}
         {camera.setup}
