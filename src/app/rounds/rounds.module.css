@@ -12,17 +12,6 @@
   background: #fbf5e6 url("/landingPage/grain.svg");
   background-blend-mode: soft-light;
 }
-.stage::before {
-  content: "";
-  position: absolute;
-  inset: var(--navbar-height) 0 0;
-  z-index: -1;
-  pointer-events: none;
-  background: url("/rounds/score.svg") left bottom / max(680px, 65vw) auto no-repeat,
-              url("/rounds/score.svg") right -24vw top 0 / max(620px, 60vw) auto no-repeat;
-  opacity: .3;
-  mask-image: linear-gradient(transparent, #000 22%, #000 54%, transparent 94%);
-}
 .stage::after {
   content: "";
   position: absolute;
@@ -274,7 +263,6 @@
 .window:has(.exam) > .body > :is(p,footer,section:not(:has(.exam))) {
   display: none;
 }
-.stage:has(.exam)::before { opacity: .16; inset: 0; }
 .window:has(.exam) .body > section { padding-top: 0; border: 0; }
 .questions:not([hidden]) { display: grid; gap: 20px; }
 .recovery {
@@ -378,5 +366,4 @@
   .actions .primary { flex: 1 1 140px; padding: 8px; }
   .transport .play { width: 50px; height: 50px; }
   .transport { gap: 2px; }
-  .stage::before { background-size: 120% auto; opacity: .23; mask-image: none; }
 }
