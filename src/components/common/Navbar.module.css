@@ -19,6 +19,7 @@
   top: 0;
 }
 .navbar[data-dark="true"] {
+  background: linear-gradient(#111d, #1119 75%, transparent);
   color: #fffaf0;
   text-shadow: 0 1px 4px #000, 0 0 8px #0009;
 }
