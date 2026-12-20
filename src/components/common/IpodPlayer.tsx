@@ -393,9 +393,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
                 <PlayPause playing={playing} />
               </span>
             </span>
-            {!discovered && !compact && (
-              <span aria-hidden="true" className={`pointer-events-none absolute -rotate-6 whitespace-nowrap bg-[#e4f24a] px-2 py-0.5 font-marker text-xs sm:text-sm ${
-                docked ? "right-full top-1/2 mr-2 -translate-y-1/2" : "-top-4 -right-1"
+            {!discovered && (!compact || pathname === "/") && (
+              <span aria-hidden="true" className={`pointer-events-none absolute -rotate-6 bg-[#e4f24a] px-1 py-0.5 font-marker text-[10px] leading-tight sm:text-[11px] ${
+                docked ? "right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap" : "bottom-full right-0 mb-1 w-full text-center sm:w-max"
               }`}>
                 Tap for a surprise!
               </span>
