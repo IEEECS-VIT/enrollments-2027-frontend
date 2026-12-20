@@ -242,7 +242,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               <button type="button" onClick={() => select(-1)} className="min-h-11 font-marker underline underline-offset-4">All domains</button>
             </div>
             <h2 className={styles.heading}>{disc.name}</h2>
-            <p className="mb-2 font-semibold" role="status">{failure || (writable ? "Pick a subdomain" : hint)}</p>
+            <p className="mb-2 font-marker text-sm sm:text-lg wrap-anywhere" role="status">{failure || (writable ? "Pick a subdomain" : hint)}</p>
             <div className={styles.tracks}>
               {disc.subs.map((s, i) => (
                 <button type="button" key={s.id} data-track={i} aria-pressed={i === track} onClick={() => setSubcode(s.id)}>
@@ -277,11 +277,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
       ) : (
         <>
           {hint && (
-            <p className={`relative mx-auto mt-4 flex w-fit items-center gap-2 px-2 text-center ${
-              writable || (published && !open && !failure)
-                ? "-rotate-2 font-marker text-sm sm:text-lg"
-                : "bg-[#eee6d8]/95 text-base font-semibold"
-            }`}>
+            <p className="relative mx-auto mt-4 flex w-fit max-w-full -rotate-2 items-center gap-2 px-2 text-center font-marker text-sm sm:text-lg wrap-anywhere">
               <span role="status">{hint}</span> {writable && <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />}
             </p>
           )}
