@@ -4,6 +4,7 @@ import { PortalError, type Application, type Attempt, type Config } from "@/lib/
 
 type Entry = Application & {
   attempts: Record<string, Attempt>;
+  timestamps?: Record<string, { created_at: string; last_modified_at: string }>;
   answers: Record<string, Record<string, string>>;
 };
 const student = { uid: "lab-student", getIdToken: async () => "local" };
@@ -76,7 +77,17 @@ export function choose(mode: string) {
   session(false);
   sessionStorage.setItem("lab.mode", mode);
   const apps = read();
-  if (["r1", "r2", "pending", "passed", "failed"].includes(mode)) {
+  if (mode === "r2") {
+    for (const domain of CHIPS) {
+      for (const sub of domain.subs) {
+        if (!apps.some(app => app.subdomain_code === sub.id)) apps.push(entry(domain.id, sub.id));
+      }
+    }
+    write(apps);
+    startScenario("/round-2");
+    return;
+  }
+  if (["r1", "pending", "passed", "failed"].includes(mode)) {
     if (!apps.length) apps.push(entry("tech", "web"));
     write(apps);
     startScenario("/rounds?application=" + apps[0].id);
@@ -155,18 +166,21 @@ export async function request<T>(
   }
   if (action === "result")
     return {
-      published: mode !== "pending",
-      result: mode === "failed" ? { status: "failed", score: 32 } : { status: "passed", score: 90 },
+      published: results && mode !== "pending",
+      result: !results || mode === "pending" ? null : mode === "failed" ? { status: "disqualified", score: 32 } : { status: "qualified", score: 90 },
     } as T;
   const answers = (app.answers[n] ??= {});
   if (action === "responses")
-    return Object.entries(answers).map(([question_id, response]) => ({ question_id, response })) as T;
+    return Object.entries(answers).map(([question_id, response]) => ({ question_id, response, ...app.timestamps?.[n + question_id] })) as T;
   if (!active || Number(n) !== active) throw new PortalError(409, "Round closed.");
   if (action === "attempt") {
     if (app.attempts[n] && active === 1) throw new PortalError(409, "Attempt already started.");
     const bank = questions[app.subdomain_code as keyof typeof questions];
     const timed = active === 1;
-    const prompts = timed ? bank : bank.filter((q) => !q.options);
+    const brief = app.domain_code === "tech" ? "Submit your GitHub repository with setup instructions."
+      : app.domain_code === "design" ? "Submit a public Figma link to your work."
+      : "Prepare for a group discussion. Sample booking only.";
+    const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined }];
     app.attempts[n] ??= {
       started_at: new Date().toISOString(),
       expires_at: timed
@@ -193,9 +207,15 @@ export async function request<T>(
     if (end && Date.now() >= Date.parse(end)) throw new PortalError(409, "Time expired.");
     if (answers[question_id] && (active === 1 || method !== "PUT"))
       throw new PortalError(409, "Already answered.");
+    if (method === "PUT" && !answers[question_id]) throw new PortalError(404, "Response not found.");
+    const timestamps = (app.timestamps ??= {});
+    const now = new Date().toISOString();
+    const stamp = timestamps[n + question_id] = {
+      created_at: timestamps[n + question_id]?.created_at ?? now, last_modified_at: now,
+    };
     answers[question_id] = response;
     write(apps);
-    return { response } as T;
+    return { id: question_id, response, ...stamp } as T;
   }
   throw new PortalError(400, "Unknown test action.");
 }

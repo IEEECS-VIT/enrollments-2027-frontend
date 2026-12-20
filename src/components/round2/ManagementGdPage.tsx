@@ -10,7 +10,7 @@ import { UsbDriveModel } from "@/components/round2/models/UsbDriveModel";
 import { StorageCanvas } from "@/components/round2/models/StorageCanvas";
 import { useRound2Session } from "@/hooks/useRound2Session";
 import { ROUND2_DOMAINS } from "@/lib/round2Config";
-import { subdomainCodeToTrackId } from "@/services/round2Api";
+import { extractUrlsFromText, subdomainCodeToTrackId } from "@/services/round2Api";
 import { getDriveSound } from "@/utils/driveSound";
 import styles from "./round2.module.css";
 
@@ -34,12 +34,11 @@ export function ManagementGdPage() {
   const handleToggleDevice = () => {
     const next = !deviceOpen;
     setDeviceOpen(next);
-    if (next && !session.attempt && session.canWrite) {
-      void session.refreshAttempt();
-    }
   };
 
-  const calendlyUrl = CONFIG.externalCalendlyUrl;
+  const calendlyUrl = session.attemptQuestions
+    .flatMap(([, task]) => extractUrlsFromText(task.question))
+    .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
   const activeSubLabel = selectedSubCode ? selectedSubCode.toUpperCase() : "PNM & EVENTS";
   const showBookingCard = !session.loading && session.gate === null && !session.result;
 
@@ -90,7 +89,7 @@ export function ManagementGdPage() {
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
-          onTrackChange={(next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+          onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
           verified={Boolean(session.result)}
           actionLabelClosed="SWIVEL USB & READ GD BRIEF"
           actionLabelOpen="CLOSE USB CAP"
@@ -125,7 +124,7 @@ export function ManagementGdPage() {
           <Round2ResultCard result={session.result} domainName={CONFIG.name} accentInk={CONFIG.ink} />
         )}
 
-        {!session.loading && session.gate && (
+        {!session.loading && !session.result && session.gate && (
           <Round2GateCard
             gate={session.gate}
             errorMessage={session.errorMessage || undefined}
@@ -145,7 +144,7 @@ export function ManagementGdPage() {
                 </span>
               </div>
               <span className="font-chip text-[10px] tracking-[0.16em] text-[#F7DE55]">
-                BOOKED ON CALENDLY
+                {calendlyUrl ? "BOOK VIA CALENDLY" : "SLOTS PENDING"}
               </span>
             </div>
 

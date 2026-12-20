@@ -13,7 +13,7 @@ interface TaskDevicePanelProps {
   open: boolean;
   onToggle: () => void;
   activeTrackId: string;
-  onTrackChange: (trackId: string) => void;
+  onTrackChange?: (trackId: string) => void;
   verified?: boolean;
   actionLabelClosed: string;
   actionLabelOpen: string;
@@ -252,8 +252,8 @@ export function TaskDevicePanel({
               </div>
             )}
 
-            {/* Track Tabs */}
-            <div
+            {/* Enrolled students switch tracks through ApplicationSwitcher. */}
+            {onTrackChange && <div
               role="tablist"
               aria-label={`${config.name} tracks`}
               className="flex flex-wrap items-center gap-2 border-b-2 border-[#111111] bg-[#EEE6D8] px-5 py-3"
@@ -283,7 +283,7 @@ export function TaskDevicePanel({
                   </button>
                 );
               })}
-            </div>
+            </div>}
 
             {/* Brief Content */}
             <div

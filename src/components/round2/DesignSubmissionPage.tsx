@@ -90,9 +90,6 @@ export function DesignSubmissionPage() {
   const handleToggleDevice = () => {
     const next = !deviceOpen;
     setDeviceOpen(next);
-    if (next && !session.attempt && session.canWrite) {
-      void session.refreshAttempt();
-    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -196,7 +193,7 @@ export function DesignSubmissionPage() {
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
-          onTrackChange={(next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+          onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
           verified={figmaValid || Boolean(saved)}
           actionLabelClosed="SLIDE SHUTTER & VIEW BRIEF"
           actionLabelOpen="CLOSE SHUTTER"
@@ -231,7 +228,7 @@ export function DesignSubmissionPage() {
           <Round2ResultCard result={session.result} domainName={CONFIG.name} accentInk={CONFIG.ink} />
         )}
 
-        {!session.loading && session.gate && (
+        {!session.loading && !session.result && session.gate && (
           <Round2GateCard
             gate={session.gate}
             errorMessage={session.errorMessage || undefined}

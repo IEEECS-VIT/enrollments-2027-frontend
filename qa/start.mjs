@@ -39,6 +39,7 @@ transform("src/app/rounds/Round.tsx", 'from "./QuizGuard"', (s) =>
   s.replace('from "./QuizGuard"', 'from "../../Practice"'),
 );
 write("next.config.mjs", "export default {devIndicators:false, distDir:'.next'};");
+write("public/qa-booking.html", "<title>QA booking</title><h1>Sample booking page</h1><p>Local QA only. No appointment was created.</p>");
 const server = spawn(
   process.execPath,
   [
@@ -53,7 +54,7 @@ const server = spawn(
   {
     cwd: dir,
     stdio: "inherit",
-    env: { ...process.env, NEXT_PUBLIC_LOCAL_MUSIC: "false" },
+    env: { ...process.env, NEXT_PUBLIC_LOCAL_MUSIC: "false", NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL: "/qa-booking.html" },
   },
 );
 server.on("exit", (code) => {

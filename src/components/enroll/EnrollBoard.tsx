@@ -226,9 +226,9 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         )}
         {open && !applications.user && <Link className="font-bold underline" href="/login">Log in to apply</Link>}
         {dashboard.length > 0 && (
-          <Link href="/rounds"
+          <Link href={config?.active_round?.number === 2 ? "/round-2" : "/rounds"}
             className="inline-flex min-h-11 items-center gap-3 border-2 bg-[#ffde58] px-4 py-2 font-bold shadow-[3px_3px_0_#111] hover:bg-[#ffea80]">
-            View rounds <span aria-hidden="true">→</span>
+            {config?.active_round?.number === 2 ? "View Round 2" : "View rounds"} <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>

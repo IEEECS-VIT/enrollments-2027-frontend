@@ -43,8 +43,10 @@ export function Round2Hub() {
         : "NO ACTIVE ROUND";
 
   function badgeForBay(domainId: Round2DomainId): string {
-    if (!apps.current) return "OPEN";
-    const matching = matchApplicationsForBay(apps.current.dashboard.applications, domainId);
+    if (apps.error || configError) return "UNAVAILABLE";
+    if (!apps.current) return apps.user ? "CHECKING" : "SIGN IN";
+    const matching = matchApplicationsForBay(apps.current.dashboard.applications, domainId)
+      .filter(app => app.cycle === config?.current_cycle);
     if (!matching.length) return "NOT ENROLLED";
     const states = matching
       .map((app) => app.rounds.find((r) => r.number === 2)?.state)
@@ -54,7 +56,7 @@ export function Round2Hub() {
     if (states.includes("in_progress") || states.includes("available")) return "OPEN";
     if (states.includes("locked")) return "LOCKED";
     if (states.includes("expired")) return "CLOSED";
-    return states[0]?.replaceAll("_", " ").toUpperCase() || "OPEN";
+    return states[0]?.replaceAll("_", " ").toUpperCase() || "CLOSED";
   }
 
   return (
