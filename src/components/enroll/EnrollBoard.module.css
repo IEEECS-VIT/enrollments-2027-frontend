@@ -172,7 +172,7 @@
   font-family: var(--font-marker);
 }
 
-.open { position: static; gap: 7vw; padding-block: 2rem; }
+.open { gap: 7vw; padding-block: 2rem; }
 .dismiss { position: absolute; inset: 0; z-index: 1; }
 .loaded { width: min(38vw, 55dvh, 520px); rotate: none; animation: none; }
 .loaded .disc { rotate: -9deg; }

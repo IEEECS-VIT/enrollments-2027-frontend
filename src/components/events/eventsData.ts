@@ -143,7 +143,7 @@ export const EVENTS: TapeEvent[] = [
   },
   {
     id: "cicada",
-    title: "cicada 3310",
+    title: "cicada 2067",
     subtitle: "cipher hunt",
     date: "SEP 2025",
     label: "#2BA3A0",

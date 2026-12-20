@@ -30,10 +30,19 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
   const body = req.body ? await req.text() : undefined;
   if (body) headers.set("Content-Type", "application/json");
   try {
-    const upstream = await fetch(base + "/" + path, {
+    const options: RequestInit = {
       method: req.method, headers, body, cache: "no-store", redirect: "error",
       signal: AbortSignal.timeout(90000),
-    });
+    };
+    let upstream = await fetch(base + "/" + path, options);
+    // Older deployments use /application for listing, creating and withdrawing.
+    // Only retry a missing route, never a failed write or a round request.
+    if (upstream.status === 404 && (path === "applications" || req.method === "DELETE")) {
+      const error = await upstream.clone().json().catch(() => null);
+      if (error?.detail === "Not Found") {
+        upstream = await fetch(base + "/" + path.replace(/^applications/, "application"), options);
+      }
+    }
     if (upstream.status >= 500) throw new Error();
     return new Response(upstream.body, {
       status: upstream.status,

@@ -13,8 +13,8 @@ export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
-  if (pathname === ROUTES.HOME) return null;
 
+  if (pathname === ROUTES.HOME) return null;
   return (
     <header
       className={s.navbar}
@@ -71,7 +71,7 @@ export function Navbar() {
           })}
         </ul>
       </nav>
-      <HeaderControls onLogin={pathname === ROUTES.LOGIN} />
+      <HeaderControls />
     </header>
   );
 }

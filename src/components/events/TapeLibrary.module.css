@@ -31,7 +31,7 @@
   letter-spacing: -.06em;
   font-variation-settings: "wdth" 75;
 }
-.intro button, .back {
+.intro button {
   cursor: pointer;
   font-weight: 800;
   padding: 10px 14px;
@@ -40,7 +40,6 @@
   border: 2px solid #121316;
   box-shadow: 3px 3px #121316;
 }
-.back { position: fixed; left: 3%; top: var(--navbar-height); z-index: 35; font-size: .83rem; padding: 6px 10px; }
 .tape {
   position: relative;
   cursor: pointer;
@@ -84,7 +83,7 @@
 :global(body):has(.dialog[open]) { overflow: hidden; }
 .dialog::backdrop { background: #121214bf; }
 .dialog button { cursor: pointer; }
-.archive button:focus-visible, .back:focus-visible { outline: 3px solid #ffb916; outline-offset: 4px; }
+.archive button:focus-visible { outline: 3px solid #ffb916; outline-offset: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .tape:hover, .tape:focus-visible { transform: translateY(-7px); }
 }
@@ -92,7 +91,7 @@
 @media (max-width: 640px) { .grid { grid-template-columns: 1fr; max-width: 400px; } }
 
 /* A transformed route wrapper makes fixed controls follow the entire scroll area. */
-:global(.animate-page-enter):has(.back) { animation: none; }
+:global(.animate-page-enter):has(.loading) { animation: none; }
 .loading {
   position: fixed;
   inset: 0;
@@ -164,5 +163,3 @@
 @media (prefers-reduced-motion: reduce) {
   .window i, .window i::after { animation: none; }
 }
-
-@media (max-width: 767px) { .back { left: 10px; padding: 5px; font-size: 11px; } }

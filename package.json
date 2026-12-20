@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "qa": "node qa/start.mjs",
+    "qa:check": "node qa/check.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -29,6 +31,7 @@
     "@types/three": "^0.187.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.5.1",
+    "playwright": "^1.66.1",
     "tailwindcss": "4.3.5",
     "typescript": "^5.9.0"
   }
