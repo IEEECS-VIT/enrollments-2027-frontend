@@ -154,7 +154,7 @@ export function AboutStage() {
         <div
           role="status"
           aria-hidden={!covered}
-          className={`absolute inset-0 z-30 flex items-center justify-center bg-[#ebe6de] transition-opacity duration-700 ease-out ${covered ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] z-30 flex items-center justify-center bg-[#ebe6de] pt-[var(--navbar-height)] transition-opacity duration-700 ease-out motion-reduce:transition-none ${covered ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
           <div className="w-[min(80vw,22rem)] -rotate-1 border-2 border-[#15171C] bg-[#EFE7D6] px-6 pb-5 pt-4 shadow-[7px_7px_0_#15171C]">
             <p className="font-chip text-[10px] tracking-[0.3em] text-[#15171C]/60">IEEE-CS · ABOUT</p>
