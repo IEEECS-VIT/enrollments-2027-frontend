@@ -5,15 +5,22 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from
 import { PortalError, request } from "./portal";
 
 const config = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim(),
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim(),
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim(),
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim(),
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim(),
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim(),
 };
 
+function isFirebaseConfigured() {
+  return Object.values(config).every(Boolean);
+}
+
 function firebase() {
+  if (!isFirebaseConfigured()) {
+    throw new PortalError(500, "Authentication is not configured.");
+  }
   return getAuth(getApps()[0] ?? initializeApp(config));
 }
 
@@ -37,6 +44,7 @@ export function subscribeSession(listener: () => void) {
   listeners.add(listener);
   if (!initialized) {
     initialized = true;
+    if (!isFirebaseConfigured()) return () => { listeners.delete(listener); };
     const auth = firebase();
     auth.onAuthStateChanged(async user => {
       if (session !== user) publish(null);
