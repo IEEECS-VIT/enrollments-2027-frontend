@@ -20,7 +20,24 @@
   pointer-events: none;
   background: url("/rounds/score.svg") left bottom / max(680px, 65vw) auto no-repeat,
               url("/rounds/score.svg") right -24vw top 0 / max(620px, 60vw) auto no-repeat;
-  opacity: .38;
+  opacity: .3;
+  mask-image: linear-gradient(transparent, #000 22%, #000 54%, transparent 94%);
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: var(--navbar-height) 0 -2px;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/rounds/clouds.svg") center bottom / 100% min(42vh, 42%) no-repeat,
+              url("/rounds/wisps.svg") center / 100% 100% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(:has(.exam))::after { animation: swell 10s ease-in-out infinite alternate; }
+}
+@keyframes swell { to { translate: 0 10px; } }
+@media (max-width: 760px) {
+  .stage::after { background-size: 155% 180px, 150% auto; background-position: center bottom, center top; }
 }
 .window {
   width: min(700px,100%);
@@ -361,5 +378,5 @@
   .actions .primary { flex: 1 1 140px; padding: 8px; }
   .transport .play { width: 50px; height: 50px; }
   .transport { gap: 2px; }
-  .stage::before { background-size: 120% auto; opacity: .23; }
+  .stage::before { background-size: 120% auto; opacity: .23; mask-image: none; }
 }

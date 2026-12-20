@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 400" preserveAspectRatio="none">
+  <defs>
+    <path id="bank" d="M-20 18Q110 0 133 122Q220 77 270 185Q383 155 397 259Q510 201 585 300Q670 272 715 350Q752 275 861 291Q914 200 1010 235Q1035 135 1150 164Q1187 49 1307 96Q1352 3 1460 22V430H-20Z" />
+  </defs>
+  <use href="#bank" fill="#f9ffff" />
+  <use href="#bank" y="17" fill="#f0dcae" />
+  <use href="#bank" transform="translate(1440 86) scale(-1 .82)" fill="#fffefa" />
+  <use href="#bank" transform="translate(1440 110) scale(-1 .82)" fill="#faedce" />
+  <use href="#bank" y="194" fill="#fffefa" />
+</svg>
