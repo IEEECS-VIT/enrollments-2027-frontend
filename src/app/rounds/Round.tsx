@@ -3,24 +3,31 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
+import { catalogue } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
 import { message, PortalError, request, type Attempt, type Result, type RoundInfo, type SavedResponse } from "@/lib/portal";
-import { QuizGuard, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
+import { CameraPreview, QuizGuard, useQuizCamera, limit, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
 import { Sky } from "./Sky";
 import s from "./rounds.module.css";
 
 const display = (value: string) => value.replaceAll("_", " ");
 
 export function Round({ application, domain }: { application?: string; domain?: string }) {
-  const { config, error, loading, refresh } = useConfig();
+  const { config, error } = useConfig();
   const apps = useApplications();
-  const choices = apps.current?.dashboard.applications.filter(a => !domain || a.domain_code === domain);
+  const choices = apps.current?.dashboard.applications;
   const selected = choices?.find(a => a.id === application);
+  const domains = [...new Set(choices?.map(a => a.domain_code))];
+  const current = selected?.domain_code ?? domains.find(code => code === domain) ?? domains[0];
+  const discs = catalogue(config);
+  const domainName = (code: string) => discs.find(d => d.id === code)?.name ?? display(code);
+  const disc = discs.find(d => d.id === current);
+  const subName = (code: string) => disc?.subs.find(sub => sub.id === code)?.name ?? display(code);
   const active = config?.active_round;
   return <>
     <Sky sub={selected?.subdomain_code} />
     <article className={s.window}>
-      <header className={s.bar}>IEEE-CS / {selected?.subdomain_code || domain || "Enrollment"} / Rounds</header>
+      <header className={s.bar}>IEEE-CS / {selected ? subName(selected.subdomain_code) : "Enrollment"} / Rounds</header>
       <div className={s.body}>
         {error || apps.error ? (
           <p role="alert">{error || apps.error}</p>
@@ -30,15 +37,41 @@ export function Round({ application, domain }: { application?: string; domain?: 
             <p>{active ? "Sign in to check your eligibility." : "Check back when the next round opens."}</p>
             <Link className={s.primary} href="/login">Log in</Link>
           </>
-        ) : !choices ? <p role="status">Loading applications…</p> : !selected ? (
+        ) : !choices ? <p role="status">Loading applications…</p> : !choices.length ? (
+          <h1>No applications found</h1>
+        ) : !selected ? (
           <>
-            <h1>{choices.length ? "Select an application" : "No applications found"}</h1>
-            {choices.map(a => <Link key={a.id} href={"/rounds?application=" + encodeURIComponent(a.id)}
-              className="underline">{a.cycle} / {a.domain_code} / {a.subdomain_code}</Link>)}
+            <h1>My rounds</h1>
+            <nav className={s.domains} aria-label="Rounds by domain">
+              {domains.map(code => (
+                <Link key={code} href={{ pathname: "/rounds", query: { domain: code } }}
+                  aria-current={code === current ? "page" : undefined}>
+                  {domainName(code)}
+                </Link>
+              ))}
+            </nav>
+            <ul className={s.applications} aria-label={domainName(current) + " applications"}>
+              {choices.filter(a => a.domain_code === current).map(a => (
+                <li key={a.id}>
+                  <Link href={{ pathname: "/rounds", query: { application: a.id } }}>
+                    <span>
+                      <strong>{subName(a.subdomain_code)}</strong>
+                      <span className="ml-3 text-sm">{a.cycle} · {display(a.status)}</span>
+                      <span className="mt-1 flex flex-wrap gap-x-4 text-sm">
+                        {a.rounds.length ? a.rounds.map(r => (
+                          <span key={r.number}>Round {r.number} · {display(r.state)}</span>
+                        )) : "No rounds published yet"}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-2xl">→</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </>
         ) : (
           <>
-            <p>{selected.cycle} · {selected.domain_code} · {display(selected.status)}</p>
+            <p>{selected.cycle} · {domainName(selected.domain_code)} · {display(selected.status)}</p>
             {!selected.rounds.length && <p>No rounds have been published for this application.</p>}
             {selected.rounds.map(r => (
               <RoundPanel key={[apps.user?.uid, selected.id, r.number].join(":")}
@@ -48,11 +81,10 @@ export function Round({ application, domain }: { application?: string; domain?: 
             ))}
           </>
         )}
-        <footer>
+        <footer className="flex-wrap">
+          {selected && <Link href={{ pathname: "/rounds", query: { domain: selected.domain_code } }}
+            className="underline">All {domainName(selected.domain_code)} rounds</Link>}
           <Link href="/enroll" className="underline">Back to enrollment</Link>
-          <button disabled={apps.busy || loading} onClick={() => { refresh(); if (apps.user) apps.refresh(); }}>
-            {apps.busy || loading ? "Updating…" : "Refresh status"}
-          </button>
         </footer>
       </div>
     </article>
@@ -83,6 +115,13 @@ function RoundPanel({ round, application, uid, eligible }: {
   const n = round.number;
   const prefix = "applications/" + encodeURIComponent(application) + "/rounds/" + n + "/";
   const key = JSON.stringify(["portal-attempt", uid, application, n]);
+  const camera = useQuizCamera();
+  const warningKey = key + ":warnings";
+  const [count, setCount] = useState(() => {
+    try { return Number(localStorage.getItem(warningKey)) || 0; }
+    catch { return 0; }
+  });
+  const ended = count >= limit;
   const [progress, setProgress] = useState(() => {
     const cached = restore(key);
     return cached && round.started_at && Date.parse(round.started_at) === Date.parse(cached.attempt.started_at)
@@ -94,17 +133,32 @@ function RoundPanel({ round, application, uid, eligible }: {
   const [checked, setResult] = useState<Result | null>();
   const result = round.result ?? checked;
   const [replace, setReplace] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [draftOverride, setDraft] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [savedAnswers, setSavedAnswers] = useState<Record<string, string>>({});
   const answers = n === 2 ? { ...progress?.answers, ...savedAnswers } : progress?.answers ?? {};
   const entries = Object.entries(progress?.attempt.questions ?? {});
   const [id, question] = entries[progress?.index ?? 0] ?? [];
+  // A restored answer may arrive after the editor mounts. Preserve intentional edits, including clearing it.
+  const draft = draftOverride ?? (n === 2 ? answers[id] ?? "" : "");
   const expiry = Date.parse(progress?.attempt.expires_at ?? "");
-  const timed = Boolean(question?.timed && Number.isFinite(expiry));
+  const timed = !!question && Number.isFinite(expiry) && !ended;
   const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
+  const clock = timed ? (now ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "…") : "";
   const expired = timed && seconds === 0;
   const editing = n === 2 && (!!answers[id] || replace);
+
+  const stopCamera = camera.stop;
+  useEffect(() => {
+    function syncWarnings(event: StorageEvent) {
+      if (event.key !== warningKey || !event.newValue) return;
+      const updated = Number(event.newValue);
+      if (updated >= limit) stopCamera();
+      setCount(previous => Math.max(previous, updated));
+    }
+    window.addEventListener("storage", syncWarnings);
+    return () => window.removeEventListener("storage", syncWarnings);
+  }, [warningKey, stopCamera]);
 
   useEffect(() => {
     if (n !== 2 || !round.started_at) return;
@@ -123,8 +177,13 @@ function RoundPanel({ round, application, uid, eligible }: {
 
   useEffect(() => {
     if (!timed) return;
-    const interval = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(interval);
+    const tick = () => setNow(Date.now());
+    const interval = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [timed]);
 
   function save(value: Progress) {
@@ -145,12 +204,13 @@ function RoundPanel({ round, application, uid, eligible }: {
   async function start() {
     await enterFullscreen();
     const status = await request<{ status: string }>("rounds/" + n + "/status");
-    if (status.status !== "active") throw new PortalError(409, "The round is no longer active. Refresh status.");
+    if (status.status !== "active") throw new PortalError(409, "The round is no longer active.");
     if (!readyForQuiz()) {
       throw new PortalError(409, supportsFullscreen()
         ? "Return to fullscreen and try again."
         : "Keep this tab active and try again.");
     }
+    if (!camera.live()) throw new PortalError(409, "Start your camera before beginning.");
     const attempt = await call<Attempt>(prefix + "attempt", "POST");
     if (!Object.keys(attempt.questions).length) throw new PortalError(409, "No questions are available.");
     let restored: Record<string, string> = {};
@@ -163,9 +223,8 @@ function RoundPanel({ round, application, uid, eligible }: {
         if (!(err instanceof PortalError && err.status === 404)) throw err;
       }
     }
-    const firstId = Object.keys(attempt.questions)[0];
     setNow(Date.now());
-    setDraft(n === 2 && firstId ? restored[firstId] ?? "" : "");
+    setDraft(null);
     save({ attempt, answers: restored, index: 0 });
   }
 
@@ -173,14 +232,14 @@ function RoundPanel({ round, application, uid, eligible }: {
     if (!progress) return;
     const nextAnswers = answer ? { ...answers, [id]: answer } : answers;
     const nextIndex = progress.index + 1;
-    const nextId = entries[nextIndex]?.[0];
+    if (nextIndex >= entries.length) camera.stop();
     save({ ...progress, answers: nextAnswers, index: nextIndex });
-    setDraft(n === 2 && nextId ? nextAnswers[nextId] ?? "" : "");
+    setDraft(null);
     setReplace(false);
   }
 
-  async function submit() {
-    if (!readyForQuiz()) return;
+  async function submit(final = false) {
+    if (!final && (!readyForQuiz() || !camera.live())) return;
     if (timed && Date.now() >= expiry) throw new PortalError(409, "Time has expired.");
     try {
       const saved = await call<{ response: string }>(prefix + "respond", editing ? "PUT" : "POST",
@@ -201,7 +260,20 @@ function RoundPanel({ round, application, uid, eligible }: {
     }
   }
 
-  const accessible = eligible && round.status === "active" &&
+  function violation() {
+    const next = count + 1;
+    setCount(next);
+    try { localStorage.setItem(warningKey, String(next)); }
+    catch { setWarning("This browser cannot retain warnings after reload."); }
+    if (next < limit) return;
+    camera.stop();
+    // Earlier responses are already submitted. Never invent answers for skipped questions.
+    if (!busy && draft.trim() && draft.trim() !== answers[id] && !expired) {
+      void run(() => submit(true));
+    }
+  }
+
+  const accessible = !ended && eligible && round.status === "active" &&
     (["available", "in_progress"].includes(round.state) || (round.state === "expired" && progress));
   return <section className="grid gap-4 border-t pt-4" aria-busy={busy}>
     <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>
@@ -213,12 +285,25 @@ function RoundPanel({ round, application, uid, eligible }: {
           setResult(info.published ? info.result ?? null : null);
         })}>Check result</button>
       </div>}
+    {ended && <div role="status">
+      <h1>Warning 3 of 3 · Quiz ended</h1>
+      <p>{busy ? "Submitting your answer…" : error ? "The last answer could not be confirmed." :
+        "Your attempt has ended. Previously submitted answers are retained."}</p>
+      {error && !busy && draft.trim() && <button className={s.primary}
+        onClick={() => run(() => submit(true))}>Retry final answer</button>}
+    </div>}
+    {camera.video && <CameraPreview stream={camera.video} active={!!question} />}
     {accessible && !progress && (n === 1 && (round.started_at || round.state === "in_progress") ? (
       <p>Round 1 has already started. Continue in the original browser tab. A second attempt is not allowed.</p>
     ) : <>
       <p>{n === 1 ? "One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final." : "Starting locks withdrawal. You can update Round 2 responses while it is active."}</p>
-      <p>Stay in this tab (and in fullscreen where supported). The timer continues during interruptions. Camera preview is optional and stays on your device.</p>
-      <button className={s.primary} disabled={busy} onClick={() => run(async () => {
+      {camera.required && <>
+        <p>Camera access is required to continue. The preview stays on this device; this frontend does not record or transmit video.</p>
+        <p>Keep your camera on. Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
+        <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
+      </>}
+      {camera.setup}
+      <button className={s.primary} disabled={busy || !camera.ready} onClick={() => run(async () => {
         const entered = !document.fullscreenElement;
         try { await start(); } catch (err) {
           if (entered && document.fullscreenElement) await document.exitFullscreen();
@@ -228,10 +313,10 @@ function RoundPanel({ round, application, uid, eligible }: {
         {busy ? "Opening…" : round.started_at ? "Continue round" : "Start round " + n}
       </button>
     </>)}
-    {accessible && progress && (question ? <QuizGuard>
+    {accessible && progress && (question ? <QuizGuard camera={camera} count={count} onViolation={violation} clock={clock}>
       <div className={s.progress}>
         Question {progress.index + 1} / {entries.length}
-        {timed && <span className={s.clock} data-low={seconds < 30}>{now ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "…"}</span>}
+        {timed && <span className={s.clock} data-low={seconds < 30}>{clock}</span>}
       </div>
       <h1 id={"prompt-" + n}>{question.question}</h1>
       {expired ? <p>Time has expired for this question.</p> :
@@ -245,15 +330,16 @@ function RoundPanel({ round, application, uid, eligible }: {
         </fieldset> :
         <textarea aria-labelledby={"prompt-" + n} disabled={busy} value={draft} onChange={e => setDraft(e.target.value)} />}
       <button className={s.primary} disabled={busy || (!expired && !draft.trim())}
-        onClick={() => expired ? advance() : run(submit)}>
+        onClick={() => expired ? advance() : run(() => submit())}>
         {busy ? "Saving…" : expired ? "Continue" : editing ? "Update answer" : "Submit answer"}
       </button>
     </QuizGuard> : <>
       <h1>Round complete</h1>
       <p>{Object.keys(answers).length} of {entries.length} answers {n === 2 ? "saved" : "confirmed in this tab"}.</p>
-      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy} onClick={() => run(async () => {
+      {n === 2 && camera.setup}
+      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy || !camera.ready} onClick={() => run(async () => {
         await enterFullscreen();
-        setDraft(answers[qid] ?? "");
+        setDraft(null);
         save({ ...progress, answers, index });
       })}>Edit answer {index + 1}</button>)}
     </>)}

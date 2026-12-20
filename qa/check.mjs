@@ -1,0 +1,300 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const b = await chromium.launch({
+  channel: "chrome",
+  headless: true,
+  args: ["--use-fake-device-for-media-stream"],
+});
+try {
+  for (const suite of ["routes", "links", "login", "rounds"]) {
+    console.log("Checking", suite);
+    const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const url = "http://127.0.0.1:3210";
+    p.setDefaultTimeout(25000);
+    const errors = [];
+    p.on("pageerror", (e) => {
+      console.log("ERROR", e.message.slice(0, 220));
+      errors.push(e.message);
+    });
+    p.on("request", (r) => {
+      if (/\/api\/portal|identitytoolkit|securetoken/.test(r.url())) errors.push(r.url());
+    });
+    const go = async (path) => {
+      await p.goto(url + path, { waitUntil: "domcontentloaded", timeout: 45000 });
+      await p.getByText("Local QA", { exact: true }).waitFor();
+    };
+    const btn = (name) => p.getByRole("button", { name, exact: typeof name === "string" }).first();
+    const click = async (name) => btn(name).click();
+    const scenario = async (name) => {
+      await click("Local QA");
+      await Promise.all([p.waitForEvent("domcontentloaded", { timeout: 45000 }), click(name)]);
+      await see("Local QA");
+    };
+    const see = async (t) =>
+      p
+        .getByText(t, { exact: typeof t === "string" })
+        .first()
+        .waitFor();
+    if (suite === "routes") {
+      for (const width of [1440, 390]) {
+        await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        for (const path of [
+          "/",
+          "/about",
+          "/domains",
+          "/enroll",
+          "/contact",
+          "/login",
+          "/rounds",
+          "/events",
+          "/missing",
+        ]) {
+          await go(path);
+          await p
+            .locator("button")
+            .filter({ hasText: /Log out/i })
+            .first()
+            .waitFor({ state: "attached" });
+          if (path === "/events")
+            await p.waitForFunction(
+              () => !document.querySelector('ul[aria-label="Event tapes"] button')?.disabled,
+              null,
+              { timeout: 30000 },
+            );
+          if (path === "/about")
+            await p.waitForFunction(
+              () =>
+                document.querySelector("main canvas") &&
+                document.querySelector("main [role=status][aria-hidden=true]"),
+              null,
+              { timeout: 30000 },
+            );
+          await p.waitForTimeout(1000);
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, path);
+          console.log(width, path);
+          if (path === "/about") {
+            await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
+            await p.locator('main a[href="/enroll"]:not([aria-hidden=true])').waitFor({ timeout: 7000 });
+          }
+          if (path === "/events") {
+            const tape = p.locator('ul[aria-label="Event tapes"] button').first();
+            await tape.press("Enter");
+            await btn("EJECT").waitFor();
+            await click("EJECT");
+          }
+        }
+      }
+    } else if (suite === "links") {
+      await go("/");
+      await click("Next sleeve");
+      await see(/Meet the/i);
+      await p.waitForTimeout(1100);
+      await click("Previous sleeve");
+      await see(/Find your/i);
+      await click("Open music player");
+      await click("Play");
+      await btn("Pause").waitFor();
+      await click("Next track");
+      await see(/Hotel California/i);
+      await click("Pause");
+      await click("Put the music player away");
+      console.log("Home and music passed");
+      await go("/events");
+      await p.locator('ul[aria-label="Event tapes"] button:enabled').first().waitFor({ state: "attached" });
+      assert.equal(await btn(/Tape list/i).count(), 0);
+      await btn(/Play the cicada 2067 documentary/i).press("Enter");
+      await click("EJECT");
+      console.log("Events player passed");
+      await go("/domains");
+      await p.locator("[data-disk-slot]").first().press("Enter");
+      await click(/Apply for/i);
+      await p.waitForURL(url + "/enroll");
+      await see("Pick a disc to explore");
+      assert.equal(await p.locator("[data-disc]").count(), 3);
+      await p.setViewportSize({ width: 390, height: 844 });
+      await click("Navigation menu");
+      await p.locator("#site-links a[href='/contact']").click();
+      await p.waitForURL(url + "/contact");
+      assert.deepEqual(
+        await p.locator("main section a").evaluateAll((a) => a.map((e) => e.getAttribute("href"))),
+        [
+          "mailto:ieeecs@vit.ac.in",
+          "https://www.instagram.com/ieeecs_vit/",
+          "https://www.linkedin.com/company/ieee-cs-vit",
+        ],
+      );
+      console.log("Mobile menu, contact and Apply passed");
+    } else if (suite === "login") {
+      await go("/login");
+      for (const mode of ["Not listed", "First visit", "Returning"]) {
+        await scenario(mode);
+        await p.waitForTimeout(650);
+        await btn(/Drop the needle/).press("Enter");
+        if (mode === "Not listed") {
+          await see(/not on the list/i);
+          assert.equal(await p.locator("nav").count(), 0);
+          console.log("rejection OK");
+          continue;
+        }
+        if (mode === "First visit") {
+          const form = p.locator("form:not([inert])");
+          await form.waitFor();
+          await form.locator("[type=submit]").click();
+          await p.waitForTimeout(100);
+          assert.equal(await form.locator("[aria-invalid=true]").count(), 2);
+          await form.getByPlaceholder("pick one").fill("sample_student");
+          await form.getByPlaceholder("98765 43210").fill("9876543210");
+          await form.locator("[type=submit]").click();
+        }
+        await p.waitForURL(url + "/domains", { timeout: 20000 });
+        await btn("Log out").waitFor();
+        console.log(mode, "OK");
+        await click("Log out");
+        await p.waitForURL(url + "/");
+        await see(/log in/i);
+      }
+    } else {
+      await go("/enroll");
+      await see("Pick a disc to explore");
+      await click("Tech");
+      async function toggleLab(label) {
+        await click("Local QA");
+        await p.getByLabel(label).check();
+        await click("Close lab");
+      }
+      await toggleLab(/Practice without camera/);
+      await toggleLab("Fail the next portal save");
+      await click("Add Web");
+      await see(/Simulated save/);
+      await click("Retry loading enrollment");
+      await click("Add Web");
+      await see("Remove Web");
+      p.once("dialog", (dialog) => dialog.accept());
+      await click("Remove Web");
+      await see("Add Web");
+      await click("Add Web");
+      await see("Remove Web");
+      await click("All domains");
+      await click("Management");
+      await click("Add PnM");
+      await see("Remove PnM");
+      await click("All domains");
+      await click("Design");
+      await see(/picked two domains/);
+      assert(await btn("Add UI/UX").isDisabled());
+      console.log("Enrollment retry, add, withdrawal and two-domain limit passed");
+      await scenario("Closed");
+      await see("Domain selection is closed.");
+      await scenario("Preview");
+      await see(/Preview only/);
+      await scenario("Round 1");
+      await click("Start round 1");
+      await p.getByRole("radio").first().check();
+      await click("Submit answer");
+      await see(/Question 2/);
+      await p.reload();
+      await see(/Question 2/);
+      for (let i = 2; i <= 5; i++) {
+        await see(new RegExp("Question " + i + " /"));
+        if (await p.locator("textarea").count()) await p.locator("textarea").fill("Example");
+        else await p.getByRole("radio").first().check();
+        await click("Submit answer");
+      }
+      await see("Round complete");
+      await see(/5 of 5/);
+      console.log("Round 1 reload and completion passed");
+      await scenario("Round 2");
+      await click("Start round 2");
+      for (const text of ["First", "Second"]) {
+        await p.locator("textarea").fill(text);
+        await click("Submit answer");
+      }
+      await click("Edit answer 1");
+      await p.reload();
+      await p.locator("textarea").waitFor();
+      assert.equal(await p.locator("textarea").inputValue(), "First");
+      await p.locator("textarea").fill("Revised");
+      await click("Update answer");
+      await see(/Question 2/);
+      assert.equal(await p.locator("textarea").inputValue(), "Second");
+      await click("Update answer");
+      await see("Revised");
+      console.log("Round 2 saved drafts and edits passed");
+      for (const [mode, expected] of [
+        ["Pending", /not been published/],
+        ["Passed", /Score 90/],
+        ["Failed", /Score 32/],
+      ]) {
+        await scenario(mode);
+        await click("Check result");
+        await see(expected);
+      }
+      await scenario("Reset test data");
+      await see("Nothing is selected");
+      await toggleLab(/Practice without camera/);
+      await toggleLab(/5-second timer/);
+      await scenario("Round 1");
+      await click("Start round 1");
+      await see(/Time has expired/);
+      await click("Continue");
+      await see(/Question 2/);
+      console.log("Results, reset and expiry passed");
+      await scenario("Reset test data");
+
+      await scenario("Round 1");
+      assert.equal(await btn("Refresh status").count(), 0);
+      assert(await btn("Start round 1").isDisabled());
+      await click("Start camera");
+      await see(/Camera unavailable/);
+      assert(await btn("Start round 1").isDisabled());
+      await p.context().grantPermissions(["camera"], { origin: url });
+      await click("Start camera");
+      await see("Camera on");
+      await click("Start round 1");
+      await see(/Question 1/);
+      console.log("camera gate ok");
+      await p.waitForFunction(() => document.querySelector("video")?.srcObject?.active);
+      await p
+        .locator("video")
+        .evaluate((v) => v.srcObject.getVideoTracks()[0].dispatchEvent(new Event("ended")));
+      await see("Return to your quiz");
+      await click("Start camera");
+      await see(/Question 1/);
+      await p.getByRole("radio").first().check();
+      await p.evaluate(() => document.exitFullscreen());
+      await see("Warning 1 of 3");
+      const time = p.locator("dialog strong");
+      const before = await time.textContent();
+      await p.waitForTimeout(1600);
+      assert.notEqual(await time.textContent(), before);
+      console.log("timer ok", before, await time.textContent());
+      await click("Restore fullscreen");
+      await see(/Question 1/);
+      await p.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        delete document.hidden;
+        return document.exitFullscreen();
+      });
+      await see("Warning 2 of 3");
+      await click("Restore fullscreen");
+      await see(/Question 1/);
+      await p.evaluate(() => document.exitFullscreen());
+      await see(/Warning 3 of 3/);
+
+      assert.equal(
+        await p.evaluate(() => JSON.parse(sessionStorage.getItem("lab.apps"))[0].answers[1].q0),
+        "A",
+      );
+      await p.reload();
+      await see(/Warning 3 of 3/);
+      assert.equal(await p.locator("video").count(), 0);
+      console.log("auto submit confirmed");
+    }
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+} finally {
+  await b.close();
+}

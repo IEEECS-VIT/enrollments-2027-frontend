@@ -1,0 +1,201 @@
+import { CHIPS, MAX_DOMAINS } from "@/lib/subdomains";
+import { questions } from "@/app/rounds/questions";
+import { PortalError, type Application, type Attempt, type Config } from "@/lib/portal";
+
+type Entry = Application & {
+  attempts: Record<string, Attempt>;
+  answers: Record<string, Record<string, string>>;
+};
+const student = { uid: "lab-student", getIdToken: async () => "local" };
+const listeners = new Set<() => void>();
+export const getSession = () =>
+  typeof window !== "undefined" && sessionStorage.getItem("lab.guest") !== "yes" ? student : null;
+export const isSignedIn = () => !!getSession();
+export function subscribeSession(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+function session(guest: boolean) {
+  sessionStorage.setItem("lab.guest", guest ? "yes" : "no");
+  listeners.forEach((fn) => fn());
+}
+export async function logout() {
+  session(true);
+}
+export async function saveProfile(input: { username: string; mobile: string }) {
+  if (!input.username || !input.mobile) throw Error("Complete both fields.");
+  session(false);
+}
+export async function signInWithGoogle() {
+  const login = sessionStorage.getItem("lab.login");
+  if (login === "rejected") return { status: "not_listed" as const };
+  if (login === "new") return { status: "registration_required" as const };
+  session(false);
+  return { status: "registered" as const, user: { username: "sample_student", name: "Sample Student" } };
+}
+
+function entry(domain: string, subdomain: string): Entry {
+  return {
+    id: crypto.randomUUID(),
+    cycle: 2027,
+    domain_code: domain,
+    subdomain_code: subdomain,
+    status: "in_progress",
+    attempts: {},
+    answers: {},
+  };
+}
+const read = (): Entry[] => JSON.parse(sessionStorage.getItem("lab.apps") ?? "[]");
+const write = (apps: Entry[]) => sessionStorage.setItem("lab.apps", JSON.stringify(apps));
+// Each scenario needs a fresh document so cached layouts and hooks cannot leak across tests.
+function startScenario(path: string) {
+  location.assign(new URL(path, location.origin));
+}
+export function choose(mode: string) {
+  if (mode === "reset") {
+    for (const app of read()) {
+      for (const round of [1, 2]) {
+        localStorage.removeItem(JSON.stringify(["portal-attempt", student.uid, app.id, round]) + ":warnings");
+      }
+    }
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("lab.") || key.startsWith('["portal-attempt","lab-student",'))
+        sessionStorage.removeItem(key);
+    }
+    startScenario("/enroll");
+    return;
+  }
+  if (["registered", "new", "rejected"].includes(mode)) {
+    session(true);
+    sessionStorage.setItem("lab.login", mode);
+    startScenario("/login");
+    return;
+  }
+  session(false);
+  sessionStorage.setItem("lab.mode", mode);
+  const apps = read();
+  if (["r1", "r2", "pending", "passed", "failed"].includes(mode)) {
+    if (!apps.length) apps.push(entry("tech", "web"));
+    write(apps);
+    startScenario("/rounds?application=" + apps[0].id);
+  } else startScenario("/enroll");
+}
+
+export async function request<T>(
+  path: string,
+  method = "GET",
+  data?: object,
+  token?: string,
+): Promise<T> {
+  const mode = sessionStorage.getItem("lab.mode") ?? "open";
+  const open = mode === "open";
+  const active = mode === "r1" ? 1 : mode === "r2" ? 2 : 0;
+  const results = ["passed", "failed", "pending"].includes(mode);
+  const config: Config = {
+    current_cycle: 2027,
+    ongoing_cycle: 2027,
+    flags: { enrollment_open: open, domain_selection_enabled: open },
+    domains:
+      mode === "preview"
+        ? []
+        : CHIPS.map((d) => ({
+            code: d.id,
+            name: d.name,
+            desc: d.name,
+            subdomains: d.subs.map((s) => ({ code: s.id, name: s.name, desc: s.about })),
+          })),
+    active_round: active ? { number: active, status: "active" } : null,
+  };
+  if (path === "config") return config as T;
+  if (path === "rounds/" + active + "/status") return { status: "active" } as T;
+  if (!token || !getSession()) throw new PortalError(401, "Sign in again.");
+  const apps = read();
+  if (path === "applications" && method === "GET") return apps as T;
+  if (path === "dashboard")
+    return {
+      applications: apps.map((a) => ({
+        ...a,
+        rounds: Array.from({ length: results ? 2 : active }, (_, i) => {
+          const number = i + 1;
+          const attempt = a.attempts[number];
+          const live = number === active;
+          return {
+            number,
+            status: live ? "active" : "closed",
+            state: live ? (attempt ? "in_progress" : "available") : "completed",
+            started_at: attempt?.started_at,
+            expires_at: attempt?.expires_at,
+          };
+        }),
+      })),
+    } as T;
+  if (method !== "GET" && sessionStorage.getItem("lab.fail")) {
+    sessionStorage.removeItem("lab.fail");
+    throw new PortalError(503, "Simulated save failure. Try again.");
+  }
+  if (path === "applications" && method === "POST" && open) {
+    const { domain, subdomain } = data as { domain: string; subdomain: string };
+    if (
+      apps.some((a) => a.subdomain_code === subdomain) ||
+      new Set([...apps.map((a) => a.domain_code), domain]).size > MAX_DOMAINS
+    )
+      throw new PortalError(409, "Duplicate or over the domain limit.");
+    const added = entry(domain, subdomain);
+    write([...apps, added]);
+    return added as T;
+  }
+  const [, id, , n, action] = path.split("/");
+  const app = apps.find((a) => a.id === id);
+  if (!app) throw new PortalError(404, "Application not found.");
+  if (method === "DELETE" && open && !Object.keys(app.attempts).length) {
+    write(apps.filter((a) => a !== app));
+    return undefined as T;
+  }
+  if (action === "result")
+    return {
+      published: mode !== "pending",
+      result: mode === "failed" ? { status: "failed", score: 32 } : { status: "passed", score: 90 },
+    } as T;
+  const answers = (app.answers[n] ??= {});
+  if (action === "responses")
+    return Object.entries(answers).map(([question_id, response]) => ({ question_id, response })) as T;
+  if (!active || Number(n) !== active) throw new PortalError(409, "Round closed.");
+  if (action === "attempt") {
+    if (app.attempts[n] && active === 1) throw new PortalError(409, "Attempt already started.");
+    const bank = questions[app.subdomain_code as keyof typeof questions];
+    const timed = active === 1;
+    const prompts = timed ? bank : bank.filter((q) => !q.options);
+    app.attempts[n] ??= {
+      started_at: new Date().toISOString(),
+      expires_at: timed
+        ? new Date(Date.now() + (sessionStorage.getItem("lab.short") ? 5000 : 300000)).toISOString()
+        : null,
+      questions: Object.fromEntries(
+        prompts.map((q, i) => [
+          "q" + i,
+          {
+            question: q.prompt,
+            type: q.options ? "mcq" : "subjective",
+            options: q.options,
+            timed,
+          },
+        ]),
+      ),
+    };
+    write(apps);
+    return app.attempts[n] as T;
+  }
+  if (action === "respond" && app.attempts[n]) {
+    const { question_id, response } = data as { question_id: string; response: string };
+    const end = app.attempts[n].expires_at;
+    if (end && Date.now() >= Date.parse(end)) throw new PortalError(409, "Time expired.");
+    if (answers[question_id] && (active === 1 || method !== "PUT"))
+      throw new PortalError(409, "Already answered.");
+    answers[question_id] = response;
+    write(apps);
+    return { response } as T;
+  }
+  throw new PortalError(400, "Unknown test action.");
+}

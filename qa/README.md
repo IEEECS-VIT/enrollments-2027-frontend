@@ -1,0 +1,28 @@
+# Local enrollment lab
+
+Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the project. Select **Local QA** in the lower left. You start as a registered sample student with enrollment open. Use made-up details only.
+
+| To test | Steps |
+| --- | --- |
+| Sign-in and validation | Choose **Returning**, **First visit**, or **Not listed**. Use the needle on the login page or the mobile sign-in button. The first-visit form accepts a dummy username and a valid-format dummy mobile number. |
+| Enrollment | Choose **Open**, pick a disc and subdomain, and add it. Try another domain, the two-domain limit and withdrawal. **Closed** and **Preview** keep the sample selections. |
+| Failed write | Check **Fail the next portal save**, close the panel and add a subdomain. Use **Retry loading enrollment** and check the selections before saving again. |
+| Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
+| Round 2 | Choose **Round 2**. Submit written answers, edit one, and reload to check saved text. Unsubmitted typing is temporary. |
+| Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |
+| Quiz recovery | Camera and fullscreen checks are enabled by default. Start the camera, start the round, exit fullscreen and resume twice. The third exit ends the attempt. For unrestricted testing, select **Practice without camera or fullscreen** before opening a round. Reset returns to checked mode. |
+| Start again | **Reset test data** clears only the lab student and lab attempts in this tab. |
+
+Round shortcuts use the first application or create a Web application when the list is empty. Use **Back to enrollment** to choose a different application. Starting an attempt locks withdrawal. Reset for a fresh attempt.
+
+## Start and verify
+
+From the project root, run `npm ci` on a fresh checkout. Run `npm run qa` and keep that terminal open. After source changes, stop the server with Ctrl+C and restart to generate a fresh snapshot. On Windows, double-click **Start QA.cmd** to launch the lab.
+
+Run `npm run qa:check` in a second terminal with Google Chrome installed. It uses a simulated camera, opens isolated headless sessions and leaves your manual test tab alone. The music playback check requires access to the preview host. Run `node --test tests/portal.test.mjs` to check the production relay separately with mocked requests.
+
+## Scope
+
+The launcher copies the app into an ignored folder under `build/`, omits API routes and environment files, and replaces the authentication and portal clients only in the generated copy. The server binds to loopback. No Firebase sign-in, real applications, admin credentials or real results are needed. Media and links can still reach external services. Never deploy the generated copy.
+
+The lab exercises the frontend. Real Google account verification, backend permissions, scoring, concurrent writes, and admin publication still require integration testing against a staging service.

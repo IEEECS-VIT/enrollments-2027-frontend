@@ -127,6 +127,35 @@
 .body textarea { width: 100%; min-height: 200px; resize: vertical; }
 
 .body footer { justify-content: space-between; }
+.domains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 2px solid;
+}
+.domains a {
+  flex: 1 0 auto;
+  padding: 10px 12px;
+  text-align: center;
+  font-weight: 750;
+  border-radius: 6px 6px 0 0;
+  border: 2px solid transparent;
+  border-bottom: none;
+}
+.domains a:hover, .applications a:hover { background: #fff0be; }
+.domains a[aria-current] {
+  border-color: currentColor;
+  background: #ffd347;
+}
+.applications li + li { border-top: 1px solid #18151255; }
+.applications a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 10px;
+}
+.applications strong { font-size: 1.25rem; }
 .body footer button, .primary {
   padding: 10px 20px;
   border: 2px solid;
@@ -314,7 +343,7 @@
   text-align: center;
 }
 .camera video { width: 100%; aspect-ratio: 16/9; object-fit: cover; transform: scaleX(-1); background: #282623; }
-.camera button { font-weight: 750; cursor: pointer; min-height: 36px; text-decoration: underline; }
+.body .camera { position: static; justify-self: center; }
 .camera small { display: block; font-size: 12px; }
 @media(max-width: 1130px) {
   .stage:has(.exam) { padding: 20px 16px 185px; }

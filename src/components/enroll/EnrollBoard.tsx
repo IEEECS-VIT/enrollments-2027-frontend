@@ -107,7 +107,7 @@ function phaseOf(config?: Config): Phase | "loading" {
 }
 
 export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; subdomain?: string; preview?: Phase }) {
-  const { config, error, loading } = useConfig();
+  const { config, error, loading, refresh } = useConfig();
   const phase = preview ?? phaseOf(config);
   const applications = useApplications();
   const discs = catalogue(config);
@@ -215,13 +215,22 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         </p>
       </header>
       <div className="relative mt-3 flex flex-wrap items-center gap-4 empty:hidden">
+        {failure && hint && (
+          <button type="button" className="min-h-11 font-bold underline" disabled={loading || applications.busy}
+            onClick={() => {
+              if (error) refresh();
+              if (applications.error && applications.user) applications.refresh();
+            }}>
+            Retry loading enrollment
+          </button>
+        )}
         {open && !applications.user && <Link className="font-bold underline" href="/login">Log in to apply</Link>}
-        {dashboard.map(a => (
-          <Link key={a.id} href={"/rounds?application=" + encodeURIComponent(a.id)}
-            className="border-2 bg-[#ffde58] px-3 py-2 font-bold shadow-[3px_3px_0_#111]">
-            {a.cycle} / {a.subdomain_code} / {a.status.replaceAll("_", " ")} - View rounds
+        {dashboard.length > 0 && (
+          <Link href="/rounds"
+            className="inline-flex min-h-11 items-center gap-3 border-2 bg-[#ffde58] px-4 py-2 font-bold shadow-[3px_3px_0_#111] hover:bg-[#ffea80]">
+            View rounds <span aria-hidden="true">→</span>
           </Link>
-        ))}
+        )}
       </div>
       {disc && sub ? (
         <div className={styles.open} style={{ "--ink": disc.ink } as CSSProperties}>
@@ -254,12 +263,6 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {existing && (
-                <Link href={"/rounds?application=" + encodeURIComponent(existing.id)}
-                  className="inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-2 border-[#111] bg-[#F7DE55] px-5 font-extrabold uppercase text-[#111] shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5">
-                  View rounds <MarkerDoodle kind="loopArrow" weight={3} className="size-6 shrink-0" />
-                </Link>
-              )}
               {writable && !started && <button type="button" disabled={locked || applications.busy}
                 onClick={() => applications.change(disc.id, sub.id, existing)}
                 className={added
