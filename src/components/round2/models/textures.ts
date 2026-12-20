@@ -2,6 +2,11 @@
 
 import * as THREE from "three";
 
+function labelFont(size: number) {
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-bricolage").trim();
+  return "750 " + size + "px " + (family || "sans-serif");
+}
+
 function createCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -127,7 +132,7 @@ export function makeHddLabelTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "#5B3DF5";
   ctx.fillRect(0, 0, 512, 26);
   ctx.fillStyle = "#F7F1E3";
-  ctx.font = "bold 14px monospace";
+  ctx.font = labelFont(14);
   ctx.fillText("IEEE-CS VIT VELLORE  //  DRIVE BAY 01", 18, 18);
 
   // Ruled faint blue lines
@@ -142,7 +147,7 @@ export function makeHddLabelTexture(): THREE.CanvasTexture {
 
   // Headline stamp
   ctx.fillStyle = "#111111";
-  ctx.font = "900 58px sans-serif";
+  ctx.font = labelFont(58);
   ctx.fillText("TECH R2", 22, 102);
 
   // Marker underline
@@ -151,9 +156,9 @@ export function makeHddLabelTexture(): THREE.CanvasTexture {
 
   // Spec text
   ctx.fillStyle = "#111111";
-  ctx.font = "bold 20px monospace";
+  ctx.font = labelFont(20);
   ctx.fillText("TASK.BIN  ·  42.8 MB", 22, 158);
-  ctx.font = "16px monospace";
+  ctx.font = labelFont(16);
   ctx.fillStyle = "rgba(17,17,17,0.72)";
   ctx.fillText("SATA 6Gb/s · 7200 RPM · WEB / AI / CC / APP", 22, 188);
   ctx.fillText("S/N: CS-HDD-2027-01", 22, 218);
@@ -175,7 +180,7 @@ export function makeHddLabelTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "#5B3DF5";
   ctx.fillRect(338, 240, 146, 46);
   ctx.fillStyle = "#FAF6F3";
-  ctx.font = "bold 17px monospace";
+  ctx.font = labelFont(17);
   ctx.textAlign = "center";
   ctx.fillText("CLICK TO OPEN", 411, 270);
   ctx.textAlign = "left";
@@ -256,7 +261,7 @@ export function makeOpticalDiscTexture(): THREE.CanvasTexture {
 
   // Tiny registration marks on disc face
   ctx.fillStyle = "#111111";
-  ctx.font = "bold 18px monospace";
+  ctx.font = labelFont(18);
   ctx.textAlign = "center";
   ctx.fillText("DESIGN R2 · 74 MIN", cx, 118);
   ctx.fillText("IEEE-CS VIT 2027", cx, 408);
@@ -292,9 +297,9 @@ export function makeMiniDiscLabelTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "#F0388F";
   ctx.fillRect(18, 18, 324, 96);
   ctx.fillStyle = "#FAF6F3";
-  ctx.font = "bold 16px monospace";
+  ctx.font = labelFont(16);
   ctx.fillText("PANTONE R2-MD · 02", 34, 48);
-  ctx.font = "900 42px sans-serif";
+  ctx.font = labelFont(42);
   ctx.fillText("DESIGN", 32, 96);
 
   // Registration yellow swatch stripe
@@ -307,7 +312,7 @@ export function makeMiniDiscLabelTexture(): THREE.CanvasTexture {
 
   // Big condensed label copy (shifted slightly left so shutter never covers it)
   ctx.fillStyle = "#111111";
-  ctx.font = "900 48px sans-serif";
+  ctx.font = labelFont(48);
   ctx.fillText("BRIEF", 24, 198);
   ctx.fillText("DISC 02", 24, 248);
 
@@ -321,9 +326,9 @@ export function makeMiniDiscLabelTexture(): THREE.CanvasTexture {
   ctx.stroke();
 
   ctx.fillStyle = "#111111";
-  ctx.font = "bold 18px monospace";
+  ctx.font = labelFont(18);
   ctx.fillText("UI / UX  +  VIDEO EDIT", 26, 326);
-  ctx.font = "15px monospace";
+  ctx.font = labelFont(15);
   ctx.fillStyle = "rgba(17,17,17,0.7)";
   ctx.fillText("FIGMA LINK REQUIRED", 26, 356);
   ctx.fillText("S/N: CS-MD-2027-02", 26, 382);
@@ -332,7 +337,7 @@ export function makeMiniDiscLabelTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "#111111";
   ctx.fillRect(24, 410, 312, 46);
   ctx.fillStyle = "#F7DE55";
-  ctx.font = "bold 16px monospace";
+  ctx.font = labelFont(16);
   ctx.textAlign = "center";
   ctx.fillText("SLIDE SHUTTER ↗", 162, 440);
   ctx.textAlign = "left";
@@ -374,23 +379,23 @@ export function makeUsbLabelTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "#111111";
   ctx.fillRect(36, 34, 420, 34);
   ctx.fillStyle = "#F7DE55";
-  ctx.font = "bold 17px monospace";
+  ctx.font = labelFont(17);
   ctx.fillText("IEEE-CS VIT · GROUP DISCUSSION", 52, 58);
 
   // Bold title
   ctx.fillStyle = "#111111";
-  ctx.font = "900 54px sans-serif";
+  ctx.font = labelFont(54);
   ctx.fillText("MGMT R2", 52, 128);
 
   ctx.fillStyle = "#FF5A1F";
-  ctx.font = "bold 18px monospace";
+  ctx.font = labelFont(18);
   ctx.fillText("PNM + EVENTS · CALENDLY", 52, 162);
 
   // Mini arrow badge
   ctx.fillStyle = "#111111";
   ctx.fillRect(368, 86, 68, 76);
   ctx.fillStyle = "#F7F1E3";
-  ctx.font = "bold 36px sans-serif";
+  ctx.font = labelFont(36);
   ctx.textAlign = "center";
   ctx.fillText("→", 402, 136);
   ctx.textAlign = "left";

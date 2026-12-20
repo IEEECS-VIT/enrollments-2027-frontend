@@ -81,7 +81,7 @@ export function Round2GateCard({
       <div className="p-6 md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-dashed border-[#111111]/40 pb-5">
           <div>
-            <p className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/65">
+            <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               {info.eyebrow} · {domainName.toUpperCase()}
             </p>
             <h2
@@ -95,7 +95,7 @@ export function Round2GateCard({
             </p>
           </div>
           <span
-            className={`${styles.stampIn} inline-block border-4 border-[#111111] bg-[#F7DE55] px-3.5 py-1.5 font-chip text-xs font-bold tracking-[0.2em] text-[#111111]`}
+            className={`${styles.stampIn} inline-block border-4 border-[#111111] bg-[#F7DE55] px-3.5 py-1.5 font-display text-sm font-bold tracking-wide text-[#111111]`}
           >
             {info.stamp}
           </span>
@@ -105,7 +105,7 @@ export function Round2GateCard({
           {info.ctaHref && info.ctaLabel && (
             <Link
               href={info.ctaHref}
-              className="inline-flex border-2 border-[#111111] px-5 py-2.5 font-chip text-xs tracking-[0.16em] text-[#FAF6F3] shadow-[4px_4px_0_#111111] transition-transform hover:-translate-y-0.5"
+              className="inline-flex border-2 border-[#111111] px-5 py-2.5 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[4px_4px_0_#111111] transition-transform hover:-translate-y-0.5"
               style={{ backgroundColor: accentInk }}
             >
               {info.ctaLabel}
@@ -115,7 +115,7 @@ export function Round2GateCard({
             <button
               type="button"
               onClick={onRetry}
-              className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-5 py-2.5 font-chip text-xs tracking-[0.14em] text-[#111111] hover:bg-[#F7DE55]"
+              className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-5 py-2.5 font-display text-sm font-bold tracking-wide text-[#111111] hover:bg-[#F7DE55]"
             >
               REFRESH STATUS
             </button>
@@ -141,7 +141,7 @@ export function Round2ResultCard({ result, domainName, accentInk }: Round2Result
       <div className="p-6 md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-dashed border-[#111111]/40 pb-5">
           <div>
-            <p className="font-chip text-[10px] tracking-[0.2em] text-[#111111]/65">
+            <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               ROUND 2 RESULTS · {domainName.toUpperCase()}
             </p>
             <h2
@@ -152,7 +152,7 @@ export function Round2ResultCard({ result, domainName, accentInk }: Round2Result
             </h2>
           </div>
           <span
-            className={`${styles.stampIn} inline-block border-4 px-4 py-2 font-chip text-sm font-bold tracking-[0.2em]`}
+            className={`${styles.stampIn} inline-block border-4 px-4 py-2 font-display text-sm font-bold tracking-[0.2em]`}
             style={{
               borderColor: qualified ? "#15803D" : "#B91C1C",
               color: qualified ? "#15803D" : "#B91C1C",
@@ -164,7 +164,7 @@ export function Round2ResultCard({ result, domainName, accentInk }: Round2Result
 
         <dl className="mt-6 grid gap-5 sm:grid-cols-2">
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">SCORE</dt>
+            <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">SCORE</dt>
             <dd
               className="mt-1 font-display text-4xl font-extrabold leading-none"
               style={{ color: accentInk }}
@@ -173,8 +173,8 @@ export function Round2ResultCard({ result, domainName, accentInk }: Round2Result
             </dd>
           </div>
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">STATUS</dt>
-            <dd className="mt-1 font-chip text-sm uppercase text-[#111111]">
+            <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">STATUS</dt>
+            <dd className="mt-1 font-display text-sm uppercase text-[#111111]">
               {result.status.replaceAll("_", " ")}
             </dd>
           </div>

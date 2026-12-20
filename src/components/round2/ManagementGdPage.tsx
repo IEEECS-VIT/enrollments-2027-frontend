@@ -50,7 +50,7 @@ export function ManagementGdPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-chip text-[10px] tracking-[0.2em] text-[#FF5A1F]">
+            <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">
               IEEE-CS VIT · BAY 03 · PNM &amp; EVENTS
             </p>
             <h1
@@ -115,7 +115,7 @@ export function ManagementGdPage() {
         </TaskDevicePanel>
 
         {session.loading && (
-          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-chip text-xs tracking-[0.14em] text-[#111111]/75 shadow-[6px_7px_0_#111111]">
+          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-display text-sm font-bold tracking-wide text-[#111111]/75 shadow-[6px_7px_0_#111111]">
             Loading your Round 2 status...
           </div>
         )}
@@ -139,11 +139,11 @@ export function ManagementGdPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#111111] bg-[#18181B] px-5 py-3.5 text-[#FAF6F3]">
               <div className="flex items-center gap-3">
                 <span className="inline-block size-3 border border-[#FAF6F3] bg-[#FF5A1F]" aria-hidden="true" />
-                <span className="font-chip text-xs tracking-[0.18em]">
+                <span className="font-display text-sm font-bold tracking-wide">
                   GROUP DISCUSSION · {activeSubLabel}
                 </span>
               </div>
-              <span className="font-chip text-[10px] tracking-[0.16em] text-[#F7DE55]">
+              <span className="font-display text-xs font-bold tracking-wide text-[#F7DE55]">
                 {calendlyUrl ? "BOOK VIA CALENDLY" : "SLOTS PENDING"}
               </span>
             </div>
@@ -169,13 +169,13 @@ export function ManagementGdPage() {
 
                 <ul className="grid gap-3 sm:grid-cols-2">
                   <li className="border-2 border-[#111111] bg-[#FAF6F3] p-4">
-                    <p className="font-chip text-[10px] tracking-[0.16em] text-[#FF5A1F]">PNM</p>
+                    <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">PNM</p>
                     <p className="mt-1.5 text-sm leading-snug text-[#111111]/85">
                       Outreach strategy, publicity campaigns, social media instincts, and content ideas.
                     </p>
                   </li>
                   <li className="border-2 border-[#111111] bg-[#FAF6F3] p-4">
-                    <p className="font-chip text-[10px] tracking-[0.16em] text-[#FF5A1F]">EVENTS</p>
+                    <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">EVENTS</p>
                     <p className="mt-1.5 text-sm leading-snug text-[#111111]/85">
                       Event planning, logistics, on-spot problem solving, and hosting workshops or hackathons.
                     </p>
@@ -189,7 +189,7 @@ export function ManagementGdPage() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => getDriveSound().stampPunch()}
-                      className="inline-flex cursor-pointer items-center gap-3 border-2 border-[#111111] bg-[#FF5A1F] px-7 py-4 font-chip text-xs tracking-[0.18em] text-[#FAF6F3] shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
+                      className="inline-flex cursor-pointer items-center gap-3 border-2 border-[#111111] bg-[#FF5A1F] px-7 py-4 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
                     >
                       BOOK YOUR SLOT ON CALENDLY ↗
                     </a>
@@ -203,7 +203,7 @@ export function ManagementGdPage() {
 
               <aside className="flex flex-col justify-between gap-5 border-t-2 border-dashed border-[#111111]/35 pt-6 md:border-l-2 md:border-t-0 md:pl-7 md:pt-0">
                 <div>
-                  <p className="font-chip text-[11px] tracking-[0.18em] text-[#111111]/70">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
                     BEFORE YOU BOOK
                   </p>
                   <ul className="mt-3 space-y-2.5 text-sm leading-snug text-[#111111]/85">
@@ -223,7 +223,7 @@ export function ManagementGdPage() {
                 </div>
 
                 <div className="border-2 border-[#111111] bg-[#FFEBE3] p-4">
-                  <p className="font-chip text-[10px] tracking-[0.16em] text-[#B83507]">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#B83507]">
                     BOTH SUBDOMAINS
                   </p>
                   <p className="mt-1.5 text-sm leading-snug text-[#111111]">

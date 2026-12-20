@@ -149,12 +149,12 @@ export function DesignSubmissionPage() {
   return (
     <section
       aria-label="Design Round 2 submission"
-      className={`${styles.stage} ${styles.cuttingMatStage} min-h-[calc(100dvh-var(--navbar-height))] px-4 pb-24 pt-8 sm:px-8 lg:px-12 lg:pt-10`}
+      className={`${styles.stage} min-h-[calc(100dvh-var(--navbar-height))] px-4 pb-24 pt-8 sm:px-8 lg:px-12 lg:pt-10`}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-chip text-[10px] tracking-[0.2em] text-[#F0388F]">
+            <p className="font-display text-xs font-bold tracking-wide text-[#F0388F]">
               IEEE-CS VIT · BAY 02
             </p>
             <h1
@@ -219,7 +219,7 @@ export function DesignSubmissionPage() {
         </TaskDevicePanel>
 
         {session.loading && (
-          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-chip text-xs tracking-[0.14em] text-[#111111]/75 shadow-[6px_7px_0_#111111]">
+          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-display text-sm font-bold tracking-wide text-[#111111]/75 shadow-[6px_7px_0_#111111]">
             Loading your Round 2 status...
           </div>
         )}
@@ -268,10 +268,10 @@ export function DesignSubmissionPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111111] bg-[#18181B] px-5 py-3.5 text-[#FAF6F3]">
               <div className="flex items-center gap-3">
-                <span className="font-chip text-xs tracking-[0.18em]">
+                <span className="font-display text-sm font-bold tracking-wide">
                   {saved ? "UPDATE YOUR SUBMISSION" : "SUBMIT YOUR DESIGN"}
                 </span>
-                <span className="hidden font-chip text-[10px] tracking-[0.14em] text-[#FAF6F3]/60 sm:inline">
+                <span className="hidden font-display text-xs font-bold tracking-wide text-[#FAF6F3]/60 sm:inline">
                   / FIGMA LINK ONLY
                 </span>
               </div>
@@ -288,7 +288,7 @@ export function DesignSubmissionPage() {
                   }}
                 />
                 <span
-                  className="font-chip text-[10px] tracking-[0.14em]"
+                  className="font-display text-xs font-bold tracking-wide"
                   style={{
                     color: figmaValid ? "#86EFAC" : showFigmaError ? "#FCA5A5" : "#F7DE55",
                   }}
@@ -304,7 +304,7 @@ export function DesignSubmissionPage() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <label
                       htmlFor="design-figma-url"
-                      className="font-chip text-[11px] tracking-[0.18em] text-[#111111]"
+                      className="font-display text-xs font-bold tracking-wide text-[#111111]"
                     >
                       FIGMA PROJECT LINK *
                     </label>
@@ -339,7 +339,7 @@ export function DesignSubmissionPage() {
                   <div id="design-figma-feedback" className="mt-2 min-h-[1.5rem]" aria-live="polite">
                     {figmaValid ? (
                       <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#14532D]">
-                        <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-chip text-[10px] tracking-[0.12em]">
+                        <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-display text-xs font-bold tracking-wide">
                           {figmaCheck.data.kind}
                         </span>
                         <span>
@@ -376,7 +376,7 @@ export function DesignSubmissionPage() {
                 <div>
                   <label
                     htmlFor="design-notes"
-                    className="font-chip text-[11px] tracking-[0.18em] text-[#111111]"
+                    className="font-display text-xs font-bold tracking-wide text-[#111111]"
                   >
                     DESIGN RATIONALE (OPTIONAL)
                   </label>
@@ -398,7 +398,7 @@ export function DesignSubmissionPage() {
 
                 {burning && (
                   <div className="space-y-1.5" role="status">
-                    <div className="flex justify-between font-chip text-[10px] tracking-[0.16em] text-[#111111]">
+                    <div className="flex justify-between font-display text-xs font-bold tracking-wide text-[#111111]">
                       <span>{saved ? "SAVING CHANGES..." : "BURNING TO DISC..."}</span>
                       <span>74 MIN MD-R</span>
                     </div>
@@ -412,7 +412,7 @@ export function DesignSubmissionPage() {
                   <button
                     type="submit"
                     disabled={burning}
-                    className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-7 py-3.5 font-chip text-xs tracking-[0.18em] text-[#FAF6F3] shadow-[5px_5px_0_#F0388F] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F0388F]"
+                    className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-7 py-3.5 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[5px_5px_0_#F0388F] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F0388F]"
                   >
                     {burning
                       ? saved
@@ -426,7 +426,7 @@ export function DesignSubmissionPage() {
                     <button
                       type="button"
                       onClick={() => updateDraft({ editing: false, formError: null })}
-                      className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-4 py-3 font-chip text-[10px] tracking-[0.14em] hover:bg-[#F7DE55]"
+                      className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-4 py-3 font-display text-xs font-bold tracking-wide hover:bg-[#F7DE55]"
                     >
                       CANCEL
                     </button>
@@ -440,14 +440,14 @@ export function DesignSubmissionPage() {
 
               <aside className="flex flex-col justify-between gap-6 border-t-2 border-dashed border-[#111111]/35 pt-6 lg:border-l-2 lg:border-t-0 lg:pl-7 lg:pt-0">
                 <div>
-                  <p className="font-chip text-[11px] tracking-[0.18em] text-[#111111]/70">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
                     ACCEPTED FIGMA ROUTES
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {["/design/", "/file/", "/proto/", "/board/", "/slides/", "/community/file/"].map((route) => (
                       <span
                         key={route}
-                        className="border-2 border-[#111111] bg-[#FAF6F3] px-2 py-1 font-chip text-[10px] tracking-[0.06em]"
+                        className="border-2 border-[#111111] bg-[#FAF6F3] px-2 py-1 font-display text-xs font-bold tracking-wide"
                       >
                         {route}
                       </span>
@@ -468,7 +468,7 @@ export function DesignSubmissionPage() {
                 <div className="border-2 border-[#111111] bg-white shadow-[4px_4px_0_#111111]">
                   <div className="h-14 border-b-2 border-[#111111] bg-[#F0388F]" />
                   <div className="p-3.5">
-                    <p className="font-chip text-[10px] tracking-[0.14em] text-[#111111]">
+                    <p className="font-display text-xs font-bold tracking-wide text-[#111111]">
                       SWATCH #F0388F
                     </p>
                     <p className="mt-1 text-xs leading-snug text-[#111111]/80">

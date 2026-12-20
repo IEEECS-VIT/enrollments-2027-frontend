@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { EnrollBackdrop } from "./EnrollBackdrop";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useConfig } from "@/lib/usePortal";
@@ -12,7 +12,6 @@ import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 import { catalogue, MAX_DOMAINS, type DiscInfo } from "@/lib/subdomains";
 import styles from "./EnrollBoard.module.css";
 
-const Backdrop = dynamic(() => import("@/components/domains/DomainsBackdrop"), { ssr: false });
 const marks = { tech: "bolt", management: "star", design: "heart" } as const;
 
 function Disc({ disc, index }: { disc: DiscInfo; index: number }) {
@@ -190,9 +189,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
 
   return (
     <>
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] bg-[#eee6d8]">
-      <div className="absolute inset-0 opacity-55"><Backdrop /></div>
-    </div>
+    <EnrollBackdrop />
     <section ref={board} className={styles.board} data-arriving={arriving} onKeyDown={(e) => {
       if (disc && e.key === "Escape") select(-1);
     }}>
