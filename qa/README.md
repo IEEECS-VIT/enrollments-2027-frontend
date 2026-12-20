@@ -10,7 +10,7 @@ Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the p
 | Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
 | Round 2 | Choose **Round 2**. Submit written answers, edit one, and reload to check saved text. Unsubmitted typing is temporary. |
 | Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |
-| Quiz recovery | Camera and fullscreen checks are enabled by default. Start the camera, start the round, exit fullscreen and resume twice. The third exit ends the attempt. For unrestricted testing, select **Practice without camera or fullscreen** before opening a round. Reset returns to checked mode. |
+| Quiz recovery | Round 1 requires a camera. Round 2 needs no camera, including for edits. Both rounds check fullscreen where supported. Start the camera, start the round, exit fullscreen and resume twice. The third exit ends the attempt. For unrestricted testing, select **Practice without camera or fullscreen** before opening a round. Reset returns to checked mode. |
 | Start again | **Reset test data** clears only the lab student and lab attempts in this tab. |
 
 Round shortcuts use the first application or create a Web application when the list is empty. Use **Back to enrollment** to choose a different application. Starting an attempt locks withdrawal. Reset for a fresh attempt.

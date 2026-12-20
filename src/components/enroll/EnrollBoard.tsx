@@ -182,7 +182,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
   }
 
   const failure = error || applications.error;
-  const hint = failure === "Not Found" ? null : failure || (!config ? "Checking enrollment status..."
+  const hint = failure || (!config ? "Checking enrollment status..."
     : !published ? "Preview only. No domains are currently open for applications."
     : !open ? "Domain selection is closed."
     : !applications.user ? "Sign in to apply."
@@ -215,7 +215,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         </p>
       </header>
       <div className="relative mt-3 flex flex-wrap items-center gap-4 empty:hidden">
-        {failure && hint && (
+        {failure && (
           <button type="button" className="min-h-11 font-bold underline" disabled={loading || applications.busy}
             onClick={() => {
               if (error) refresh();
@@ -242,7 +242,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               <button type="button" onClick={() => select(-1)} className="min-h-11 font-marker underline underline-offset-4">All domains</button>
             </div>
             <h2 className={styles.heading}>{disc.name}</h2>
-            <p className="mb-2 font-semibold" role="status">{writable ? "Pick a subdomain" : hint ?? "Enrollment is temporarily unavailable."}</p>
+            <p className="mb-2 font-semibold" role="status">{failure || (writable ? "Pick a subdomain" : hint)}</p>
             <div className={styles.tracks}>
               {disc.subs.map((s, i) => (
                 <button type="button" key={s.id} data-track={i} aria-pressed={i === track} onClick={() => setSubcode(s.id)}>

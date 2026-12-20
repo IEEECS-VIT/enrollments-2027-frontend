@@ -51,6 +51,9 @@ export async function request<T>(path: string, method = "GET", data?: object, to
   if (!response.ok) {
     const detail = payload?.detail;
     const reason = typeof detail === "string" ? detail.replaceAll("_", " ") : detail?.[0]?.msg;
+    if (response.status === 404 && path === "applications") {
+      throw new PortalError(404, "The enrollment service returned 404 Not Found for /applications. Please retry later.");
+    }
     throw new PortalError(response.status, response.status === 401
       ? "Your session expired. Sign in again." : reason || "The request was declined. Refresh and try again.");
   }

@@ -151,7 +151,11 @@ The production deployment process will include:
 
 ---
 
-## Testing (If Applicable)
+## Local QA and testing
+
+After installing dependencies, run `npm run qa` on macOS, Linux, or Windows. Open [the local lab](http://127.0.0.1:3210/enroll) and select **Local QA** to try enrollment and rounds with simulated data. Windows users can also double-click **Start QA.cmd**.
+
+With the lab running and Chrome installed, run `npm run qa:check` in a second terminal. See the [QA guide](qa/README.md) for scenarios and reset instructions.
 
 Run the lint and production build checks with:
 

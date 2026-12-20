@@ -115,7 +115,7 @@ function RoundPanel({ round, application, uid, eligible }: {
   const n = round.number;
   const prefix = "applications/" + encodeURIComponent(application) + "/rounds/" + n + "/";
   const key = JSON.stringify(["portal-attempt", uid, application, n]);
-  const camera = useQuizCamera();
+  const camera = useQuizCamera(n === 1);
   const warningKey = key + ":warnings";
   const [count, setCount] = useState(() => {
     try { return Number(localStorage.getItem(warningKey)) || 0; }
@@ -297,11 +297,9 @@ function RoundPanel({ round, application, uid, eligible }: {
       <p>Round 1 has already started. Continue in the original browser tab. A second attempt is not allowed.</p>
     ) : <>
       <p>{n === 1 ? "One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final." : "Starting locks withdrawal. You can update Round 2 responses while it is active."}</p>
-      {camera.required && <>
-        <p>Camera access is required to continue. The preview stays on this device; this frontend does not record or transmit video.</p>
-        <p>Keep your camera on. Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
-        <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
-      </>}
+      {camera.required && <p>Keep your camera on. The preview stays on this device.</p>}
+      <p>Do not switch tabs or exit fullscreen.{n === 1 && " The timer keeps running during interruptions."}</p>
+      <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
       {camera.setup}
       <button className={s.primary} disabled={busy || !camera.ready} onClick={() => run(async () => {
         const entered = !document.fullscreenElement;
@@ -336,8 +334,7 @@ function RoundPanel({ round, application, uid, eligible }: {
     </QuizGuard> : <>
       <h1>Round complete</h1>
       <p>{Object.keys(answers).length} of {entries.length} answers {n === 2 ? "saved" : "confirmed in this tab"}.</p>
-      {n === 2 && camera.setup}
-      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy || !camera.ready} onClick={() => run(async () => {
+      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy} onClick={() => run(async () => {
         await enterFullscreen();
         setDraft(null);
         save({ ...progress, answers, index });

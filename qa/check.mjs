@@ -133,7 +133,9 @@ try {
         await btn(/Drop the needle/).press("Enter");
         if (mode === "Not listed") {
           await see(/not on the list/i);
-          assert.equal(await p.locator("nav").count(), 0);
+          await p.locator('nav[aria-label="Primary navigation"] a[href="/domains"]').waitFor();
+          await p.locator('header a[href="/login"]').waitFor();
+          assert.equal(await btn("Log out").count(), 0);
           console.log("rejection OK");
           continue;
         }

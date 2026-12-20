@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ROUTES } from "@/lib/siteConfig";
 import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -7,13 +8,11 @@ import { isSignedIn, logout, subscribeSession } from "@/lib/auth";
 import { useMusic } from "./IpodPlayer";
 import s from "../landing/Vinyl.module.css";
 
-export function useSignedIn() {
-  return useSyncExternalStore(subscribeSession, isSignedIn, () => false);
-}
-
 export function HeaderControls() {
+  const signedIn = useSyncExternalStore(subscribeSession, isSignedIn, () => false);
   const router = useRouter();
   const { playing, volume, setVolume, toggle } = useMusic();
+  if (!signedIn) return <Link className={s.account} href={ROUTES.LOGIN} prefetch={false}>Log in</Link>;
   return (
     <div className={s.sound} data-audio={playing}>
       <button type="button" className={s.toggle} onClick={toggle} aria-label={playing ? "Pause sound" : "Play sound"}>

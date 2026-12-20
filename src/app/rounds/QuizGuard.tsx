@@ -27,7 +27,7 @@ export async function enterFullscreen() {
 
 export const limit = 3;
 
-export function useQuizCamera() {
+export function useQuizCamera(required: boolean) {
   const stream = useRef<MediaStream | null>(null);
   const mounted = useRef(false);
   const [video, setVideo] = useState<MediaStream | null>(null);
@@ -51,6 +51,7 @@ export function useQuizCamera() {
   }, [stop]);
 
   function live() {
+    if (!required) return true;
     const track = stream.current?.getVideoTracks()[0];
     return track?.readyState === "live" && track.enabled && !track.muted;
   }
@@ -86,13 +87,13 @@ export function useQuizCamera() {
     }
   }
 
-  const setup = video ? null : <>
+  const setup = !required || video ? null : <>
     <button type="button" className={s.primary} disabled={pending} onClick={enable}>
       {pending ? "Waiting for camera…" : "Start camera"}
     </button>
     {error && <p role="alert">{error}</p>}
   </>;
-  return { video, live, stop, setup, ready: !!video, required: true };
+  return { video, live, stop, setup, ready: !required || !!video, required };
 }
 
 export function CameraPreview({ stream, active }: { stream: MediaStream; active: boolean }) {
@@ -165,7 +166,7 @@ export function QuizGuard({ children, camera, count, onViolation, clock }: {
         counted.current = false;
         setWarned(false);
         setPaused(false);
-      } else setError("Keep this window focused and your camera on.");
+      } else setError(camera.required ? "Keep this window focused and your camera on." : "Keep this window focused.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Fullscreen could not be restored.");
     }
