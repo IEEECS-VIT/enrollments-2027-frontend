@@ -64,6 +64,12 @@ export function SignalField({
   useEffect(() => {
     const canvas = bars.current!;
     const ctx = canvas.getContext("2d")!;
+    const segment = (x: number, y: number, width: number, height: number, radius: number) => {
+      if (!ctx.roundRect) return ctx.fillRect(x, y, width, height);
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+      ctx.fill();
+    };
     const bg = paper.current!.getContext("2d")!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let w = 0,
@@ -76,7 +82,8 @@ export function SignalField({
     function draw(time: number) {
       if (!reduced.matches) frame = requestAnimationFrame(draw);
       if (time && time - last < 1000 / 60 - 1) return;
-      const dt = Math.min(100, time - last);
+      // Resize redraws at time zero. Negative deltas amplify the spectrum until it overflows.
+      const dt = Math.max(0, Math.min(100, time - last));
       last = time;
       const t = reduced.matches ? 0 : time / 1000;
       const narrow = w / h <= 1.2;
@@ -98,20 +105,16 @@ export function SignalField({
         // Mirror the spectrum so the record sleeve never hides a whole frequency range.
         const band = Math.min(energy.length - 1, Math.floor(Math.min(x, w - x) * 2 / w * energy.length));
         const idle = 4.5 + 1.6 * Math.sin(i * 1.14) + Math.sin(2.47 * i)
-          + 0.55 * Math.sin(i * 0.62 + t * 0.95) + 0.35 * Math.sin(i * 1.4 - t * 0.7);
+          + 1.1 * Math.sin(i * 0.62 + t * 0.85) + 0.6 * Math.sin(i * 1.4 - t * 0.65);
         const hover = fade * Math.exp(-(((pointer - x) / step) ** 2) / 9);
         const wave = !t || ripple > 1 ? 0 : Math.exp(-(((x / w - ripple) * 9) ** 2));
         const height = Math.min(18, idle + energy[band] * 10 + energy[0] * 1.5 + hover * 5 + wave * 3);
         for (let j = 0; j < height; j++) {
           const opacity = (0.16 + (0.64 * j) / 10) * Math.min(1, height - j);
-          ctx.beginPath();
-          ctx.roundRect(x - step * 0.4, base - (j + 1.2) * unit, step * 0.8, 0.82 * unit, unit * 0.24);
           ctx.globalAlpha = Math.min(1, opacity);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.roundRect(x - step * 0.4, base + (j + 0.42) * unit, step * 0.8, 0.82 * unit, unit * 0.24);
+          segment(x - step * 0.4, base - (j + 1.2) * unit, step * 0.8, 0.82 * unit, unit * 0.24);
           ctx.globalAlpha = 0.15 * (1 - j / 19) * Math.min(1, height - j);
-          ctx.fill();
+          segment(x - step * 0.4, base + (j + 0.42) * unit, step * 0.8, 0.82 * unit, unit * 0.24);
         }
       }
       ctx.globalAlpha = 1;
