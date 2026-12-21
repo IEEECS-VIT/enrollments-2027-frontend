@@ -105,3 +105,77 @@ test("network errors return a usable error without exposing internals", async t 
   assert.equal(res.status, 502);
   assert.doesNotMatch(await res.text(), /internal/);
 });
+
+function setRelaySecret(t, value) {
+  const previous = process.env.PORTAL_RELAY_SECRET;
+  if (value === null) delete process.env.PORTAL_RELAY_SECRET;
+  else process.env.PORTAL_RELAY_SECRET = value;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PORTAL_RELAY_SECRET;
+    else process.env.PORTAL_RELAY_SECRET = previous;
+  });
+}
+
+function callWith(headers, method = "GET", path = "config") {
+  const req = new Request("http://localhost/api/portal/" + path, {
+    method, headers: { Authorization: "Bearer fixture", ...headers },
+  });
+  return routes[method](req, { params: Promise.resolve({ path: path.split("/") }) });
+}
+
+test("with a relay secret, the secret and the student's IP go upstream", async t => {
+  useApiUrl(t);
+  setRelaySecret(t, "  relay-fixture  ");
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
+  await callWith({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.1" });
+  let sent = upstream.mock.calls.at(-1).arguments[1].headers;
+  assert.equal(sent.get("X-Relay-Secret"), "relay-fixture");
+  assert.equal(sent.get("X-Client-IP"), "203.0.113.7");
+
+  await callWith({ "x-forwarded-for": " 2001:db8::1 , 10.0.0.1" });
+  sent = upstream.mock.calls.at(-1).arguments[1].headers;
+  assert.equal(sent.get("X-Client-IP"), "2001:db8::1");
+});
+
+test("an invalid or missing student IP is omitted but the secret is still sent", async t => {
+  useApiUrl(t);
+  setRelaySecret(t, "relay-fixture");
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
+  for (const headers of [{}, { "x-real-ip": "not-an-ip" }, { "x-forwarded-for": "evil, 203.0.113.7" }]) {
+    await callWith(headers);
+    const sent = upstream.mock.calls.at(-1).arguments[1].headers;
+    assert.equal(sent.get("X-Relay-Secret"), "relay-fixture");
+    assert.equal(sent.has("X-Client-IP"), false);
+  }
+});
+
+test("without a relay secret nothing extra is sent, and client copies are never forwarded", async t => {
+  useApiUrl(t);
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
+  const spoofed = {
+    "x-relay-secret": "forged", "x-client-ip": "192.0.2.9", "x-forwarded-for": "192.0.2.9", "x-real-ip": "192.0.2.9",
+  };
+  for (const secret of [null, "", "   "]) {
+    setRelaySecret(t, secret);
+    await callWith(spoofed);
+    const sent = upstream.mock.calls.at(-1).arguments[1].headers;
+    for (const name of ["X-Relay-Secret", "X-Client-IP", "X-Forwarded-For", "X-Real-IP"]) assert.equal(sent.has(name), false);
+  }
+
+  setRelaySecret(t, "relay-fixture");
+  await callWith({ "x-relay-secret": "forged", "x-client-ip": "192.0.2.9" });
+  const sent = upstream.mock.calls.at(-1).arguments[1].headers;
+  assert.equal(sent.get("X-Relay-Secret"), "relay-fixture");
+  assert.equal(sent.has("X-Client-IP"), false);
+  assert.equal(sent.has("X-Forwarded-For"), false);
+});
+
+test("rate limiting passes through with its Retry-After header", async t => {
+  useApiUrl(t);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ detail: "rate_limited" }, { status: 429, headers: { "Retry-After": "17" } }));
+  const res = await callWith({});
+  assert.equal(res.status, 429);
+  assert.equal(res.headers.get("Retry-After"), "17");
+  assert.equal((await res.json()).detail, "rate_limited");
+});

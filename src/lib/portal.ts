@@ -71,6 +71,9 @@ export async function request<T>(path: string, method = "GET", data?: object, to
     if (response.status === 404 && path === "applications") {
       throw new PortalError(404, "The enrollment service returned 404 Not Found for /applications. Please retry later.");
     }
+    if (response.status === 429) {
+      throw new PortalError(429, "Too many requests. Please wait a moment and try again.");
+    }
     throw new PortalError(response.status, response.status === 401
       ? "Your session expired. Sign in again." : reason || "The request was declined. Refresh and try again.");
   }
