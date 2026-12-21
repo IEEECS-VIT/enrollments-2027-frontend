@@ -1,10 +1,10 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { EnrollBackdrop } from "@/components/enroll/EnrollBackdrop";
 import { useApplications } from "@/components/enroll/useApplications";
-import { getProfile, subscribeSession } from "@/lib/auth";
+import { getProfile, isUnverified, retryVerification, subscribeSession } from "@/lib/auth";
 import { ROUTES } from "@/lib/siteConfig";
 import { catalogue } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
@@ -53,7 +53,9 @@ function Selections() {
 
 export default function ProfilePage() {
   const profile = useSyncExternalStore(subscribeSession, getProfile, () => null);
+  const unverified = useSyncExternalStore(subscribeSession, isUnverified, () => false);
   const { user } = usePortal();
+  const [retrying, setRetrying] = useState(false);
   const signedIn = user && profile;
   return (
     <>
@@ -73,12 +75,28 @@ export default function ProfilePage() {
               <h2>Domains &amp; subdomains</h2>
               <Selections />
             </>
+          ) : user && unverified ? (
+            <p className="mt-8" role="alert">
+              Couldn’t confirm your account with the enrollment service.{" "}
+              <button
+                className="cursor-pointer font-bold underline disabled:cursor-wait"
+                disabled={retrying}
+                onClick={async () => {
+                  setRetrying(true);
+                  try { await retryVerification(); } finally { setRetrying(false); }
+                }}
+              >
+                {retrying ? "Retrying…" : "Retry"}
+              </button>
+            </p>
           ) : (
             <p className="mt-8">Log in to see your account details and domain selections.</p>
           )}
-          <Link className={s.action} href={signedIn ? ROUTES.ENROLL : ROUTES.LOGIN}>
-            {signedIn ? "Go to Enroll" : "Log in"} <span aria-hidden="true">→</span>
-          </Link>
+          {!(user && unverified) && (
+            <Link className={s.action} href={signedIn ? ROUTES.ENROLL : ROUTES.LOGIN}>
+              {signedIn ? "Go to Enroll" : "Log in"} <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </div>
       </section>
     </>

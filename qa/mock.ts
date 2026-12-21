@@ -14,6 +14,8 @@ const listeners = new Set<() => void>();
 export const getSession = () =>
   typeof window !== "undefined" && sessionStorage.getItem("lab.guest") !== "yes" ? student : null;
 export const isSignedIn = () => !!getSession();
+export const isUnverified = () => false;
+export async function retryVerification() {}
 export function subscribeSession(fn: () => void) {
   listeners.add(fn);
   return () => {
@@ -182,11 +184,13 @@ export async function request<T>(
     const brief = app.domain_code === "tech" ? "Submit your GitHub repository with setup instructions."
       : app.domain_code === "design" ? "Submit a public Figma link to your work."
       : "Prepare for a group discussion. Sample booking only.";
-    const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined }];
+    const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
+    // Like the backend: the deadline is the sum of the timed questions' seconds.
+    const budget = prompts.reduce((sum, q) => sum + (q.timed ? q.time_seconds : 0), 0) * 1000;
     app.attempts[n] ??= {
       started_at: new Date().toISOString(),
-      expires_at: timed
-        ? new Date(Date.now() + (sessionStorage.getItem("lab.short") ? 5000 : 300000)).toISOString()
+      expires_at: budget
+        ? new Date(Date.now() + (sessionStorage.getItem("lab.short") ? 5000 : budget)).toISOString()
         : null,
       questions: Object.fromEntries(
         prompts.map((q, i) => [
@@ -195,7 +199,8 @@ export async function request<T>(
             question: q.prompt,
             type: q.options ? "mcq" : "subjective",
             options: q.options,
-            timed,
+            timed: q.timed,
+            time_seconds: q.timed ? q.time_seconds : null,
           },
         ]),
       ),
@@ -206,7 +211,9 @@ export async function request<T>(
   if (action === "respond" && app.attempts[n]) {
     const { question_id, response } = data as { question_id: string; response: string };
     const end = app.attempts[n].expires_at;
-    if (end && Date.now() >= Date.parse(end)) throw new PortalError(409, "Time expired.");
+    // Like the backend, the deadline applies to timed questions only.
+    if (end && app.attempts[n].questions[question_id]?.timed && Date.now() >= Date.parse(end))
+      throw new PortalError(409, "Time expired.");
     if (answers[question_id] && (active === 1 || method !== "PUT"))
       throw new PortalError(409, "Already answered.");
     if (method === "PUT" && !answers[question_id]) throw new PortalError(404, "Response not found.");

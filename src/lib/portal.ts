@@ -30,6 +30,23 @@ export type SavedResponse = {
   last_modified_at: string;
 };
 
+// Only a final decision counts as a result. Anything else, such as a result
+// still being graded ("pending"), is shown as not published yet.
+export function decided(result: Result | null | undefined): Result | null {
+  const status = typeof result?.status === "string" ? result.status.toLowerCase() : "";
+  return result && (status === "qualified" || status === "disqualified") ? result : null;
+}
+
+export function withDecidedResults(dashboard: Dashboard): Dashboard {
+  return {
+    ...dashboard,
+    applications: (dashboard.applications ?? []).map(app => ({
+      ...app,
+      rounds: (app.rounds ?? []).map(round => ({ ...round, result: decided(round.result) })),
+    })),
+  };
+}
+
 export class PortalError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
