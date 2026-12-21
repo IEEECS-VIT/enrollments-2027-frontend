@@ -14,13 +14,6 @@ export function HeaderControls() {
   const { playing, volume, setVolume, toggle } = useMusic();
   return (
     <div className={s.sound} data-audio={playing}>
-      <Link className={s.profile} href={ROUTES.PROFILE} aria-label="My profile" title="My profile">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <circle cx="12" cy="12" r="10" />
-          <circle cx="12" cy="9" r="3.2" />
-          <path d="M5 19a7.5 7.5 0 0 1 14 0" />
-        </svg>
-      </Link>
       {signedIn ? (
         <>
           <button type="button" className={s.toggle} onClick={toggle} aria-label={playing ? "Pause sound" : "Play sound"}>
@@ -46,6 +39,13 @@ export function HeaderControls() {
           >
             Log out
           </button>
+          <Link className={s.profile} href={ROUTES.PROFILE} aria-label="My profile" title="My profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="9" r="3.2" />
+              <path d="M5 19a7.5 7.5 0 0 1 14 0" />
+            </svg>
+          </Link>
         </>
       ) : (
         <Link className={s.account} href={ROUTES.LOGIN} prefetch={false}>Log in</Link>
