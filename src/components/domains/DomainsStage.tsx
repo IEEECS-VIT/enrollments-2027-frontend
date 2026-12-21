@@ -432,6 +432,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
     <section
       ref={rootRef}
       aria-label="Domains"
+      data-domain-open={openSlot !== null}
       onPointerDown={beginTouch}
       onPointerMove={moveTouch}
       onPointerUp={finishTouch}
@@ -442,7 +443,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
     >
 
       <h1
-        className="pointer-events-none absolute z-[1000] uppercase leading-[0.85]"
+        className={`pointer-events-none absolute z-[1000] uppercase leading-[0.85] ${openSlot !== null ? "max-md:invisible" : ""}`}
         style={{
           top: "5%",
           left: "5%",

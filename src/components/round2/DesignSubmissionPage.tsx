@@ -323,10 +323,10 @@ export function DesignSubmissionPage() {
                         updateDraft({ figmaUrl: e.target.value, ...(formError ? { formError: null } : {}) });
                       }}
                       onBlur={() => updateDraft({ figmaTouched: true })}
-                      placeholder="https://www.figma.com/design/AbCdEf123456/Project-Name"
+                      placeholder="https://figma.com/design/..."
                       aria-invalid={showFigmaError ? "true" : undefined}
                       aria-describedby="design-figma-feedback"
-                      className={`w-full border-2 bg-white px-4 py-3.5 text-base font-semibold text-[#111111] placeholder:font-normal placeholder:text-[#111111]/40 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                      className={`w-full border-2 bg-white px-4 py-3.5 text-base font-semibold text-[#111111] placeholder:font-normal placeholder:text-[#111111]/60 focus-visible:outline-2 focus-visible:outline-offset-2 ${
                         showFigmaError
                           ? "border-[#D7261E] bg-[#FEF2F2] focus-visible:outline-[#D7261E]"
                           : figmaValid

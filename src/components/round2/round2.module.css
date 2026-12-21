@@ -3,6 +3,7 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  padding-bottom: 9rem;
 }
 
 .stage svg text {
