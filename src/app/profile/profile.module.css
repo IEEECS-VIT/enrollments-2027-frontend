@@ -1,0 +1,98 @@
+.stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(36px, 6vh, 80px) 5% 124px;
+  font-size: clamp(16px, 1.3vw, 21px);
+}
+.sheet {
+  position: relative;
+  width: min(100%, 760px);
+  min-width: 0;
+  padding: clamp(24px, 4vw, 56px);
+  border: 2px solid;
+  box-shadow: 6px 7px 0 #111;
+  background: #fff9ec url("/landingPage/grain.svg");
+  background-blend-mode: soft-light;
+  overflow-wrap: anywhere;
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  width: 24%;
+  height: 32px;
+  top: -16px;
+  left: 38%;
+  background: #e9dca8cc;
+  rotate: -3deg;
+}
+.record {
+  width: clamp(48px, 7vw, 84px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff9ec 5%, #111 6% 8%, #ffc623 9% 34%, transparent 35%),
+    repeating-radial-gradient(circle, #111 0 3px, #333 3px 4px);
+  border: 2px solid;
+}
+.sheet h1 {
+  font-size: clamp(32px, 6vw, 76px);
+  font-weight: 800;
+  font-variation-settings: "wdth" 75;
+  text-transform: uppercase;
+  line-height: .95;
+  letter-spacing: -.035em;
+}
+.details {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1rem;
+  margin-block: 2rem;
+  padding-block: 1.25rem;
+  border-block: 2px solid;
+}
+.details dt {
+  font: 800 .8rem var(--font-bricolage), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-bottom: .3rem;
+}
+.sheet h2 {
+  font-weight: 800;
+  font-size: 1.35em;
+  margin-bottom: .65rem;
+}
+.row {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1rem;
+  padding-block: .75rem;
+  border-bottom: 1px dashed #1117;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding: .65rem 1.1rem;
+  background: #ffc623;
+  border: 2px solid;
+  box-shadow: 3px 3px #111;
+  font: 800 1rem var(--font-bricolage), sans-serif;
+}
+.action:hover {
+  translate: 2px 2px;
+  box-shadow: 1px 1px #111;
+}
+.sheet :focus-visible {
+  outline: 3px solid;
+  outline-offset: 5px;
+}
+@media (max-width: 600px) {
+  .details, .row { grid-template-columns: 1fr; }
+  .row { gap: .2rem; }
+  .row dd { padding-left: 1.5rem; }
+  .details { margin-block: 1.25rem; }
+}

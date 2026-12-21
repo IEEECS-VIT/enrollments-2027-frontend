@@ -33,18 +33,7 @@ export function matchApplicationsForBay(
   });
 }
 
-export function subdomainCodeToTrackId(code: string): string {
-  const norm = code.toUpperCase();
-  if (norm === "WEB") return "web";
-  if (norm === "AIML" || norm === "AI/ML" || norm === "AI_ML") return "aiml";
-  if (norm === "CC") return "cc";
-  if (norm === "APP") return "app";
-  if (norm === "UIUX" || norm === "UI/UX" || norm === "UI_UX") return "uiux";
-  if (norm === "VIDEO" || norm === "VIDEO_EDITING") return "video";
-  if (norm === "PNM") return "pnm";
-  if (norm === "EVENTS") return "events";
-  return norm.toLowerCase();
-}
+export { subdomainCodeToTrackId } from "@/lib/subdomains";
 
 export function extractUrlsFromText(
   text: string,

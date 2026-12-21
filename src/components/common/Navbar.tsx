@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
+import { DISCORD_URL, NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { isDomainSlide, wipeTo } from "./PageWipe";
 import { useRef, useState } from "react";
@@ -71,6 +71,11 @@ export function Navbar() {
               </li>
             );
           })}
+          <li>
+            <a className={s.link} href={DISCORD_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+              Discord<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </li>
         </ul>
       </nav>
       <HeaderControls />

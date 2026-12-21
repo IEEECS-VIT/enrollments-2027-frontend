@@ -13,7 +13,7 @@ interface TaskDevicePanelProps {
   open: boolean;
   onToggle: () => void;
   activeTrackId: string;
-  onTrackChange: (trackId: string) => void;
+  onTrackChange?: (trackId: string) => void;
   verified?: boolean;
   actionLabelClosed: string;
   actionLabelOpen: string;
@@ -100,11 +100,11 @@ export function TaskDevicePanel({
               style={{ backgroundColor: verified ? "#22C55E" : open ? "#F7DE55" : config.ink }}
               aria-hidden="true"
             />
-            <span className="font-chip text-[11px] tracking-[0.18em] text-[#111111]">
+            <span className="font-display text-xs font-bold tracking-wide text-[#111111]">
               {config.deviceCode}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-chip text-[10px] tracking-[0.16em] text-[#111111]/75">
+          <div className="flex flex-wrap items-center gap-3 font-display text-xs font-bold tracking-wide text-[#111111]/75">
             <span>{config.deviceSpec}</span>
             <span className="hidden sm:inline">/</span>
             <span className="hidden sm:inline">{config.deviceSerial}</span>
@@ -143,7 +143,7 @@ export function TaskDevicePanel({
           </div>
 
           <div className="flex flex-col items-start">
-            <p className="font-chip text-[11px] tracking-[0.2em] text-[#111111]/65">
+            <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               ROUND 2 BRIEF / {config.parentDomain}
             </p>
             <h2
@@ -158,19 +158,19 @@ export function TaskDevicePanel({
 
             <dl className="mt-5 grid w-full grid-cols-2 gap-x-6 gap-y-3 border-y-2 border-dashed border-[#111111]/40 py-3.5 text-sm">
               <div>
-                <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">LABEL</dt>
+                <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">LABEL</dt>
                 <dd className="mt-0.5 text-xs font-semibold text-[#111111] sm:text-sm">
                   {config.taskFileLabel}
                 </dd>
               </div>
               {formattedDeadline ? (
                 <div>
-                  <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">CLOSES</dt>
+                  <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">CLOSES</dt>
                   <dd className="mt-0.5 font-semibold text-[#111111]">{formattedDeadline}</dd>
                 </div>
               ) : (
                 <div>
-                  <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">TRACKS</dt>
+                  <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">TRACKS</dt>
                   <dd className="mt-0.5 text-xs font-semibold text-[#111111] sm:text-sm">
                     {config.tracks.map((t) => t.label).join(" · ")}
                   </dd>
@@ -183,7 +183,7 @@ export function TaskDevicePanel({
                 type="button"
                 onClick={handleToggle}
                 aria-expanded={open}
-                className="inline-flex cursor-pointer items-center gap-3 border-2 border-[#111111] px-5 py-3 font-chip text-xs tracking-[0.16em] text-[#FAF6F3] shadow-[4px_4px_0_#111111] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
+                className="inline-flex cursor-pointer items-center gap-3 border-2 border-[#111111] px-5 py-3 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[4px_4px_0_#111111] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
                 style={{ backgroundColor: open ? "#111111" : config.ink }}
               >
                 <span aria-hidden="true" className="text-sm leading-none">
@@ -204,11 +204,11 @@ export function TaskDevicePanel({
                 style={{ backgroundColor: config.inkSoft }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-chip text-[10px] tracking-[0.18em] text-[#111111]">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]">
                     YOUR ASSIGNED PROMPT
                   </p>
                   {attemptStartedAt && Number.isFinite(Date.parse(attemptStartedAt)) && (
-                    <span className="font-chip text-[10px] tracking-[0.1em] text-[#111111]/65">
+                    <span className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
                       OPENED{" "}
                       {new Date(attemptStartedAt).toLocaleTimeString("en-IN", {
                         hour: "2-digit",
@@ -218,7 +218,7 @@ export function TaskDevicePanel({
                   )}
                 </div>
                 {attemptLoading ? (
-                  <p className="mt-2 font-chip text-xs text-[#111111]/70">Loading task prompt...</p>
+                  <p className="mt-2 font-display text-sm font-bold tracking-wide text-[#111111]/70">Loading task prompt...</p>
                 ) : (
                   <div className="mt-2.5 space-y-2.5">
                     {attemptQuestions.map(([qId, q]) => {
@@ -236,7 +236,7 @@ export function TaskDevicePanel({
                                   href={link.url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1.5 border border-[#111111] bg-[#F7DE55] px-2.5 py-1 font-chip text-[10px] tracking-[0.1em] text-[#111111] hover:bg-[#111111] hover:text-[#F7DE55]"
+                                  className="inline-flex items-center gap-1.5 border border-[#111111] bg-[#F7DE55] px-2.5 py-1 font-display text-xs font-bold tracking-wide text-[#111111] hover:bg-[#111111] hover:text-[#F7DE55]"
                                 >
                                   <span>{link.kind}</span>
                                   <span>{link.label} ↗</span>
@@ -252,13 +252,13 @@ export function TaskDevicePanel({
               </div>
             )}
 
-            {/* Track Tabs */}
-            <div
+            {/* Enrolled students switch tracks through ApplicationSwitcher. */}
+            {onTrackChange && <div
               role="tablist"
               aria-label={`${config.name} tracks`}
               className="flex flex-wrap items-center gap-2 border-b-2 border-[#111111] bg-[#EEE6D8] px-5 py-3"
             >
-              <span className="mr-2 font-chip text-[10px] tracking-[0.18em] text-[#111111]/65">
+              <span className="mr-2 font-display text-xs font-bold tracking-wide text-[#111111]/65">
                 SELECT TRACK:
               </span>
               {config.tracks.map((track) => {
@@ -273,7 +273,7 @@ export function TaskDevicePanel({
                       getDriveSound().tick();
                       onTrackChange(track.id);
                     }}
-                    className={`cursor-pointer border-2 border-[#111111] px-3.5 py-1.5 font-chip text-[11px] tracking-[0.12em] transition-transform ${
+                    className={`cursor-pointer border-2 border-[#111111] px-3.5 py-1.5 font-display text-xs font-bold tracking-wide transition-transform ${
                       selected
                         ? "-translate-y-0.5 bg-[#111111] text-[#F7DE55] shadow-[2px_2px_0_#111111]"
                         : "bg-[#F7F3EA] text-[#111111] hover:bg-[#F7DE55]"
@@ -283,7 +283,7 @@ export function TaskDevicePanel({
                   </button>
                 );
               })}
-            </div>
+            </div>}
 
             {/* Brief Content */}
             <div
@@ -305,7 +305,7 @@ export function TaskDevicePanel({
                   {activeTrack.summary}
                 </p>
 
-                <h4 className="mt-6 font-chip text-[11px] tracking-[0.18em] text-[#111111]/70">
+                <h4 className="mt-6 font-display text-xs font-bold tracking-wide text-[#111111]/70">
                   WHAT TO EXPECT
                 </h4>
                 <ul className="mt-3 space-y-2.5">
@@ -329,13 +329,13 @@ export function TaskDevicePanel({
                   {config.taskPdfUrl && (
                     <div className="border-2 border-[#111111] bg-[#FAF6F3]">
                       <div className="flex items-center justify-between border-b-2 border-[#111111] bg-[#111111] px-3 py-2 text-[#FAF6F3]">
-                        <span className="font-chip text-[10px] tracking-[0.12em]">
+                        <span className="font-display text-xs font-bold tracking-wide">
                           {config.taskFileLabel}
                         </span>
                         <button
                           type="button"
                           onClick={() => setPdfExpanded((v) => !v)}
-                          className="cursor-pointer font-chip text-[10px] text-[#F7DE55] underline"
+                          className="cursor-pointer font-display text-xs font-bold tracking-wide text-[#F7DE55] underline"
                         >
                           {pdfExpanded ? "COMPACT" : "EXPAND"}
                         </button>
@@ -353,7 +353,7 @@ export function TaskDevicePanel({
                       href={config.taskExternalUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex w-fit border-2 border-[#111111] bg-[#F7DE55] px-4 py-2 font-chip text-[10px] tracking-[0.14em] text-[#111111] hover:bg-[#111111] hover:text-[#F7DE55]"
+                      className="inline-flex w-fit border-2 border-[#111111] bg-[#F7DE55] px-4 py-2 font-display text-xs font-bold tracking-wide text-[#111111] hover:bg-[#111111] hover:text-[#F7DE55]"
                     >
                       OPEN TASK DRIVE ↗
                     </a>
@@ -361,7 +361,7 @@ export function TaskDevicePanel({
 
                   {(activeTrack.resources.length > 0 || promptLinks.length > 0) && (
                     <div>
-                      <p className="font-chip text-[11px] tracking-[0.18em] text-[#111111]/70">
+                      <p className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
                         ATTACHED LINKS
                       </p>
                       <ul className="mt-2.5 divide-y divide-dashed divide-[#111111]/30 border-y border-dashed border-[#111111]/30">
@@ -374,7 +374,7 @@ export function TaskDevicePanel({
                               className="flex items-center justify-between gap-2 px-1 py-2.5 text-sm font-semibold text-[#111111] transition-colors hover:bg-[#F7DE55]/45"
                             >
                               <span className="flex items-center gap-2">
-                                <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-chip text-[9px] tracking-[0.12em]">
+                                <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-display text-xs font-bold tracking-wide">
                                   {res.kind}
                                 </span>
                                 {res.label}
@@ -392,7 +392,7 @@ export function TaskDevicePanel({
                               className="flex items-center justify-between gap-2 px-1 py-2.5 text-sm font-semibold text-[#111111] transition-colors hover:bg-[#F7DE55]/45"
                             >
                               <span className="flex items-center gap-2">
-                                <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-chip text-[9px] tracking-[0.12em]">
+                                <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-display text-xs font-bold tracking-wide">
                                   {res.kind}
                                 </span>
                                 {res.label}

@@ -16,11 +16,11 @@ interface MediaNavStripProps {
 /** Drive-bay navigation strip to switch between all Round 2 domain pages. */
 export function MediaNavStrip({ active }: MediaNavStripProps) {
   return (
-    <nav aria-label="Round 2 domain bays" className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+    <nav aria-label="Round 2 domain bays" className="flex flex-wrap items-center gap-1.5 ">
       <Link
         href="/round-2"
         aria-current={active === "hub" ? "page" : undefined}
-        className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 border-2 border-[#111111] px-2.5 py-1.5 font-chip text-[10px] tracking-[0.12em] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
+        className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 border-2 border-[#111111] px-2.5 py-1.5 font-display text-xs font-bold tracking-wide transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
           active === "hub"
             ? "bg-[#111111] text-[#FAF6F3] shadow-[3px_3px_0_#F7DE55]"
             : "bg-[#F7F3EA] text-[#111111] hover:-translate-y-0.5 hover:bg-[#F7DE55]"
@@ -36,7 +36,7 @@ export function MediaNavStrip({ active }: MediaNavStripProps) {
             key={domain.id}
             href={domain.route}
             aria-current={isCurrent ? "page" : undefined}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 border-2 border-[#111111] px-2.5 py-1.5 font-chip text-[10px] tracking-[0.12em] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 border-2 border-[#111111] px-2.5 py-1.5 font-display text-xs font-bold tracking-wide transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
               isCurrent
                 ? "text-[#FAF6F3] shadow-[3px_3px_0_#111111]"
                 : "bg-[#F7F3EA] text-[#111111] hover:-translate-y-0.5"

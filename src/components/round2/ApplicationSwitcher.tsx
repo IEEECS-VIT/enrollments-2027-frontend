@@ -24,7 +24,7 @@ export function ApplicationSwitcher({
       aria-label="Switch application"
       className="flex flex-wrap items-center gap-2 border-2 border-[#111111] bg-[#FAF6F3] px-4 py-2.5 shadow-[4px_4px_0_#111111]"
     >
-      <span className="font-chip text-[10px] tracking-[0.16em] text-[#111111]/70">
+      <span className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
         SELECT APPLICATION:
       </span>
       {applications.map((app) => {
@@ -35,7 +35,7 @@ export function ApplicationSwitcher({
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(app.id)}
-            className={`cursor-pointer border-2 border-[#111111] px-3 py-1 font-chip text-[11px] tracking-[0.12em] transition-transform ${
+            className={`cursor-pointer border-2 border-[#111111] px-3 py-1 font-display text-xs font-bold tracking-wide transition-transform ${
               active
                 ? "-translate-y-0.5 text-[#FAF6F3] shadow-[2px_2px_0_#111111]"
                 : "bg-[#EEE6D8] text-[#111111] hover:bg-[#F7DE55]"

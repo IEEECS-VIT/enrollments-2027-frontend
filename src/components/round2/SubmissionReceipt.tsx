@@ -48,7 +48,7 @@ export function SubmissionReceipt({
       <div className="p-6 md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-dashed border-[#111111]/45 pb-5">
           <div>
-            <p className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/65">
+            <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               SUBMISSION RECEIPT · IEEE-CS VIT · {config.deviceSerial}
             </p>
             <h3
@@ -63,7 +63,7 @@ export function SubmissionReceipt({
             </p>
           </div>
           <span
-            className={`${styles.stampIn} inline-block border-4 px-4 py-2 font-chip text-sm font-bold tracking-[0.2em]`}
+            className={`${styles.stampIn} inline-block border-4 px-4 py-2 font-display text-sm font-bold tracking-[0.2em]`}
             style={{ borderColor: config.ink, color: config.ink }}
           >
             {stampText}
@@ -72,21 +72,21 @@ export function SubmissionReceipt({
 
         <dl className="mt-6 grid gap-5 sm:grid-cols-2">
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">TRACK</dt>
+            <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">TRACK</dt>
             <dd className="mt-1 text-base font-bold text-[#111111]">
               {config.name} / {trackLabel}
             </dd>
           </div>
           <div>
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">STATUS</dt>
+            <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">STATUS</dt>
             <dd className="mt-1">
-              <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-chip text-[10px] tracking-[0.12em] text-[#14532D]">
+              <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-display text-xs font-bold tracking-wide text-[#14532D]">
                 SAVED ON SERVER
               </span>
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">
+            <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
               {primaryFieldLabel}
             </dt>
             <dd className="mt-1">
@@ -108,13 +108,13 @@ export function SubmissionReceipt({
 
           {parsed.otherLinks.length > 0 && (
             <div className="sm:col-span-2">
-              <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">
+              <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
                 OTHER ATTACHED LINKS ({parsed.otherLinks.length})
               </dt>
               <dd className="mt-2 space-y-1.5">
                 {parsed.otherLinks.map((lnk) => (
                   <div key={lnk.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-chip text-[9px]">
+                    <span className="border border-[#111111] bg-[#EEE6D8] px-1.5 py-0.5 font-display text-xs font-bold tracking-wide">
                       {lnk.kind}
                     </span>
                     <span className="font-semibold text-[#111111]">{lnk.label || "Attachment"}:</span>
@@ -134,7 +134,7 @@ export function SubmissionReceipt({
 
           {parsed.notes && (
             <div className="sm:col-span-2">
-              <dt className="font-chip text-[10px] tracking-[0.18em] text-[#111111]/60">NOTES</dt>
+              <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">NOTES</dt>
               <dd className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#111111]/85">
                 {parsed.notes}
               </dd>
@@ -148,7 +148,7 @@ export function SubmissionReceipt({
               <button
                 type="button"
                 onClick={onEdit}
-                className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-5 py-2.5 font-chip text-xs tracking-[0.16em] text-[#FAF6F3] shadow-[3px_3px_0_#F7DE55] transition-transform hover:-translate-y-0.5"
+                className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-5 py-2.5 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[3px_3px_0_#F7DE55] transition-transform hover:-translate-y-0.5"
               >
                 EDIT SUBMISSION
               </button>
@@ -157,7 +157,7 @@ export function SubmissionReceipt({
               </span>
             </>
           ) : (
-            <span className="font-chip text-[10px] tracking-[0.14em] text-[#111111]/65">
+            <span className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               SUBMISSIONS ARE NOW LOCKED
             </span>
           )}

@@ -90,9 +90,6 @@ export function TechSubmissionPage() {
   const handleToggleDevice = () => {
     const next = !deviceOpen;
     setDeviceOpen(next);
-    if (next && !session.attempt && session.canWrite) {
-      void session.refreshAttempt();
-    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -152,12 +149,12 @@ export function TechSubmissionPage() {
   return (
     <section
       aria-label="Tech Round 2 submission"
-      className={`${styles.stage} ${styles.blueprintStage} min-h-[calc(100dvh-var(--navbar-height))] px-4 pb-24 pt-8 sm:px-8 lg:px-12 lg:pt-10`}
+      className={`${styles.stage} min-h-[calc(100dvh-var(--navbar-height))] px-4 pb-24 pt-8 sm:px-8 lg:px-12 lg:pt-10`}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-chip text-[10px] tracking-[0.2em] text-[#5B3DF5]">
+            <p className="font-display text-xs font-bold tracking-wide text-[#5B3DF5]">
               IEEE-CS VIT · BAY 01
             </p>
             <h1
@@ -196,7 +193,7 @@ export function TechSubmissionPage() {
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
-          onTrackChange={(next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+          onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
           verified={repoValid || Boolean(saved)}
           actionLabelClosed="OPEN DRIVE & VIEW TASK"
           actionLabelOpen="CLOSE DRIVE LID"
@@ -222,7 +219,7 @@ export function TechSubmissionPage() {
         </TaskDevicePanel>
 
         {session.loading && (
-          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-chip text-xs tracking-[0.14em] text-[#111111]/75 shadow-[6px_7px_0_#111111]">
+          <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-display text-sm font-bold tracking-wide text-[#111111]/75 shadow-[6px_7px_0_#111111]">
             Loading your Round 2 status...
           </div>
         )}
@@ -231,7 +228,7 @@ export function TechSubmissionPage() {
           <Round2ResultCard result={session.result} domainName={CONFIG.name} accentInk={CONFIG.ink} />
         )}
 
-        {!session.loading && session.gate && (
+        {!session.loading && !session.result && session.gate && (
           <Round2GateCard
             gate={session.gate}
             errorMessage={session.errorMessage || undefined}
@@ -271,10 +268,10 @@ export function TechSubmissionPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111111] bg-[#181A1F] px-5 py-3.5 text-[#FAF6F3]">
               <div className="flex items-center gap-3">
-                <span className="font-chip text-xs tracking-[0.18em]">
+                <span className="font-display text-sm font-bold tracking-wide">
                   {saved ? "UPDATE YOUR SUBMISSION" : "SUBMIT YOUR PROJECT"}
                 </span>
-                <span className="hidden font-chip text-[10px] tracking-[0.14em] text-[#FAF6F3]/60 sm:inline">
+                <span className="hidden font-display text-xs font-bold tracking-wide text-[#FAF6F3]/60 sm:inline">
                   / GITHUB REPO ONLY
                 </span>
               </div>
@@ -295,7 +292,7 @@ export function TechSubmissionPage() {
                   ))}
                 </span>
                 <span
-                  className="font-chip text-[10px] tracking-[0.14em]"
+                  className="font-display text-xs font-bold tracking-wide"
                   style={{
                     color: repoValid ? "#86EFAC" : showRepoError ? "#FCA5A5" : "#F7DE55",
                   }}
@@ -311,7 +308,7 @@ export function TechSubmissionPage() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <label
                       htmlFor="tech-github-url"
-                      className="font-chip text-[11px] tracking-[0.18em] text-[#111111]"
+                      className="font-display text-xs font-bold tracking-wide text-[#111111]"
                     >
                       GITHUB REPOSITORY LINK *
                     </label>
@@ -346,7 +343,7 @@ export function TechSubmissionPage() {
                   <div id="tech-github-feedback" className="mt-2 min-h-[1.5rem]" aria-live="polite">
                     {repoValid ? (
                       <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#14532D]">
-                        <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-chip text-[10px] tracking-[0.12em]">
+                        <span className="border border-[#14532D] bg-[#DCFCE7] px-2 py-0.5 font-display text-xs font-bold tracking-wide">
                           VERIFIED
                         </span>
                         <span>
@@ -382,7 +379,7 @@ export function TechSubmissionPage() {
                 <div>
                   <label
                     htmlFor="tech-notes"
-                    className="font-chip text-[11px] tracking-[0.18em] text-[#111111]"
+                    className="font-display text-xs font-bold tracking-wide text-[#111111]"
                   >
                     IMPLEMENTATION NOTES (OPTIONAL)
                   </label>
@@ -404,7 +401,7 @@ export function TechSubmissionPage() {
 
                 {writing && (
                   <div className="space-y-1.5" role="status">
-                    <div className="flex justify-between font-chip text-[10px] tracking-[0.16em] text-[#111111]">
+                    <div className="flex justify-between font-display text-xs font-bold tracking-wide text-[#111111]">
                       <span>{saved ? "SAVING CHANGES..." : "SUBMITTING..."}</span>
                       <span>SATA 6Gb/s</span>
                     </div>
@@ -418,7 +415,7 @@ export function TechSubmissionPage() {
                   <button
                     type="submit"
                     disabled={writing}
-                    className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-7 py-3.5 font-chip text-xs tracking-[0.18em] text-[#FAF6F3] shadow-[5px_5px_0_#5B3DF5] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]"
+                    className="cursor-pointer border-2 border-[#111111] bg-[#111111] px-7 py-3.5 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[5px_5px_0_#5B3DF5] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]"
                   >
                     {writing
                       ? saved
@@ -432,7 +429,7 @@ export function TechSubmissionPage() {
                     <button
                       type="button"
                       onClick={() => updateDraft({ editing: false, formError: null })}
-                      className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-4 py-3 font-chip text-[10px] tracking-[0.14em] hover:bg-[#F7DE55]"
+                      className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-4 py-3 font-display text-xs font-bold tracking-wide hover:bg-[#F7DE55]"
                     >
                       CANCEL
                     </button>
@@ -446,10 +443,10 @@ export function TechSubmissionPage() {
 
               <aside className="flex flex-col justify-between gap-6 border-t-2 border-dashed border-[#111111]/35 pt-6 lg:border-l-2 lg:border-t-0 lg:pl-7 lg:pt-0">
                 <div>
-                  <p className="font-chip text-[11px] tracking-[0.18em] text-[#111111]/70">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
                     SUBMISSION GUIDELINES
                   </p>
-                  <p className="mt-2 border-2 border-[#111111] bg-[#181A1F] p-3 font-chip text-[10px] leading-relaxed text-[#F7DE55]">
+                  <p className="mt-2 border-2 border-[#111111] bg-[#181A1F] p-3 font-display text-xs font-bold tracking-wide leading-relaxed text-[#F7DE55]">
                     github.com/&lt;owner&gt;/&lt;repo&gt;
                   </p>
                   <ul className="mt-4 space-y-2.5 text-xs leading-snug text-[#111111]/85">
@@ -473,7 +470,7 @@ export function TechSubmissionPage() {
                 </div>
 
                 <div className="border-2 border-[#111111] bg-[#EAE6FF] p-4">
-                  <p className="font-chip text-[10px] tracking-[0.16em] text-[#38229E]">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#38229E]">
                     PRO TIP · IEEE-CS
                   </p>
                   <p className="mt-1.5 text-sm leading-snug text-[#111111]">
