@@ -17,6 +17,7 @@
 .navbar[data-pinned="true"] {
   position: sticky;
   top: 0;
+  background: #ebe6de;
 }
 .navbar[data-dark="true"] {
   background: linear-gradient(#111d, #1119 75%, transparent);
@@ -71,6 +72,8 @@
     display: none;
     position: absolute;
     inset: 100% 4% auto;
+    max-height: calc(100dvh - var(--navbar-height) - 12px);
+    overflow-y: auto;
     color: #111;
     text-shadow: none;
     background: #fff6e6 url("/landingPage/grain.svg");

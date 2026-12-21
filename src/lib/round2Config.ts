@@ -192,7 +192,7 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "pnm",
         label: "PnM",
-        title: "Publicity & Media (Group Discussion)",
+        title: "Publicity & Marketing (Group Discussion)",
         summary:
           "Management Round 2 for PnM is a live group discussion. Book one slot on Calendly and come ready to discuss outreach ideas, campaign angles, social strategy, and how you bring students to IEEE-CS events.",
         highlights: [

@@ -102,7 +102,7 @@ export function Round2Hub() {
                 />
               </svg>
             </h1>
-            <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
+            <p className="max-w-[38ch] bg-[#eee6d8]/90 px-2 font-marker text-lg text-[#111111]/85">
               pick your domain bay. crack open the device to read the brief, then continue.
             </p>
           </div>

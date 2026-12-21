@@ -16,7 +16,7 @@ interface MediaNavStripProps {
 /** Drive-bay navigation strip to switch between all Round 2 domain pages. */
 export function MediaNavStrip({ active }: MediaNavStripProps) {
   return (
-    <nav aria-label="Round 2 domain bays" className="flex flex-wrap items-center gap-1.5 ">
+    <nav aria-label="Round 2 domain bays" className="grid grid-cols-2 items-center gap-1.5 min-[380px]:flex min-[380px]:flex-wrap max-[380px]:[&>a]:justify-center">
       <Link
         href="/round-2"
         aria-current={active === "hub" ? "page" : undefined}

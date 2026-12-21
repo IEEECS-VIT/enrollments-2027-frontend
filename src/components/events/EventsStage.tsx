@@ -346,6 +346,8 @@ export function EventsStage() {
       </div>
 
 
+      {showReel && <div aria-hidden="true" className="h-24 md:h-0 md:max-[1001px]:h-28" />}
+
       {!ready && (
         <div role="status" className={s.loading}>
           <div className={s.shell} aria-hidden="true">

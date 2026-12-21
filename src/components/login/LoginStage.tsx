@@ -586,8 +586,8 @@ export function LoginStage() {
     if (!el) return;
     const fit = () => {
       const { width, height } = el.getBoundingClientRect();
-      const stacked = window.matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
-      setScale(stacked ? Math.min(width / 680, height / 1040) : Math.min(width / BOARD_W, height / BOARD_H, 1.25));
+      const stacked = window.matchMedia("(max-width: 1024px) and (orientation: portrait)").matches;
+      setScale(stacked ? Math.min(width / 680, height / 1250) : Math.min(width / BOARD_W, height / BOARD_H, 1.25));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -708,12 +708,13 @@ export function LoginStage() {
   return (
     <section
       aria-label="Log in"
-      className="relative flex flex-1 overflow-hidden"
+      className="tt-stage relative flex flex-1 overflow-hidden"
       style={{
         minHeight: "100dvh",
+        "--deck-offset": `${scale * 346}px`,
         marginTop: "calc(-1 * var(--navbar-height))",
         background: "radial-gradient(ellipse at 50% 51%, #fffbf1, #fff4e5 75%)",
-      }}
+      } as CSSProperties}
     >
       <style>{`
         .tt-title h1 {
@@ -727,25 +728,32 @@ export function LoginStage() {
           text-transform: uppercase;
           letter-spacing: .19em;
         }
-        @media (max-width: 767px) and (orientation: portrait) {
+        @media (max-width: 1024px) and (orientation: portrait) {
+          .tt-stage { min-height: max(100dvh, 640px) !important; }
           .tt-board { width: 680px !important; transform: scale(var(--deck-scale)) translateY(60px) !important; }
           .tt-title, .tt-status { left: 40px !important; width: 600px !important; text-align: center; }
-          .tt-title { top: -205px !important; }
+          .tt-title { top: -260px !important; }
           .tt-title > span { font-size: 24px; }
           .tt-title h1 { margin: 8px auto; }
-          .tt-status { top: -38px !important; }
-          .tt-status p { max-width: none; font-size: 25px; }
+          .tt-status { top: -84px !important; overflow-wrap: anywhere; }
+          .tt-status p { max-width: none; font-size: clamp(20px, calc(15px / var(--deck-scale)), 30px); }
           .tt-hint { display: none; }
-          .tt-mobile { display: flex; left: min(50%, calc(100% - 182px)); }
-          .tt-board .tt-sleeve { scale: min(1.65, calc(0.79 / var(--deck-scale))); }
+          .tt-mobile { display: flex; left: 50%; top: calc(50% + var(--navbar-height) / 2 + var(--deck-offset)); }
         }
-        @media (max-width: 767px) {
+        @media (max-width: 1024px) and (orientation: portrait), (max-width: 767px) {
           .tt-sleeve {
             left: 50% !important;
             top: 50% !important;
             translate: -50% -50%;
-            scale: min(2.75, calc(0.94 / var(--deck-scale)));
+            scale: min(1.75, calc(0.86 / var(--deck-scale)));
           }
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+          .tt-stage { min-height: 510px !important; }
+          .tt-hint { display: none; }
+          .tt-mobile { display: flex; left: 79%; bottom: 90px; width: min(184px, 38%); justify-content: center; white-space: normal; line-height: 1.15; font-size: 14px; padding-inline: 10px; }
+          .tt-status p { font-size: 24px; line-height: 1.3; }
+          .tt-status p + p { max-width: none; }
         }
         @keyframes tt-spin { to { transform: rotate(360deg); } }
         @keyframes tt-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 2px } 50% { translate: 5px -3px } 75% { translate: -3px 2px } }
@@ -767,7 +775,7 @@ export function LoginStage() {
         style={{ background: "repeating-radial-gradient(circle, transparent 0 39px, #dd922b30 39px 40px)" }} />
 
       {canDrop && !dragging && (
-        <button type="button" onClick={drop} className="tt-mobile absolute top-[calc(81%+var(--navbar-height)*0.19)] left-1/2 z-10 hidden min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap border-2 bg-[#ffce31] px-4 font-bold shadow-[4px_4px_0_#111]">
+        <button type="button" onClick={drop} className="tt-mobile absolute left-1/2 z-10 hidden min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap border-2 bg-[#ffce31] px-4 font-bold shadow-[4px_4px_0_#111]">
           Sign in with Google <span aria-hidden="true">↗</span>
         </button>
       )}
@@ -802,8 +810,8 @@ export function LoginStage() {
                 <p className="text-[34px] leading-tight" style={{ ...MARKER, color: ACCENT }}>
                   scratch! not on the list
                 </p>
-                <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ fontFamily: MONO }}>
-                  That Google account isn&apos;t on the enrollment list. Try the email you enrolled with.
+                <p className="mt-2 max-w-[300px] text-[18px] leading-snug" style={{ fontFamily: MONO }}>
+                  Try signing in with your VIT email address.
                 </p>
               </div>
             )}
