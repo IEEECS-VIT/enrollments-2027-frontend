@@ -54,7 +54,7 @@ const server = spawn(
   {
     cwd: dir,
     stdio: "inherit",
-    env: { ...process.env, NEXT_PUBLIC_LOCAL_MUSIC: "false", NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL: "/qa-booking.html" },
+    env: { ...process.env, NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL: "/qa-booking.html" },
   },
 );
 server.on("exit", (code) => {

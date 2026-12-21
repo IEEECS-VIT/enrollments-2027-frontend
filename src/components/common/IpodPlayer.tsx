@@ -40,7 +40,7 @@ const WHEEL_STEP = 24;
 
 // A non-CORS stream goes silent when routed through Web Audio.
 const canAnalyse = PLAYLIST.every(({ src }) =>
-  /^\/(?!\/)|^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(src)
+  /^\/(?!\/)/.test(src)
 );
 
 function useMusicPulse(active: boolean) {
@@ -210,10 +210,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       setIndex(next);
       setTime(0);
       setDuration(0);
-      const song = PLAYLIST[next];
-      audio.src = process.env.NEXT_PUBLIC_LOCAL_MUSIC === "true" && song.previewLink && song.localPreview
-        ? song.localPreview
-        : song.src;
+      audio.src = PLAYLIST[next].src;
     }
     audio.volume = volume;
     // Browsers only allow sound after a click, and this always runs from one.
@@ -498,11 +495,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
                     <p className="line-clamp-2 font-bold">{track.title}</p>
                     <p className="line-clamp-2 opacity-70">{track.artist}</p>
                     {failed ? <p role="alert" className="text-red-800">Can&apos;t play. Retry or skip.</p> :
-                      track.previewLink ? (
-                        <a className="mt-1 block text-[10px] text-blue-800 underline" href={track.previewLink} target="_blank" rel="noreferrer">
-                          iTunes preview ↗
-                        </a>
-                      ) : <p className="mt-1">{index + 1} of {PLAYLIST.length}</p>}
+                      <p className="mt-1">{index + 1} of {PLAYLIST.length}</p>}
                   </div>
                 </div>
               )}

@@ -62,7 +62,8 @@
   aspect-ratio: 1;
   border-radius: 50%;
   color: #5865f2;
-  background: currentColor;
+  padding: clamp(3px, 0.28vw, 6px);
+  background: currentColor content-box;
 }
 .discord svg {
   width: 72%;
@@ -75,7 +76,6 @@
   outline-offset: 3px;
 }
 @media (max-width: 374px) {
-  .header .sound,
   .sound[data-audio] {
     gap: 4px;
   }
