@@ -7,7 +7,9 @@ const allowed: Record<string, RegExp> = {
 };
 
 function upstreamBase() {
-  const raw = (process.env.PORTAL_API_URL?.trim() || "https://enrollments-2027-backend.onrender.com");
+  // Fail closed: without a configured backend, ID tokens must not go anywhere.
+  const raw = process.env.PORTAL_API_URL?.trim();
+  if (!raw) return null;
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
@@ -34,15 +36,7 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
       method: req.method, headers, body, cache: "no-store", redirect: "error",
       signal: AbortSignal.timeout(90000),
     };
-    let upstream = await fetch(base + "/" + path, options);
-    // Older deployments use /application for listing, creating and withdrawing.
-    // Only retry a missing route, never a failed write or a round request.
-    if (upstream.status === 404 && (path === "applications" || req.method === "DELETE")) {
-      const error = await upstream.clone().json().catch(() => null);
-      if (error?.detail === "Not Found") {
-        upstream = await fetch(base + "/" + path.replace(/^applications/, "application"), options);
-      }
-    }
+    const upstream = await fetch(base + "/" + path, options);
     if (upstream.status >= 500) throw new Error();
     return new Response(upstream.body, {
       status: upstream.status,

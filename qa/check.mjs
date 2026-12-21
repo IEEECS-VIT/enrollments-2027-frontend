@@ -96,7 +96,7 @@ try {
       await click("Play");
       await btn("Pause").waitFor();
       await click("Next track");
-      await see(/Hotel California/i);
+      await see(/Am I Dreaming/i);
       await click("Pause");
       await click("Put the music player away");
       console.log("Home and music passed");
@@ -237,7 +237,17 @@ try {
       await see(/Time has expired/);
       await click("Continue");
       await see(/Question 2/);
-      console.log("Results, reset and expiry passed");
+      // Untimed written questions stay answerable after the deadline, as on the backend.
+      assert.equal(await p.getByText(/Time has expired/).count(), 0);
+      await p.locator("textarea").fill("Written after the deadline");
+      await click("Submit answer");
+      await see(/Question 3/);
+      assert.equal(
+        await p.evaluate(() => JSON.parse(sessionStorage.getItem("lab.apps"))[0].answers[1].q1),
+        "Written after the deadline",
+      );
+      await see(/Time has expired/);
+      console.log("Results, reset, expiry and untimed questions passed");
       await scenario("Reset test data");
 
       await scenario("Round 1");

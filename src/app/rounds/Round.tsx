@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import { catalogue } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { message, PortalError, request, type Attempt, type Result, type RoundInfo } from "@/lib/portal";
+import { decided, message, PortalError, request, type Attempt, type Result, type RoundInfo } from "@/lib/portal";
 import { CameraPreview, QuizGuard, useQuizCamera, limit, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
 import { ROUND2_DOMAIN_LIST } from "@/lib/round2Config";
 import { useMusic } from "@/components/common/IpodPlayer";
@@ -148,7 +148,9 @@ function RoundPanel({ round, application, uid, eligible, details }: {
   const entries = Object.entries(progress?.attempt.questions ?? {});
   const [id, question] = entries[progress?.index ?? 0] ?? [];
   const expiry = Date.parse(progress?.attempt.expires_at ?? "");
-  const timed = isQuiz && !!question && Number.isFinite(expiry) && !ended;
+  // The attempt deadline covers timed questions only. Untimed (written) questions
+  // stay answerable after it, as the backend allows.
+  const timed = isQuiz && question?.timed === true && Number.isFinite(expiry) && !ended;
   const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
   const clock = timed ? (now ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "…") : "";
   const expired = timed && seconds === 0;
@@ -281,7 +283,7 @@ function RoundPanel({ round, application, uid, eligible, details }: {
         {result === null && <p>Results have not been published yet.</p>}
         <button className={s.primary} disabled={busy} onClick={() => run(async () => {
           const info = await call<{ published: boolean; result?: Result }>(prefix + "result");
-          setResult(info.published ? info.result ?? null : null);
+          setResult(info.published ? decided(info.result) : null);
         })}>Check result</button>
       </div>}
     {ended && <div role="status">
