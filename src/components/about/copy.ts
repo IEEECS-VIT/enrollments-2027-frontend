@@ -41,7 +41,7 @@ export const ABOUT_CARDS: AboutCard[] = [
     title: "The crew",
     tagline: "We live in a computer society.",
     body: "Part of IEEE Region 10, Madras Section, and run by students who build, organise and keep it going.",
-    points: ["Founded: 2012", "Region 10 · Madras", "Events: 11 and counting"],
+    points: ["Founded: 2012", "Region 10 · Madras"],
     accent: "#7A5CFA",
     ink: "#F0388F",
   },
