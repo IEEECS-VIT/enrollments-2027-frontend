@@ -74,15 +74,28 @@ test("withdrawal handles an empty body and duplicate attempts are never retried"
   assert.equal(upstream.mock.callCount(), 2);
 });
 
-test("missing PORTAL_API_URL falls back to the default backend and trailing slashes are normalized", async t => {
+test("missing PORTAL_API_URL fails closed and trailing slashes are normalized", async t => {
   useApiUrl(t, null);
   const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
-  assert.equal((await call("GET", "config")).status, 200);
-  assert.equal(upstream.mock.calls.at(-1).arguments[0], "https://enrollments-2027-backend.onrender.com/config");
+  for (const value of [null, "", "   ", "not a url", "ftp://portal.example.test"]) {
+    if (value === null) delete process.env.PORTAL_API_URL;
+    else process.env.PORTAL_API_URL = value;
+    assert.equal((await call("GET", "config")).status, 502);
+  }
+  assert.equal(upstream.mock.callCount(), 0);
 
   process.env.PORTAL_API_URL = API_URL + "///";
   assert.equal((await call("GET", "config")).status, 200);
   assert.equal(upstream.mock.calls.at(-1).arguments[0], API_URL + "/config");
+});
+
+test("a missing route is returned as is and never retried on another path", async t => {
+  useApiUrl(t);
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ detail: "Not Found" }, { status: 404 }));
+  assert.equal((await call("GET", "applications")).status, 404);
+  assert.equal((await call("DELETE", "applications/abc")).status, 404);
+  assert.equal(upstream.mock.callCount(), 2);
 });
 
 test("network errors return a usable error without exposing internals", async t => {
