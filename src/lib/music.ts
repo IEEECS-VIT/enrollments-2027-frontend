@@ -1,4 +1,4 @@
-// Full tracks are served from public/music/full/ and supplied at deploy time.
+// Full tracks are served from public/music/full/.
 export interface Track {
   title: string;
   artist: string;
