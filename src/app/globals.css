@@ -1,11 +1,228 @@
 @import "tailwindcss";
 
 :root {
-  color: #0f172a;
-  background: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
+  --navbar-height: clamp(56px, 8.2dvh, 80px);
+  color: #111111;
+  background: #faf6f3;
+}
+
+/* Type pairing: National Park for body and UI text, Bricolage Grotesque
+   for headings and other bold display text. */
+@theme inline {
+  --font-sans: var(--font-national-park), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-national-park), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-marker: var(--font-marker-hand), "Comic Sans MS", cursive;
+  --font-chip: var(--font-silkscreen), monospace;
+}
+
+h1,
+h2,
+h3,
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-family: var(--font-display);
 }
 
 body {
   margin: 0;
+  background: #faf6f3;
+  color: #111111;
+  font-family: var(--font-sans);
 }
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter {
+    animation: none;
+  }
+}
+
+/* Slide only the page, leaving navigation and player stationary. */
+html[data-slide] main { view-transition-name: stage; }
+html[data-slide] [data-music-player] { view-transition-name: player; }
+html[data-slide] { --entry: 100%; }
+html[data-slide="back"] { --entry: -100%; }
+
+html[data-slide]::view-transition-group(stage),
+html[data-slide]::view-transition-group(player),
+html[data-slide]::view-transition-old(player),
+html[data-slide]::view-transition-new(player),
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-slide]::view-transition-old(stage),
+html[data-slide]::view-transition-new(stage) {
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+  mix-blend-mode: normal;
+  animation: eraTravel 480ms cubic-bezier(.4, 0, .2, 1) both;
+}
+
+html[data-slide]::view-transition-old(stage) { animation-name: eraDepart; }
+
+html[data-slide]:not(.slide-running)::view-transition-old(stage),
+html[data-slide]:not(.slide-running)::view-transition-new(stage) {
+  animation-play-state: paused;
+}
+
+@keyframes eraTravel {
+  from { transform: translate3d(var(--entry), 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes eraDepart {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-1 * var(--entry)), 0, 0); }
+}
+
+@keyframes domainFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Events page (cassette player + documentary tapes) */
+.events-paper {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.05  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* Documentary screen. */
+.doc-enter {
+  animation: doc-enter 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes doc-enter {
+  from { opacity: 0; transform: translateX(-6%); }
+  to { opacity: 1; transform: none; }
+}
+.doc-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  animation: doc-grain 0.6s steps(4) infinite;
+}
+@keyframes doc-grain {
+  25% { background-position: 40px -30px; }
+  50% { background-position: -20px 50px; }
+  75% { background-position: 60px 20px; }
+}
+.doc-lines {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+}
+.doc-footage {
+  filter: saturate(0.85) contrast(1.08);
+}
+/* A new chapter comes in like a tape finding its tracking: a jolt, colour
+   fringing and a noise band rolling down the picture. */
+.doc-roll .doc-footage {
+  animation: doc-track 0.55s steps(9) both;
+}
+.doc-seek .doc-footage {
+  animation-duration: 0.45s;
+}
+@keyframes doc-track {
+  0% { transform: translate(-3%, -12%) skewX(8deg); filter: saturate(2) hue-rotate(40deg) blur(1px); opacity: 0.4; }
+  30% { transform: translate(4%, 6%) skewX(-6deg); filter: saturate(1.6) contrast(1.6) drop-shadow(4px 0 0 rgba(255, 0, 80, 0.6)) drop-shadow(-4px 0 0 rgba(0, 200, 255, 0.6)); }
+  60% { transform: translate(-1%, -2%) skewX(2deg); filter: contrast(1.3) drop-shadow(2px 0 0 rgba(255, 0, 80, 0.5)) drop-shadow(-2px 0 0 rgba(0, 200, 255, 0.5)); }
+  100% { transform: none; filter: saturate(0.85) contrast(1.08); opacity: 1; }
+}
+.doc-band {
+  position: absolute;
+  inset-inline: 0;
+  top: -20%;
+  height: 18%;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 2px, rgba(255, 255, 255, 0.1) 2px 5px, rgba(0, 0, 0, 0.3) 5px 7px);
+  mix-blend-mode: screen;
+  filter: blur(0.6px);
+  animation: doc-band 0.6s ease-in both;
+  pointer-events: none;
+}
+@keyframes doc-band {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(700%); opacity: 0; }
+}
+.doc-osd {
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.5), 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+.doc-blink { animation: doc-blink 1.2s steps(2, jump-none) infinite; }
+@keyframes doc-blink { 50% { opacity: 0.2; } }
+.doc-caret { animation: doc-blink 0.9s steps(2, jump-none) infinite; }
+.doc-text-in {
+  animation: doc-text-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 0.15s both;
+}
+@keyframes doc-text-in {
+  from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); }
+  to { clip-path: inset(0 0 0 0); transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-enter, .doc-sheet, .doc-grain, .doc-roll .doc-footage, .doc-band,
+  .doc-blink, .doc-caret, .doc-text-in { animation: none; }
+}
+.doc-sheet {
+  animation: doc-sheet 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes doc-sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-sheet { animation: none; }
+}
+
+.tape-ribbon {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 220, 180, 0.035) 0 1px, transparent 1px 7px),
+    linear-gradient(90deg, #24140b 0%, #3d2415 7%, #4d2d1a 30%, #5a361f 50%, #4d2d1a 70%, #3d2415 93%, #24140b 100%);
+  box-shadow:
+    inset 2px 0 0 rgba(255, 210, 170, 0.18),
+    inset -2px 0 0 rgba(255, 210, 170, 0.18),
+    0 24px 50px rgba(0, 0, 0, 0.45);
+}
+.tape-leader {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.03) 0 1px, transparent 1px 6px),
+    linear-gradient(90deg, #d9d2c2, #f3efe6 30%, #f7f4ec 50%, #f3efe6 70%, #d9d2c2);
+}
+.tape-splice {
+  background: rgba(240, 233, 214, 0.92);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%);
+}
+.chapter-in {
+  animation: chapter-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes chapter-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.load-bar {
+  animation: load-bar 1.2s ease-in-out infinite;
+}
+@keyframes load-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter-in { animation: none; }
+  .load-bar { animation: none; width: 100%; }
+}
+

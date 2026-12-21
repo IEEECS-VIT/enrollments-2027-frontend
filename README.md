@@ -151,7 +151,11 @@ The production deployment process will include:
 
 ---
 
-## Testing (If Applicable)
+## Local QA and testing
+
+After installing dependencies, run `npm run qa` on macOS, Linux, or Windows. Open [the local lab](http://127.0.0.1:3210/enroll) and select **Local QA** to try enrollment and rounds with simulated data. Windows users can also double-click **Start QA.cmd**.
+
+With the lab running and Chrome installed, run `npm run qa:check` in a second terminal. See the [QA guide](qa/README.md) for scenarios and reset instructions.
 
 Run the lint and production build checks with:
 
@@ -165,6 +169,11 @@ npm run build
 ## Project Status
 
 - 🟢 In Development
+
+## Credits
+
+- The cassette player on the Events page is adapted from ["Sony TPS-L2 Walkman"](https://sketchfab.com/3d-models/sony-tps-l2-walkman-465a4367bca54b26ad103d7d9db53625) by Avonsaku, licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Branding replaced.
+- The instant camera on the About page is adapted from ["Polaroid Camera"](https://sketchfab.com/3d-models/polaroid-camera-25424b0668804ae3a4d3c69a2cd17538) by Big guy, licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Branding replaced.
 
 ---
 
