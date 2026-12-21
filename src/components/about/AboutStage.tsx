@@ -2,7 +2,7 @@
 
 import { useSceneWheel } from "@/components/common/useSceneWheel";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Component, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BUILD_SECONDS, CARD_MOVE, type AboutProgress } from "@/components/about/phases";
@@ -32,7 +32,36 @@ function useReduced() {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function AboutStage() {
+function AboutCards() {
+  return (
+    <section data-about-cards className="bg-[#ebe6de] px-5 pt-8 pb-36">
+      <h1 className="sr-only">About IEEE-CS VIT</h1>
+      <div className="mx-auto grid max-w-5xl gap-7 md:grid-cols-2">
+        {ABOUT_CARDS.map(card => (
+          <article key={card.title} className="border-2 bg-[#f7f3ea] p-6 shadow-[5px_6px_0_#15171C]">
+            <h2 className="mb-4 text-4xl font-extrabold uppercase">
+              <span style={{ boxShadow: `inset 0 -0.35em ${card.accent}` }}>{card.title}</span>
+            </h2>
+            <p className="mb-2 font-bold">{card.tagline}</p>
+            <p>{card.body}</p>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 font-bold">
+              {card.points.map(point => <li key={point}>&rarr; {point}</li>)}
+            </ul>
+          </article>
+        ))}
+        <Link href={ROUTES.ENROLL} className="self-center justify-self-center border-2 bg-[#ffc623] px-6 py-3 font-bold shadow-[4px_4px_0_#111]">Enroll now &rarr;</Link>
+      </div>
+    </section>
+  );
+}
+
+export class AboutStage extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <AboutCards /> : <CameraStage />; }
+}
+
+function CameraStage() {
   const reduced = useReduced();
   const section = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -52,12 +81,13 @@ export function AboutStage() {
   }, []);
 
   useEffect(() => {
+    if (ready) return;
     const id = window.setTimeout(() => setTimedOut(true), 20000);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [ready]);
 
-  useSceneWheel(!reduced);
-  const covered = !ready && !timedOut;
+  useSceneWheel(!reduced && !timedOut);
+  const covered = !ready;
 
   useEffect(() => {
     if (covered) return;
@@ -97,6 +127,8 @@ export function AboutStage() {
     return () => cancelAnimationFrame(raf);
   }, [covered, reduced]);
 
+  if (timedOut) return <AboutCards />;
+
   const fade = (on: boolean) => `transition-all duration-700 ease-out ${on ? "opacity-100 translate-y-0" : "pointer-events-none translate-y-3 opacity-0"}`;
   const last = focused === N - 1;
 
@@ -118,14 +150,14 @@ export function AboutStage() {
           <p className={`mt-3 font-chip text-[11px] tracking-[0.25em] text-[#15171C]/55 ${fade(!built)}`}>PUTTING THE CAMERA TOGETHER…</p>
         </div>
 
-        <p className={`pointer-events-none absolute bottom-[8%] left-1/2 z-10 flex -translate-x-1/2 -rotate-2 items-center gap-1 whitespace-nowrap bg-[#eee6d8]/90 px-1 font-marker text-base sm:text-lg md:bottom-[16%] md:left-[70%] ${fade(built && focused < 0)}`}>
+        <p className={`pointer-events-none absolute bottom-[8%] left-1/2 max-[420px]:left-[39%] max-[420px]:text-sm z-10 flex -translate-x-1/2 -rotate-2 items-center gap-1 whitespace-nowrap bg-[#eee6d8]/90 px-1 font-marker text-base sm:text-lg md:bottom-[16%] md:left-[70%] ${fade(built && focused < 0)}`}>
           <span className="pointer-coarse:hidden">Scroll down for the story</span>
           <span className="hidden pointer-coarse:inline">Swipe up for the story</span>
           <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />
         </p>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-8 flex flex-col items-center gap-3">
-          <p className={`font-chip text-[11px] tracking-[0.3em] text-[#15171C]/60 ${fade(focused >= 0 && !last)}`}>SCROLL FOR THE NEXT ONE ↓</p>
+        <div className="pointer-events-none absolute inset-x-0 bottom-8 max-[420px]:right-20 flex flex-col items-center gap-3">
+          <p className={`font-chip text-[11px] max-[420px]:text-[9px] tracking-[0.3em] text-[#15171C]/60 ${fade(focused >= 0 && !last)}`}>SCROLL FOR THE NEXT ONE ↓</p>
           <Link
             href={ROUTES.ENROLL}
             tabIndex={last ? undefined : -1}

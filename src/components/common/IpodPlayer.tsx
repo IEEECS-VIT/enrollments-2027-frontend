@@ -172,8 +172,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [discovered, setDiscovered] = useState(false);
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
-  const compact = pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll";
-  const docked = pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events";
+  const compact = pathname === "/about" || pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll";
+  const atPageEnd = pathname.startsWith("/round-2") || pathname === "/contact" || pathname === "/login";
+  const docked = atPageEnd || pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events";
   const [screen, setScreen] = useState<Screen>("now");
   const [index, setIndex] = useState(0);
   const [cursor, setCursor] = useState(0);
@@ -309,7 +310,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       seek: seconds => { if (audioRef.current) audioRef.current.currentTime = seconds; },
     }}>
       {children}
-    <div ref={player} data-music-player className={`${docked && !open ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] right-5 sm:right-7 select-none`} style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px)" : "max(26px, env(safe-area-inset-bottom))" }}>
+    <div ref={player} data-music-player className={`${open ? "fixed" : atPageEnd ? "absolute" : docked ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] right-5 sm:right-7 select-none`} style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px)" : "max(26px, env(safe-area-inset-bottom))" }}>
       <style>{`
         /* Pulled up out of a pocket: rises from below the screen edge with a
            slight tilt, overshoots a touch, then settles. */
@@ -318,6 +319,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           65% { transform: translateY(-5%) rotate(-1.5deg) scale(1.01); }
           82% { transform: translateY(1.5%) rotate(0.5deg); }
           100% { transform: none; }
+        }
+        main:has([data-not-found], [data-about-cards]) + [data-music-player]:has([aria-label="Open music player"]) {
+          position: absolute;
+        }
+        @media (max-width: 767px) {
+          main:has([data-domain-open="true"]) + [data-music-player]:has([aria-label="Open music player"]) {
+            visibility: hidden;
+          }
         }
         .ipod-pull {
           transform-origin: bottom right;

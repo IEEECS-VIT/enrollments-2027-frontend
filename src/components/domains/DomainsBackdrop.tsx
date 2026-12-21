@@ -134,7 +134,7 @@ export default function DomainsBackdrop() {
       <div
         ref={layerRef}
         className="absolute -inset-x-6 -bottom-6 top-[var(--navbar-height)]"
-        style={{ maskImage: "linear-gradient(transparent 10px, black 48px)" }}
+        style={{ maskImage: "linear-gradient(transparent 12px, #0002 110px, black 200px)" }}
       >
         {/* Big faint scribble cloud. */}
         <div

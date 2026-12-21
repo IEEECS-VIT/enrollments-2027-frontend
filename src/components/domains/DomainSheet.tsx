@@ -43,7 +43,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
       <span
         aria-hidden="true"
         className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 bg-[#F4EBC9]/80 shadow-sm"
-        style={{ transform: `translateX(-50%) rotate(${-variant.tilt * 2 - 3}deg)` }}
+        style={{ transform: `rotate(${-variant.tilt * 2 - 3}deg)` }}
       />
 
       <div className={`${styles.sheetHeader} flex items-center gap-2 whitespace-nowrap text-[11px] font-bold tracking-[0.15em] sm:tracking-[0.3em]`}>
@@ -73,7 +73,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
         />
         <span
           ref={titleRef}
-          className="relative block uppercase leading-[0.85] text-[#111111]"
+          className="relative z-10 block uppercase leading-[0.85] text-[#111111]"
           style={{
             fontFamily: "var(--font-display)",
             fontWeight: 800,

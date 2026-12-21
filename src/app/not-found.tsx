@@ -4,7 +4,7 @@ import { ROUTES } from "@/lib/siteConfig";
 
 export default function NotFound() {
   return (
-    <section className="grid min-h-[calc(100dvh-var(--navbar-height))] flex-1 place-items-center bg-[#EEE6D8] px-6 py-8 sm:px-10 lg:px-16">
+    <section data-not-found className="grid min-h-[calc(100dvh-var(--navbar-height))] flex-1 place-items-center bg-[#EEE6D8] px-6 pt-8 pb-40 sm:px-10 lg:px-16">
       <div className="grid w-full max-w-5xl items-center gap-6 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
         <div aria-hidden="true" className="relative mx-auto w-[min(52vw,12rem)] md:w-full md:max-w-[25rem]">
           <MarkerDoodle kind="burst" weight={3} className="absolute -left-5 -top-3 w-9 md:-left-7 md:w-16" />

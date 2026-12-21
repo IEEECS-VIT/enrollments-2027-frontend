@@ -37,7 +37,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, compact, next
         </p>
       </header>
 
-      <div key={`${event.id}-${chapter}`} className="chapter-in px-5 pb-5 pt-4">
+      <div key={`${event.id}-${chapter}`} className="chapter-in px-5 pb-5 pt-4 max-[380px]:py-3">
         <p className="font-chip text-[10px] tracking-[0.25em] text-[#15171C]/55">{c.stamp}</p>
         <h2 className="mt-2 font-display text-[clamp(2.4rem,4.2vw,3.8rem)] font-extrabold uppercase leading-[0.85] tracking-[-0.04em] [font-variation-settings:'wdth'_75]">
           {c.title}
@@ -58,7 +58,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, compact, next
         ))}
       </div>
 
-      <footer className="flex flex-wrap items-center gap-2 px-5 pb-4 pt-4">
+      <footer className="flex flex-wrap items-center gap-2 px-5 py-4 max-[380px]:py-2">
         <button
           type="button"
           onClick={onEject}
@@ -80,7 +80,7 @@ export function ChapterCard({ event, tapeNumber, chapter, playing, compact, next
             NEXT: {next.title.toUpperCase()} <span aria-hidden="true">→</span>
           </button>
         )}
-        {!compact && <p className="ml-auto font-chip text-[9px] tracking-[0.2em] text-[#15171C]/50">{last ? "END OF SIDE A" : "SCROLL TO PLAY · ESC EJECTS"}</p>}
+        {!compact && <p className="ml-auto font-chip text-[9px] max-[380px]:hidden tracking-[0.2em] text-[#15171C]/50">{last ? "END OF SIDE A" : "SCROLL TO PLAY · ESC EJECTS"}</p>}
       </footer>
     </article>
   );

@@ -30,7 +30,7 @@ function useMedia(query: string, server: boolean) {
   );
 }
 
-export function EventsStage() {
+export function EventsStage({ onTimeout }: { onTimeout: () => void }) {
   const [mode, setMode] = useState<StageMode>("browse");
   const [loaded, setLoaded] = useState<number | null>(null);
   const [focus, setFocus] = useState(0);
@@ -40,6 +40,12 @@ export function EventsStage() {
   const [request, setRequest] = useState<TapeRequest | null>(null);
   const [press, setPress] = useState<KeyPress | null>(null);
   const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const timer = window.setTimeout(onTimeout, 15000);
+    return () => window.clearTimeout(timer);
+  }, [ready, onTimeout]);
+
   const wide = useMedia(WIDE, true);
   const reduced = useMedia(REDUCE, false);
 
@@ -345,6 +351,8 @@ export function EventsStage() {
         </div>
       </div>
 
+
+      {showReel && <div aria-hidden="true" className="h-24 md:h-0 md:max-[1001px]:h-28" />}
 
       {!ready && (
         <div role="status" className={s.loading}>

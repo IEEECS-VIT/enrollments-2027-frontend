@@ -118,14 +118,14 @@ export function TaskDevicePanel({
         </div>
 
         {/* Device display stage */}
-        <div className="grid items-center gap-6 p-5 md:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] md:p-8 lg:gap-10">
+        <div className="grid grid-cols-1 items-center gap-6 p-5 md:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] md:p-8 lg:gap-10">
           <div className="relative">
             <span aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l-2 border-t-2 border-[#111111]/45" />
             <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r-2 border-t-2 border-[#111111]/45" />
             <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-[#111111]/45" />
             <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 h-4 w-4 border-b-2 border-r-2 border-[#111111]/45" />
 
-            <div className="relative h-[270px] w-full sm:h-[310px] md:h-[340px]">
+            <div className="relative h-[min(270px,68vw)] w-full sm:h-[310px] md:h-[340px]">
               {children}
             </div>
 
@@ -287,7 +287,7 @@ export function TaskDevicePanel({
 
             {/* Brief Content */}
             <div
-              className={`grid gap-8 p-5 md:p-8 ${
+              className={`grid grid-cols-1 gap-8 p-5 md:p-8 ${
                 hasResources ? "md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]" : ""
               } ${styles.ruledCard}`}
             >
