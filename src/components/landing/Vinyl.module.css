@@ -55,6 +55,35 @@
   white-space: nowrap;
   gap: 1vw;
 }
+.discord {
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 3vw, 60px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #5865f2;
+  background: currentColor;
+}
+.discord svg {
+  width: 72%;
+}
+.discord:hover {
+  color: #4752c4;
+}
+.discord:focus-visible {
+  outline: 2px solid #ffc623;
+  outline-offset: 3px;
+}
+@media (max-width: 374px) {
+  .header .sound,
+  .sound[data-audio] {
+    gap: 4px;
+  }
+  .sound .account {
+    margin-left: 0;
+    letter-spacing: normal;
+  }
+}
 .sound .toggle,
 .sound input {
   cursor: pointer;
