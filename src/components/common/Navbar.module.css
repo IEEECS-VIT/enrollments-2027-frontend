@@ -17,6 +17,9 @@
 .navbar[data-pinned="true"] {
   position: sticky;
   top: 0;
+}
+/* Only the fallback cards scroll underneath the pinned navigation. */
+.navbar[data-pinned="true"]:has(~ main [data-about-cards]) {
   background: #ebe6de;
 }
 .navbar[data-dark="true"] {
