@@ -6,6 +6,60 @@
   background: #faf6f3;
 }
 
+/* Cassette-style grip on native scrollbars, including scrollable panels. */
+@media (forced-colors: none) {
+  :root {
+    --scroll-paper: #efe7d6;
+    --scroll-ink: #19191d;
+    --scroll-grip: #ffce31;
+    scrollbar-color: var(--scroll-ink) var(--scroll-paper);
+  }
+}
+
+@media (forced-colors: none) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    /* Non-auto scrollbar-color overrides the detailed thumb in Chromium. */
+    :root { scrollbar-color: auto; }
+
+    ::-webkit-scrollbar {
+      width: 14px;
+      height: 14px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: var(--scroll-paper);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      --grip-axis: to bottom;
+      color: var(--scroll-grip);
+      min-height: 40px;
+      min-width: 40px;
+      border: 2px solid var(--scroll-paper);
+      border-radius: 7px;
+      background: repeating-linear-gradient(
+        var(--grip-axis), currentColor 0 2px, transparent 2px 4px
+      ) center / 6px 10px no-repeat var(--scroll-ink);
+    }
+
+    ::-webkit-scrollbar-thumb:horizontal {
+      --grip-axis: to right;
+      background-size: 10px 6px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      color: var(--scroll-ink);
+      background-color: var(--scroll-grip);
+      box-shadow: inset 0 0 0 2px var(--scroll-ink);
+    }
+
+    ::-webkit-scrollbar-thumb:active {
+      background-color: #f27a1a;
+    }
+  }
+}
+
 /* Type pairing: National Park for body and UI text, Bricolage Grotesque
    for headings and other bold display text. */
 @theme inline {
