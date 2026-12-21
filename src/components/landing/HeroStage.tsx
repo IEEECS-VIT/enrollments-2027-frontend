@@ -6,7 +6,7 @@ import { ArrowUpRightIcon } from "@/components/common/Icons";
 import { useMusic } from "@/components/common/IpodPlayer";
 import { HeaderControls } from "@/components/common/HeaderControls";
 import { BrandLogo } from "@/components/common/BrandLogo";
-import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
+import { DISCORD_URL, NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { SignalField } from "./SignalField";
 import { PixelArt } from "./PixelArt";
 import s from "./Vinyl.module.css";
@@ -297,6 +297,9 @@ export function HeroStage() {
       <SignalField spectrum={spectrum} active={active} />
       <header className={s.header}>
         <BrandLogo />
+        <a className={s.invite} href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
+          Discord<span className="sr-only"> (opens in a new tab)</span>
+        </a>
         <HeaderControls />
       </header>
       <div className={s.intro} aria-live="polite" aria-atomic="true">

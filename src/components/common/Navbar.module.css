@@ -53,7 +53,7 @@
   outline: 2px solid;
   outline-offset: 4px;
 }
-@media (max-width: 999px) {
+@media (max-width: 1099px) {
   .navbar {
     padding: 0 4%;
   }
@@ -85,7 +85,7 @@
     text-align: center;
     gap: 0;
   }
-  .navbar ul[data-open="true"] li:last-child:nth-child(odd) {
+  .navbar ul[data-open="true"] li:first-child {
     grid-column: 1 / -1;
   }
   .link {

@@ -17,7 +17,8 @@ function firebase() {
   return getAuth(getApps()[0] ?? initializeApp(config));
 }
 
-type Login = { status: "registered"; user: { username: string | null; name: string } }
+type Profile = { username: string | null; name: string };
+type Login = { status: "registered"; user: Profile }
   | { status: "not_listed" | "registration_required" };
 
 let session: User | null = null;
@@ -25,7 +26,11 @@ let initialized = false;
 let signingIn = false;
 const listeners = new Set<() => void>();
 
-function publish(user: User | null) {
+let profile: Profile | null = null;
+export const getProfile = () => profile;
+
+function publish(user: User | null, details: Profile | null = null) {
+  profile = details;
   session = user;
   listeners.forEach(listener => listener());
 }
@@ -43,7 +48,7 @@ export function subscribeSession(listener: () => void) {
       if (!user || signingIn) return;
       try {
         const result = await request<Login>("auth/me", "GET", undefined, await user.getIdToken());
-        if (user === auth.currentUser && !signingIn && result.status === "registered") publish(user);
+        if (user === auth.currentUser && !signingIn && result.status === "registered") publish(user, result.user);
       } catch {
         // Never expose protected pages until the backend verifies this account.
         if (user === auth.currentUser && !signingIn) publish(null);
@@ -61,7 +66,7 @@ export async function logout() {
 async function resolve(user: User, path: string, data?: object) {
   const result = await request<Login>(path, "POST", data, await user.getIdToken());
   if (firebase().currentUser !== user) throw new PortalError(401, "Account changed. Sign in again.");
-  if (result.status === "registered") publish(user);
+  if (result.status === "registered") publish(user, result.user);
   if (result.status === "not_listed") await logout();
   return result;
 }

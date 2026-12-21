@@ -7,7 +7,9 @@ type Entry = Application & {
   timestamps?: Record<string, { created_at: string; last_modified_at: string }>;
   answers: Record<string, Record<string, string>>;
 };
-const student = { uid: "lab-student", getIdToken: async () => "local" };
+const profile = { username: "sample_student", name: "Sample Student" };
+export const getProfile = () => getSession() ? profile : null;
+const student = { email: "student@example.com", uid: "lab-student", getIdToken: async () => "local" };
 const listeners = new Set<() => void>();
 export const getSession = () =>
   typeof window !== "undefined" && sessionStorage.getItem("lab.guest") !== "yes" ? student : null;
