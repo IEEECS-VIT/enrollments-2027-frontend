@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRightIcon } from "@/components/common/Icons";
 import { useMusic } from "@/components/common/IpodPlayer";
-import { HeaderControls, useSignedIn } from "@/components/common/HeaderControls";
+import { HeaderControls } from "@/components/common/HeaderControls";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { NAV_ITEMS, ROUTES } from "@/lib/siteConfig";
 import { SignalField } from "./SignalField";
@@ -183,7 +183,6 @@ export function HeroStage() {
     previous: null,
     direction: 1,
   });
-  const signedIn = useSignedIn();
   const { spectrum, playing } = useMusic();
   const start = useRef<[number, number] | null>(null);
   const select = useCallback((target: number) => {
@@ -298,9 +297,7 @@ export function HeroStage() {
       <SignalField spectrum={spectrum} active={active} />
       <header className={s.header}>
         <BrandLogo />
-        {signedIn ? <HeaderControls /> : (
-          <Link className={s.account} href={ROUTES.LOGIN} prefetch={false}>Log in</Link>
-        )}
+        <HeaderControls />
       </header>
       <div className={s.intro} aria-live="polite" aria-atomic="true">
         <p>

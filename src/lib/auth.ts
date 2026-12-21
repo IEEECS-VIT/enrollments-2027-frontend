@@ -5,12 +5,12 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from
 import { PortalError, request } from "./portal";
 
 const config = {
-  apiKey: "AIzaSyAYkMhXNpW_Ae3H9ww1QRVO0OKXyWj7Uhs",
-  authDomain: "ieeecs-enrollment.firebaseapp.com",
-  projectId: "ieeecs-enrollment",
-  storageBucket: "ieeecs-enrollment.firebasestorage.app",
-  messagingSenderId: "1045887455925",
-  appId: "1:1045887455925:web:1803e18c7f0bec71a564fc",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
 function firebase() {

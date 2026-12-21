@@ -1,0 +1,229 @@
+// Round 2 domain configuration (no placeholder dates, rooms, or dummy links).
+// Real task links, deadlines, and prompts come from the backend (/config, /dashboard, /rounds/2/attempt).
+// Set NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL in deployment env to activate the Calendly booking button.
+
+export type Round2DomainId = "tech" | "design" | "management";
+
+export interface Round2TrackBrief {
+  id: string;
+  label: string;
+  title: string;
+  summary: string;
+  highlights: readonly string[];
+  resources: readonly { label: string; href: string; kind: "PDF" | "DRIVE" | "DOCS" | "LINK" }[];
+}
+
+export interface Round2DomainConfig {
+  id: Round2DomainId;
+  name: string;
+  shortLabel: string;
+  parentDomain: string;
+  ink: string;
+  inkSoft: string;
+  inkDark: string;
+  route: string;
+  deviceName: string;
+  deviceSerial: string;
+  deviceCode: string;
+  deviceSpec: string;
+  headline: string;
+  subtitle: string;
+  taskFileLabel: string;
+  /** Optional hosted PDF URL when a static PDF is published alongside the app. */
+  taskPdfUrl: string | null;
+  /** Optional external Drive folder URL (leave null if links come from backend prompt). */
+  taskExternalUrl: string | null;
+  /** Optional Calendly URL for Management Group Discussion bookings. */
+  externalCalendlyUrl: string | null;
+  tracks: readonly Round2TrackBrief[];
+  notesPlaceholder: string;
+}
+
+const MANAGEMENT_CALENDLY_URL =
+  process.env.NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL?.trim() || null;
+
+export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
+  tech: {
+    id: "tech",
+    name: "Tech",
+    shortLabel: "TECH",
+    parentDomain: "TECH",
+    ink: "#5B3DF5",
+    inkSoft: "#EAE6FF",
+    inkDark: "#38229E",
+    route: "/round-2/tech",
+    deviceName: "SATA 3.5\" Hard Disk Drive",
+    deviceSerial: "CS-HDD-2027-01",
+    deviceCode: "TECH_R2_TASK.BIN",
+    deviceSpec: "WEB · AI/ML · CC · APP",
+    headline: "Tech Round 2",
+    subtitle: "Open the hard drive to view your assigned prompt, then submit your GitHub repository below.",
+    taskFileLabel: "TECH_R2_PROMPT",
+    taskPdfUrl: null,
+    taskExternalUrl: null,
+    externalCalendlyUrl: null,
+    tracks: [
+      {
+        id: "web",
+        label: "Web",
+        title: "Web Development",
+        summary:
+          "Ship a working, responsive web implementation for your assigned Round 2 task. Share a clean public GitHub repository with setup instructions and a live deployment link if you have one.",
+        highlights: [
+          "Public GitHub repository with a clear README and setup steps",
+          "Optional live deployment URL (Vercel, Netlify, or Render) in Other Links",
+          "Clean layout across mobile and desktop viewports",
+        ],
+        resources: [],
+      },
+      {
+        id: "aiml",
+        label: "AI / ML",
+        title: "AI & Machine Learning",
+        summary:
+          "Submit reproducible scripts or notebooks covering data prep, modeling, evaluation metrics, and key observations. Place any dataset or Colab links inside Other Links.",
+        highlights: [
+          "Public GitHub repository with reproducible code or notebooks",
+          "Dataset or Colab links placed inside Other Links",
+          "Clear summary of evaluation metrics and limitations",
+        ],
+        resources: [],
+      },
+      {
+        id: "cc",
+        label: "CC",
+        title: "Competitive Coding",
+        summary:
+          "Organize your accepted solutions clearly by problem name or code in a public GitHub repository, along with brief complexity notes or editorials.",
+        highlights: [
+          "Public GitHub repo with one source file per problem",
+          "Short README or editorial covering time and space complexity",
+          "Optional contest profile links inside Other Links",
+        ],
+        resources: [],
+      },
+      {
+        id: "app",
+        label: "App",
+        title: "App Development",
+        summary:
+          "Push the complete source code to a public GitHub repository with build steps. Attach an APK link or demo recording in Other Links so reviewers can try it quickly.",
+        highlights: [
+          "Public GitHub repository with full source and build instructions",
+          "Optional APK Drive link or screen-recorded demo in Other Links",
+          "Clear handling of loading, empty, and error states",
+        ],
+        resources: [],
+      },
+    ],
+    notesPlaceholder: "Mention your tech stack, setup notes, test credentials (if any), or key trade-offs.",
+  },
+
+  design: {
+    id: "design",
+    name: "Design",
+    shortLabel: "DESIGN",
+    parentDomain: "DESIGN",
+    ink: "#F0388F",
+    inkSoft: "#FFE6F2",
+    inkDark: "#A6195C",
+    route: "/round-2/design",
+    deviceName: "MiniDisc Optical Cartridge",
+    deviceSerial: "CS-MD-2027-02",
+    deviceCode: "DESIGN_R2_BRIEF.MD",
+    deviceSpec: "UI/UX · VIDEO EDITING",
+    headline: "Design Round 2",
+    subtitle: "Slide open the optical cartridge for your assigned prompt, then submit your Figma link below.",
+    taskFileLabel: "DESIGN_R2_PROMPT",
+    taskPdfUrl: null,
+    taskExternalUrl: null,
+    externalCalendlyUrl: null,
+    tracks: [
+      {
+        id: "uiux",
+        label: "UI / UX",
+        title: "UI / UX Design",
+        summary:
+          "Share your public Figma file showing your process, design decisions, visual system, and clickable prototype. Make sure link access is set to anyone with the link can view.",
+        highlights: [
+          "Public Figma link set to view access",
+          "Explorations, flows, or wireframes alongside the final screens",
+          "Interactive prototype covering the core user journey",
+        ],
+        resources: [],
+      },
+      {
+        id: "video",
+        label: "Video Editing",
+        title: "Video Editing",
+        summary:
+          "Include your Figma storyboard or title-card board in the primary Figma link field, and attach your final video export (Google Drive, YouTube, or Vimeo) under Other Links.",
+        highlights: [
+          "Figma storyboard, moodboard, or title-card file linked above",
+          "Final video link (Drive, YouTube, or Vimeo) under Other Links",
+          "Optional project timeline notes in the rationale field below",
+        ],
+        resources: [],
+      },
+    ],
+    notesPlaceholder: "Share your visual direction, typography choices, prototype starting frame, or editing software used.",
+  },
+
+  management: {
+    id: "management",
+    name: "Management",
+    shortLabel: "MGMT",
+    parentDomain: "MANAGEMENT",
+    ink: "#FF5A1F",
+    inkSoft: "#FFEBE3",
+    inkDark: "#B83507",
+    route: "/round-2/management",
+    deviceName: "Swivel Press-Kit USB Drive",
+    deviceSerial: "CS-USB-2027-03",
+    deviceCode: "MGMT_R2_GD.KIT",
+    deviceSpec: "PNM · EVENTS · GD",
+    headline: "Management Round 2",
+    subtitle: "Flip open the drive for group discussion details, then book your slot on Calendly.",
+    taskFileLabel: "MGMT_R2_GD_BRIEF",
+    taskPdfUrl: null,
+    taskExternalUrl: null,
+    externalCalendlyUrl: MANAGEMENT_CALENDLY_URL,
+    tracks: [
+      {
+        id: "pnm",
+        label: "PnM",
+        title: "Publicity & Media (Group Discussion)",
+        summary:
+          "Management Round 2 for PnM is a live group discussion. Book one slot on Calendly and come ready to discuss outreach ideas, campaign angles, social strategy, and how you bring students to IEEE-CS events.",
+        highlights: [
+          "Applies to PnM applicants cleared from Round 1",
+          "Live group discussion covering publicity, content, and outreach",
+          "Book your preferred date and time directly on Calendly",
+          "Exact venue or meeting link is confirmed in your Calendly invite",
+        ],
+        resources: [],
+      },
+      {
+        id: "events",
+        label: "Events",
+        title: "Events & Operations (Group Discussion)",
+        summary:
+          "Management Round 2 for Events is a live group discussion. Book one slot on Calendly and come ready to talk planning, logistics, crisis handling, sponsorship coordination, and running workshops or hackathons smoothly.",
+        highlights: [
+          "Applies to Events applicants cleared from Round 1",
+          "Live group discussion covering event planning, logistics, and hosting",
+          "Book your preferred date and time directly on Calendly",
+          "Exact venue or meeting link is confirmed in your Calendly invite",
+        ],
+        resources: [],
+      },
+    ],
+    notesPlaceholder: "",
+  },
+};
+
+export const ROUND2_DOMAIN_LIST: readonly Round2DomainConfig[] = [
+  ROUND2_DOMAINS.tech,
+  ROUND2_DOMAINS.design,
+  ROUND2_DOMAINS.management,
+];

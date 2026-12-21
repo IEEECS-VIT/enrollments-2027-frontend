@@ -3,7 +3,7 @@
 import { Suspense, createRef, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer, useEnvironment } from "@react-three/drei";
 import { TapeSpill, type Box } from "@/components/events/three/TapeSpill";
 import gsap from "gsap";
 import * as THREE from "three";
@@ -12,6 +12,9 @@ import { Player, PLAYER, type KeyName, type PlayerParts } from "@/components/eve
 import { TAPE, Tape, type TapeMotion } from "@/components/events/three/Tape";
 import { paperTexture, wallTexture } from "@/components/events/three/textures";
 import { tapeSound } from "@/utils/tapeSound";
+
+const studio = "/models/studio_small_03_1k.hdr";
+useEnvironment.preload({ files: studio });
 
 export type StageMode = "browse" | "inserting" | "playing" | "ejecting";
 
@@ -113,14 +116,14 @@ function Backdrop({ color, onLoaded }: { color: string; onLoaded: () => void }) 
   const ground = useMemo(() => paperTexture(160), []);
   const [wall, setWall] = useState<THREE.Texture | null>(null);
   const mat = useRef<THREE.MeshStandardMaterial>(null);
-  const target = useMemo(() => new THREE.Color("#8f8c86").lerp(new THREE.Color(color), 0.2), [color]);
+  const target = useMemo(() => new THREE.Color("#d6d3cc").lerp(new THREE.Color(color), 0.2), [color]);
 
   useEffect(() => {
     let alive = true;
     let made: THREE.Texture | null = null;
     const make = () => {
       if (!alive) return;
-      made = wallTexture(1280);
+      made = wallTexture();
       made.repeat.set(16, 16);
       setWall(made);
     };
@@ -161,9 +164,13 @@ function Backdrop({ color, onLoaded }: { color: string; onLoaded: () => void }) 
             .replace("#include <common>", "#include <common>\nvarying vec2 vSpotXZ;\nuniform vec2 uSpot;\nuniform float uSpotR;\nuniform float uSpotOn;")
             .replace(
               "#include <dithering_fragment>",
-              "#include <dithering_fragment>\nfloat spotF = smoothstep(uSpotR, uSpotR * 0.1, distance(vSpotXZ, uSpot));\ngl_FragColor.rgb *= mix(1.0, mix(0.62, 1.28, spotF), uSpotOn);",
+              `#include <dithering_fragment>
+              float spotF = 1.0 - smoothstep(uSpotR * 0.1, uSpotR, distance(vSpotXZ, uSpot));
+              float ink = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              vec3 poster = mix(vec3(ink), gl_FragColor.rgb, 1.25);
+              gl_FragColor.rgb = (poster * 1.08 - 0.04) * mix(1.0, mix(0.86, 1.08, spotF), uSpotOn);`,
             );
-        }} color="#8f8c86" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
+        }} color="#d6d3cc" map={wall} roughness={0.9} roughnessMap={ground} bumpMap={ground} bumpScale={0.5} />
     </mesh>
   );
 }
@@ -569,7 +576,7 @@ function Rig({ spill, playerSlot, tapeSlots, mode, loaded, focus, playing, seeki
 function Lights() {
   return (
     <>
-      <Environment environmentIntensity={0.52} resolution={128}>
+      <Environment files={studio} environmentIntensity={0.2} resolution={128}>
         <Lightformer form="rect" intensity={0.7} position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 8, 1]} />
         <Lightformer form="rect" intensity={1} position={[-9, 4, 2]} rotation-y={Math.PI / 2} scale={[10, 3, 1]} />
         <Lightformer form="rect" intensity={0.7} position={[9, 3, -4]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
@@ -580,7 +587,7 @@ function Lights() {
         intensity={1.3}
         color="#fff4e6"
       />
-      <hemisphereLight args={["#fff7ee", "#c9b89c", 0.85]} />
+      <hemisphereLight args={["#fff7ee", "#c9b89c", 0.08]} />
     </>
   );
 }

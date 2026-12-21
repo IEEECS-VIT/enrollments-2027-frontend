@@ -1,25 +1,25 @@
 "use client";
 
 import { EventsStage } from "./EventsStage";
-import { Component, useRef, useState, type ReactNode } from "react";
+import { Component, useRef, useState } from "react";
 import { EVENTS } from "./eventsData";
 import { ChapterCard } from "./ChapterCard";
 import s from "./TapeLibrary.module.css";
 
-
-
-class DeckBoundary extends Component<{ children: ReactNode }> {
+export class TapeLibrary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    return this.state.failed
-      ? <p role="alert" className="p-16 text-center text-white">3D is unavailable here. Open the tape list to read all chapters.</p>
-      : this.props.children;
+    if (this.state.failed) return <Archive onRetry={() => this.setState({ failed: false })} />;
+    return (
+      <div className="relative flex flex-1 flex-col bg-[#2a292d] before:absolute before:inset-x-0 before:bottom-full before:h-[var(--navbar-height)] before:bg-[#2a292d]">
+        <EventsStage />
+      </div>
+    );
   }
 }
 
-export function TapeLibrary() {
-  const [deck, setDeck] = useState(true);
+function Archive({ onRetry }: { onRetry: () => void }) {
   const [index, setIndex] = useState(0);
   const [chapter, setChapter] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -28,16 +28,6 @@ export function TapeLibrary() {
     setChapter(0);
     dialog.current?.showModal();
   };
-  if (deck) return (
-    <div className="relative flex flex-1 flex-col bg-[#2a292d] before:absolute before:inset-x-0 before:bottom-full before:h-[var(--navbar-height)] before:bg-[#2a292d]">
-      <button className={s.back} onClick={() => {
-        document.body.style.cursor = "";
-        window.scrollTo(0, 0);
-        setDeck(false);
-      }}>← Tape list</button>
-      <DeckBoundary><EventsStage /></DeckBoundary>
-    </div>
-  );
 
   return (
     <section className={s.archive}>
@@ -46,7 +36,7 @@ export function TapeLibrary() {
           <p>IEEE-CS / VIT Vellore</p>
           <h1>The tapes</h1>
           <p className="font-marker text-lg text-[#942e1b]">Pick an event to read its story.</p>
-          <button onClick={() => { window.scrollTo(0, 0); setDeck(true); }}>Open 3D player ↗</button>
+          <button onClick={() => { window.scrollTo(0, 0); onRetry(); }}>Retry 3D player ↗</button>
         </div>
         {EVENTS.map((event, i) => (
           <button className={s.tape} key={event.id} onClick={() => select(i)}

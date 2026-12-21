@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { EnrollBackdrop } from "./EnrollBackdrop";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useConfig } from "@/lib/usePortal";
@@ -12,7 +12,6 @@ import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 import { catalogue, MAX_DOMAINS, type DiscInfo } from "@/lib/subdomains";
 import styles from "./EnrollBoard.module.css";
 
-const Backdrop = dynamic(() => import("@/components/domains/DomainsBackdrop"), { ssr: false });
 const marks = { tech: "bolt", management: "star", design: "heart" } as const;
 
 function Disc({ disc, index }: { disc: DiscInfo; index: number }) {
@@ -107,7 +106,7 @@ function phaseOf(config?: Config): Phase | "loading" {
 }
 
 export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; subdomain?: string; preview?: Phase }) {
-  const { config, error, loading } = useConfig();
+  const { config, error, loading, refresh } = useConfig();
   const phase = preview ?? phaseOf(config);
   const applications = useApplications();
   const discs = catalogue(config);
@@ -182,7 +181,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
   }
 
   const failure = error || applications.error;
-  const hint = failure === "Not Found" ? null : failure || (!config ? "Checking enrollment status..."
+  const hint = failure || (!config ? "Checking enrollment status..."
     : !published ? "Preview only. No domains are currently open for applications."
     : !open ? "Domain selection is closed."
     : !applications.user ? "Sign in to apply."
@@ -190,9 +189,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
 
   return (
     <>
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(-1*var(--navbar-height))] bg-[#eee6d8]">
-      <div className="absolute inset-0 opacity-55"><Backdrop /></div>
-    </div>
+    <EnrollBackdrop />
     <section ref={board} className={styles.board} data-arriving={arriving} onKeyDown={(e) => {
       if (disc && e.key === "Escape") select(-1);
     }}>
@@ -215,13 +212,22 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
         </p>
       </header>
       <div className="relative mt-3 flex flex-wrap items-center gap-4 empty:hidden">
+        {failure && (
+          <button type="button" className="min-h-11 font-bold underline" disabled={loading || applications.busy}
+            onClick={() => {
+              if (error) refresh();
+              if (applications.error && applications.user) applications.refresh();
+            }}>
+            Retry loading enrollment
+          </button>
+        )}
         {open && !applications.user && <Link className="font-bold underline" href="/login">Log in to apply</Link>}
-        {dashboard.map(a => (
-          <Link key={a.id} href={"/rounds?application=" + encodeURIComponent(a.id)}
-            className="border-2 bg-[#ffde58] px-3 py-2 font-bold shadow-[3px_3px_0_#111]">
-            {a.cycle} / {a.subdomain_code} / {a.status.replaceAll("_", " ")} - View rounds
+        {dashboard.length > 0 && (
+          <Link href={config?.active_round?.number === 2 ? "/round-2" : "/rounds"}
+            className="inline-flex min-h-11 items-center gap-3 border-2 bg-[#ffde58] px-4 py-2 font-bold shadow-[3px_3px_0_#111] hover:bg-[#ffea80]">
+            {config?.active_round?.number === 2 ? "View Round 2" : "View rounds"} <span aria-hidden="true">→</span>
           </Link>
-        ))}
+        )}
       </div>
       {disc && sub ? (
         <div className={styles.open} style={{ "--ink": disc.ink } as CSSProperties}>
@@ -233,7 +239,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               <button type="button" onClick={() => select(-1)} className="min-h-11 font-marker underline underline-offset-4">All domains</button>
             </div>
             <h2 className={styles.heading}>{disc.name}</h2>
-            <p className="mb-2 font-semibold" role="status">{writable ? "Pick a subdomain" : hint ?? "Enrollment is temporarily unavailable."}</p>
+            <p className="mb-2 font-marker text-sm sm:text-lg wrap-anywhere" role="status">{failure || (writable ? "Pick a subdomain" : hint)}</p>
             <div className={styles.tracks}>
               {disc.subs.map((s, i) => (
                 <button type="button" key={s.id} data-track={i} aria-pressed={i === track} onClick={() => setSubcode(s.id)}>
@@ -254,13 +260,8 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {existing && (
-                <Link href={"/rounds?application=" + encodeURIComponent(existing.id)}
-                  className="inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-2 border-[#111] bg-[#F7DE55] px-5 font-extrabold uppercase text-[#111] shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5">
-                  View rounds <MarkerDoodle kind="loopArrow" weight={3} className="size-6 shrink-0" />
-                </Link>
-              )}
-              {writable && !started && <button type="button" disabled={locked || applications.busy}
+              {sub.previewOnly && <p className="font-marker">Preview only. Applications are closed for this track.</p>}
+              {writable && !sub.previewOnly && !started && <button type="button" disabled={locked || applications.busy}
                 onClick={() => applications.change(disc.id, sub.id, existing)}
                 className={added
                   ? "flex min-h-11 items-center text-sm font-semibold text-[#111]/70 underline underline-offset-4 hover:text-[#111]"
@@ -274,7 +275,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
       ) : (
         <>
           {hint && (
-            <p className="relative mx-auto mt-4 flex w-fit items-center gap-2 bg-[#eee6d8]/95 px-2 text-center text-base font-semibold">
+            <p className="relative mx-auto mt-4 flex w-fit max-w-full -rotate-2 items-center gap-2 px-2 text-center font-marker text-sm sm:text-lg wrap-anywhere">
               <span role="status">{hint}</span> {writable && <MarkerDoodle kind="loopArrow" weight={3} className="size-8 rotate-90" />}
             </p>
           )}

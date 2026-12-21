@@ -3,6 +3,7 @@ import { Navbar } from "@/components/common/Navbar";
 import { PageTransition } from "@/components/common/PageTransition";
 import { PageWipe } from "@/components/common/PageWipe";
 import { MusicPlayerProvider } from "@/components/common/IpodPlayer";
+import { ModelPreload } from "./ModelPreload";
 
 interface SiteShellProps {
   children: ReactNode;
@@ -18,6 +19,7 @@ export function SiteShell({ children }: SiteShellProps) {
         </main>
       </MusicPlayerProvider>
       <PageWipe />
+      <ModelPreload />
     </div>
   );
 }

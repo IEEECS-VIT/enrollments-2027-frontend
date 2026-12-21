@@ -1,6 +1,5 @@
 "use client";
 
-import { preload } from "react-dom";
 import s from "./TapeLibrary.module.css";
 import { useSceneWheel } from "@/components/common/useSceneWheel";
 
@@ -32,7 +31,6 @@ function useMedia(query: string, server: boolean) {
 }
 
 export function EventsStage() {
-  preload("/models/player.glb", { as: "fetch", crossOrigin: "anonymous" });
   const [mode, setMode] = useState<StageMode>("browse");
   const [loaded, setLoaded] = useState<number | null>(null);
   const [focus, setFocus] = useState(0);
@@ -42,7 +40,6 @@ export function EventsStage() {
   const [request, setRequest] = useState<TapeRequest | null>(null);
   const [press, setPress] = useState<KeyPress | null>(null);
   const [ready, setReady] = useState(false);
-  const [timedOut, setTimedOut] = useState(false);
   const wide = useMedia(WIDE, true);
   const reduced = useMedia(REDUCE, false);
 
@@ -109,12 +106,6 @@ export function EventsStage() {
   }, [mode, wide]);
 
   const stageTop = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (ready) return;
-    const id = window.setTimeout(() => setTimedOut(true), 6500);
-    return () => window.clearTimeout(id);
-  }, [ready]);
 
   const [lead, setLead] = useState(0);
 
@@ -364,7 +355,7 @@ export function EventsStage() {
               <div className={s.window}><i /><i /></div>
             </div>
           </div>
-          <p>{timedOut ? "Taking a while? Open the tape list for instant access." : "Threading the tape..."}</p>
+          <p>Threading the tape...</p>
         </div>
       )}
 

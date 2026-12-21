@@ -22,20 +22,50 @@ export const CHIPS = [
 
 export type DiscInfo = {
   id: string; name: string; ink: string; style: typeof CHIPS[number]["id"];
-  subs: readonly {id: string; name: string; about: string; tools: string}[];
+  subs: readonly {id: string; name: string; about: string; tools: string; previewOnly?: boolean}[];
 };
+
+export function subdomainCodeToTrackId(code: string): string {
+  const norm = code.toUpperCase();
+  if (norm === "WEB") return "web";
+  if (norm === "AIML" || norm === "AI/ML" || norm === "AI_ML") return "aiml";
+  if (norm === "CC") return "cc";
+  if (norm === "APP") return "app";
+  if (norm === "UIUX" || norm === "UI/UX" || norm === "UI_UX") return "uiux";
+  if (norm === "VIDEO" || norm === "VIDEO_EDITING" || norm === "VIDEOEDITING") return "video";
+  if (norm === "PNM") return "pnm";
+  if (norm === "EVENTS") return "events";
+  return norm.toLowerCase();
+}
 
 export function catalogue(config?: Config): DiscInfo[] {
   const domains = config?.domains.filter(d => d.subdomains.length);
   if (!domains?.length) return CHIPS.map(d => ({ ...d, style: d.id }));
-  return domains.map((d, i) => {
-    const theme = CHIPS.find(c => c.id === d.code.toLowerCase() || c.name.toLowerCase() === d.name.toLowerCase()) ?? CHIPS[i % CHIPS.length];
-    return {
-      id: d.code, name: d.name, style: theme.id, ink: theme.ink,
-      subs: d.subdomains.map(sub => ({
-        id: sub.code, name: sub.name, about: sub.desc || d.desc,
-        tools: theme.subs.find(item => item.id === sub.code.toLowerCase())?.tools ?? "",
-      })),
-    };
-  });
+  // Keep the design's order and copy. Only published tracks get live application IDs.
+  const remaining = new Set(domains);
+  const discs: DiscInfo[] = [];
+  for (const chip of CHIPS) {
+    const domain = domains.find(d => d.code.toLowerCase() === chip.id);
+    if (!domain) continue;
+    remaining.delete(domain);
+    const extra = new Set(domain.subdomains);
+    const subs: DiscInfo["subs"][number][] = chip.subs.map(track => {
+      const live = domain.subdomains.find(s => subdomainCodeToTrackId(s.code) === track.id);
+      if (!live) return { ...track, previewOnly: true };
+      extra.delete(live);
+      return { ...track, id: live.code };
+    });
+    for (const sub of extra) {
+      subs.push({ id: sub.code, name: sub.name, about: sub.desc || domain.desc, tools: "" });
+    }
+    discs.push({ ...chip, id: domain.code, style: chip.id, subs });
+  }
+  for (const domain of remaining) {
+    const theme = CHIPS[discs.length % CHIPS.length];
+    discs.push({
+      id: domain.code, name: domain.name, style: theme.id, ink: theme.ink,
+      subs: domain.subdomains.map(s => ({ id: s.code, name: s.name, about: s.desc || domain.desc, tools: "" })),
+    });
+  }
+  return discs;
 }
