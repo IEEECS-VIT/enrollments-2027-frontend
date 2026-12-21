@@ -298,9 +298,9 @@ function RoundPanel({ round, application, uid, eligible, details }: {
       <Briefing title={"Round " + n + " \u00b7 " + display(round.state)} details={details}>
         <div className={s.rules}>
           <p>One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final.</p>
-          {camera.required && <p>Keep your camera on. The preview stays on this device.</p>}
+          {camera.required && <p>Keep your camera on.</p>}
           <p>Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
-          <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
+          <p>Do not use the browser back button. Use the on-screen buttons to navigate.</p>
         </div>
       </Briefing>
       {camera.video && <CameraPreview stream={camera.video} active={false} />}
