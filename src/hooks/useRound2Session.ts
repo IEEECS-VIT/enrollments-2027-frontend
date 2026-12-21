@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import {
   message,
+  request,
   PortalError,
   type Attempt,
   type Result,
@@ -34,9 +35,7 @@ function readApplicationIdParam(): string | null {
 interface AppRound2Data {
   key: string;
   attempt: Attempt | null;
-  attemptLoading: boolean;
   savedByQuestion: Record<string, SavedResponse>;
-  responsesLoading: boolean;
   checkedResult: Result | null;
   syncError: string;
   attemptGate: GateReason;
@@ -60,8 +59,8 @@ export function useRound2Session(bay: Round2DomainId) {
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [appData, setAppData] = useState<AppRound2Data | null>(null);
 
-  const matchingApps = apps.current
-    ? matchApplicationsForBay(apps.current.dashboard.applications, bay)
+  const matchingApps = apps.current && config
+    ? matchApplicationsForBay(apps.current.dashboard.applications, bay).filter(app => app.cycle === config.current_cycle)
     : [];
 
   const preferredParam = useSyncExternalStore(
@@ -76,17 +75,19 @@ export function useRound2Session(bay: Round2DomainId) {
     null;
 
   const round2 = getRound2(selectedApp?.rounds);
-  const activeRound = config?.active_round;
+  const open = config?.active_round?.number === 2 && config.active_round.status === "active" &&
+    selectedApp?.cycle === config.current_cycle && selectedApp?.status === "in_progress" &&
+    round2?.status === "active" && !round2.result &&
+    !["locked", "expired", "qualified", "disqualified"].includes(round2.state);
   const requestKey =
-    apps.user && selectedApp && round2
+    apps.user && selectedApp && round2 && config && !configLoading && !apps.busy && !configError && !apps.error
       ? `${apps.user.uid}:${selectedApp.id}:${round2.status}:${round2.state}:${round2.started_at ?? ""}`
       : null;
 
   const activeData = requestKey && appData?.key === requestKey ? appData : null;
   const attempt = activeData?.attempt ?? null;
-  const attemptLoading = activeData?.attemptLoading ?? false;
+  const attemptLoading = Boolean(requestKey && !activeData);
   const savedByQuestion = activeData?.savedByQuestion ?? EMPTY_SAVED;
-  const responsesLoading = activeData?.responsesLoading ?? false;
   const checkedResult = activeData?.checkedResult ?? null;
   const syncError = activeData?.syncError ?? "";
   const attemptGate = activeData?.attemptGate ?? null;
@@ -109,11 +110,7 @@ export function useRound2Session(bay: Round2DomainId) {
     gate = "locked";
   } else if (round2.state === "expired") {
     gate = "expired";
-  } else if (
-    round2.state !== "qualified" &&
-    round2.state !== "disqualified" &&
-    !(round2.status === "active" && (!activeRound || (activeRound.number === 2 && activeRound.status === "active")))
-  ) {
+  } else if (!open && !round2.result && !checkedResult) {
     gate = "round_not_active";
   } else if (attemptGate) {
     gate = attemptGate;
@@ -128,190 +125,77 @@ export function useRound2Session(bay: Round2DomainId) {
     const currentRound = round2;
     const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
 
-    const patchData = (patch: Partial<Omit<AppRound2Data, "key">>) => {
-      if (!active) return;
-      setAppData((prev) => {
-        const base: AppRound2Data =
-          prev?.key === key
-            ? prev
-            : {
-                key,
-                attempt: null,
-                attemptLoading: false,
-                savedByQuestion: {},
-                responsesLoading: false,
-                checkedResult: null,
-                syncError: "",
-                attemptGate: null,
-              };
-        return { ...base, ...patch };
-      });
-    };
-
-    async function loadAppRound2() {
-      // 1. Restore any server-saved Round 2 responses once an attempt has started (GET /applications/{id}/rounds/2/responses).
-      if (currentRound.state !== "locked" && currentRound.started_at) {
-        patchData({ responsesLoading: true });
+    async function load() {
+      const data: AppRound2Data = {
+        key, attempt: null, savedByQuestion: {},
+        checkedResult: null, syncError: "", attemptGate: null,
+      };
+      if (currentRound.state === "locked") return data;
+      if (!currentRound.result) {
         try {
-          const items = await call<SavedResponse[]>(`${prefix}responses`);
-          if (active && Array.isArray(items)) {
-            patchData({ savedByQuestion: indexSavedResponses(items) });
-          }
+          const res = await call<{ published: boolean; result: Result | null }>(prefix + "result");
+          if (res.published) data.checkedResult = res.result;
         } catch (err) {
-          if (active && !(err instanceof PortalError && err.status === 404)) {
-            patchData({ syncError: message(err) });
-          }
-        } finally {
-          patchData({ responsesLoading: false });
+          if (!(err instanceof PortalError && err.status === 404)) throw err;
         }
       }
-
-      // 2. Check published result if not already attached on dashboard.
-      if (!currentRound.result && currentRound.state !== "locked") {
+      if (!active) return data;
+      if (currentRound.started_at && bay !== "management") {
         try {
-          const res = await call<{ published: boolean; result: Result | null }>(`${prefix}result`);
-          if (active && res.published && res.result) {
-            patchData({ checkedResult: res.result });
-          }
-        } catch {
-          // Result not yet published or created.
-        }
-      }
-
-      // 3. Fetch Round 2 prompt idempotently when Round 2 is open.
-      const canFetchAttempt =
-        currentRound.status === "active" &&
-        currentRound.state !== "locked" &&
-        currentRound.state !== "expired" &&
-        currentRound.state !== "qualified" &&
-        currentRound.state !== "disqualified";
-
-      if (canFetchAttempt) {
-        patchData({ attemptLoading: true });
-        try {
-          const att = await call<Attempt>(`${prefix}attempt`, "POST");
-          patchData({ attempt: att });
+          data.savedByQuestion = indexSavedResponses(await call<SavedResponse[]>(prefix + "responses"));
         } catch (err) {
-          if (!active) return;
-          if (err instanceof PortalError) {
-            const lower = err.message.toLowerCase();
-            if (lower.includes("previous round not qualified")) patchData({ attemptGate: "locked" });
-            else if (lower.includes("round not active")) patchData({ attemptGate: "round_not_active" });
-            else if (lower.includes("attempt expired")) patchData({ attemptGate: "expired" });
-            else if (err.status === 401) patchData({ attemptGate: "auth_required" });
-            else patchData({ syncError: err.message });
-          } else {
-            patchData({ syncError: message(err) });
-          }
-        } finally {
-          patchData({ attemptLoading: false });
+          if (err instanceof PortalError && err.status === 404) {
+            data.syncError = "Saved submissions are temporarily unavailable. Please retry later.";
+          } else throw err;
         }
       }
+      if (!active || !open || data.checkedResult) return data;
+      const status = await request<{ status: string }>("rounds/2/status");
+      if (status.status !== "active") data.attemptGate = "round_not_active";
+      else if (active) {
+        try {
+          data.attempt = await call<Attempt>(prefix + "attempt", "POST");
+          if (bay !== "management" && !Object.keys(data.attempt.questions).length)
+            data.syncError = "The task has not been published yet.";
+        } catch (err) {
+          if (!(err instanceof PortalError)) throw err;
+          const reason = err.message.toLowerCase();
+          if (reason.includes("previous round not qualified")) data.attemptGate = "locked";
+          else if (reason.includes("round not active")) data.attemptGate = "round_not_active";
+          else if (reason.includes("attempt expired")) data.attemptGate = "expired";
+          else if (err.status === 401) data.attemptGate = "auth_required";
+          else if (bay !== "management" || !reason.includes("no questions available")) throw err;
+        }
+      }
+      return data;
     }
 
-    void loadAppRound2();
-    return () => {
-      active = false;
-    };
-  }, [requestKey, call, selectedApp, round2]);
-
-  const refreshAttempt = useCallback(async () => {
-    if (!requestKey || !apps.user || !selectedApp || !round2 || round2.status !== "active" || round2.state === "locked") {
-      return null;
-    }
-    const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
-    const key = requestKey;
-    const patch = (next: Partial<Omit<AppRound2Data, "key">>) => {
-      setAppData((prev) => {
-        const base: AppRound2Data =
-          prev?.key === key
-            ? prev
-            : {
-                key,
-                attempt: null,
-                attemptLoading: false,
-                savedByQuestion: {},
-                responsesLoading: false,
-                checkedResult: null,
-                syncError: "",
-                attemptGate: null,
-              };
-        return { ...base, ...next };
+    load().then(data => {
+      if (active) setAppData(data);
+    }).catch(err => {
+      if (active) setAppData({
+        key, attempt: null, savedByQuestion: {},
+        checkedResult: null, syncError: message(err), attemptGate: null,
       });
-    };
-
-    patch({ attemptLoading: true });
-    try {
-      const att = await call<Attempt>(`${prefix}attempt`, "POST");
-      patch({ attempt: att, syncError: "", attemptGate: null });
-      return att;
-    } catch (err) {
-      patch({ syncError: message(err) });
-      return null;
-    } finally {
-      patch({ attemptLoading: false });
-    }
-  }, [requestKey, apps.user, call, selectedApp, round2]);
+    });
+    return () => { active = false; };
+  }, [requestKey, call, selectedApp, round2, open, bay]);
 
   const submitResponse = useCallback(
     async (questionId: string, responseText: string): Promise<SavedResponse> => {
-      if (!apps.user) throw new PortalError(401, "Sign in with Google to submit.");
-      if (!selectedApp || !requestKey) throw new PortalError(404, "No matching application found.");
-      const trimmed = responseText.trim();
-      if (!trimmed) throw new PortalError(400, "Your submission cannot be empty.");
-
-      const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
-      const payload = { question_id: questionId, response: trimmed };
-      const existing = Boolean(savedByQuestion[questionId]);
-
-      let saved: SavedResponse & { id?: string };
-      if (!existing) {
-        try {
-          saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "POST", payload);
-        } catch (err) {
-          if (err instanceof PortalError && err.status === 409) {
-            saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "PUT", payload);
-          } else {
-            throw err;
-          }
-        }
-      } else {
-        try {
-          saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "PUT", payload);
-        } catch (err) {
-          if (err instanceof PortalError && err.status === 404) {
-            saved = await call<SavedResponse & { id?: string }>(`${prefix}respond`, "POST", payload);
-          } else {
-            throw err;
-          }
-        }
-      }
-
-      // Backend ResponseOut returns `id` on POST/PUT while GET /responses returns `question_id`.
-      const normalized: SavedResponse = {
-        question_id: saved.question_id || saved.id || questionId,
-        response: saved.response ?? trimmed,
-        created_at: saved.created_at,
-        last_modified_at: saved.last_modified_at,
-      };
+      if (!apps.user || !selectedApp || !requestKey) throw new PortalError(401, "Sign in again.");
       const key = requestKey;
+      const path = "applications/" + encodeURIComponent(selectedApp.id) + "/rounds/2/respond";
+      const response = responseText.trim();
+      if (!response) throw new PortalError(400, "Your submission cannot be empty.");
+      const saved = await call<SavedResponse>(path, savedByQuestion[questionId] ? "PUT" : "POST",
+        { question_id: questionId, response });
+      const normalized = { ...saved, question_id: questionId };
       setAppData((prev) => {
-        const base: AppRound2Data =
-          prev?.key === key
-            ? prev
-            : {
-                key,
-                attempt: null,
-                attemptLoading: false,
-                savedByQuestion: {},
-                responsesLoading: false,
-                checkedResult: null,
-                syncError: "",
-                attemptGate: null,
-              };
+        if (prev?.key !== key) return prev;
         return {
-          ...base,
-          savedByQuestion: { ...base.savedByQuestion, [normalized.question_id]: normalized },
+          ...prev,
+          savedByQuestion: { ...prev.savedByQuestion, [normalized.question_id]: normalized },
         };
       });
       return normalized;
@@ -329,23 +213,15 @@ export function useRound2Session(bay: Round2DomainId) {
   const primaryQuestionId = attemptQuestions[0]?.[0] ?? savedKeys[0] ?? null;
   const savedPrimary = primaryQuestionId ? savedByQuestion[primaryQuestionId] ?? null : null;
   const result = round2?.result ?? checkedResult;
-  const loading = configLoading || (Boolean(apps.user) && !apps.current && !apps.error);
+  const loading = configLoading || apps.busy || (Boolean(apps.user) && !apps.current && !apps.error) ||
+    attemptLoading;
   const errorMessage = configError || apps.error || syncError || "";
 
   const canWrite =
     !loading &&
     gate === null &&
     !result &&
-    Boolean(
-      apps.user &&
-        selectedApp &&
-        round2 &&
-        round2.status === "active" &&
-        round2.state !== "locked" &&
-        round2.state !== "expired" &&
-        (!activeRound || (activeRound.number === 2 && activeRound.status === "active")) &&
-        primaryQuestionId,
-    );
+    open && Boolean(attempt && primaryQuestionId);
 
   return {
     config,
@@ -357,7 +233,6 @@ export function useRound2Session(bay: Round2DomainId) {
     round2,
     attempt,
     attemptLoading,
-    responsesLoading,
     attemptQuestions,
     primaryQuestionId,
     savedPrimary,
@@ -366,7 +241,6 @@ export function useRound2Session(bay: Round2DomainId) {
     gate,
     errorMessage,
     canWrite,
-    refreshAttempt,
     refreshAll,
     submitResponse,
   };

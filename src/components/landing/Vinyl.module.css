@@ -55,6 +55,30 @@
   white-space: nowrap;
   gap: 1vw;
 }
+.profile {
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 3vw, 60px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.profile svg {
+  width: 82%;
+}
+.profile:hover,
+.profile:focus-visible {
+  background: #ffc623;
+  color: #111;
+}
+@media (max-width: 374px) {
+  .sound[data-audio] {
+    gap: 4px;
+  }
+  .sound .account {
+    margin-left: 0;
+    letter-spacing: normal;
+  }
+}
 .sound .toggle,
 .sound input {
   cursor: pointer;
@@ -82,6 +106,7 @@
   height: 9px;
   background: currentColor;
 }
+.invite,
 .account {
   cursor: pointer;
   text-transform: uppercase;
@@ -91,6 +116,18 @@
   font-weight: 800;
   letter-spacing: 0.09em;
 }
+.invite {
+  margin-inline: auto 2vw;
+}
+@media (max-width: 520px) {
+  .invite {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin: 0;
+  }
+}
+.invite:hover,
 .account:hover {
   text-decoration: underline 0.18em #ffc623;
   text-underline-offset: 0.32em;

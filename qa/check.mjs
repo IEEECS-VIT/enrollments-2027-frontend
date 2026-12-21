@@ -207,22 +207,18 @@ try {
       await see(/5 of 5/);
       console.log("Round 1 reload and completion passed");
       await scenario("Round 2");
-      await click("Start round 2");
-      for (const text of ["First", "Second"]) {
-        await p.locator("textarea").fill(text);
-        await click("Submit answer");
-      }
-      await click("Edit answer 1");
+      await p.locator('main a[href="/round-2/tech"]').first().click();
+      const repo = p.locator("#tech-github-url");
+      await repo.fill("https://github.com/sample/project");
+      await click(/SUBMIT TECH ROUND 2/);
+      await click("EDIT SUBMISSION");
+      await repo.fill("https://github.com/sample/revised");
+      await click(/SAVE CHANGES/);
+      await see("UPDATED");
       await p.reload();
-      await p.locator("textarea").waitFor();
-      assert.equal(await p.locator("textarea").inputValue(), "First");
-      await p.locator("textarea").fill("Revised");
-      await click("Update answer");
-      await see(/Question 2/);
-      assert.equal(await p.locator("textarea").inputValue(), "Second");
-      await click("Update answer");
-      await see("Revised");
-      console.log("Round 2 saved drafts and edits passed");
+      await click("EDIT SUBMISSION");
+      assert.equal(await repo.inputValue(), "https://github.com/sample/revised");
+      console.log("Round 2 saved projects and edits passed");
       for (const [mode, expected] of [
         ["Pending", /not been published/],
         ["Passed", /Score 90/],

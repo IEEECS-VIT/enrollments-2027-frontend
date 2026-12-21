@@ -43,8 +43,10 @@ export function Round2Hub() {
         : "NO ACTIVE ROUND";
 
   function badgeForBay(domainId: Round2DomainId): string {
-    if (!apps.current) return "OPEN";
-    const matching = matchApplicationsForBay(apps.current.dashboard.applications, domainId);
+    if (apps.error || configError) return "UNAVAILABLE";
+    if (!apps.current) return apps.user ? "CHECKING" : "SIGN IN";
+    const matching = matchApplicationsForBay(apps.current.dashboard.applications, domainId)
+      .filter(app => app.cycle === config?.current_cycle);
     if (!matching.length) return "NOT ENROLLED";
     const states = matching
       .map((app) => app.rounds.find((r) => r.number === 2)?.state)
@@ -54,7 +56,7 @@ export function Round2Hub() {
     if (states.includes("in_progress") || states.includes("available")) return "OPEN";
     if (states.includes("locked")) return "LOCKED";
     if (states.includes("expired")) return "CLOSED";
-    return states[0]?.replaceAll("_", " ").toUpperCase() || "OPEN";
+    return states[0]?.replaceAll("_", " ").toUpperCase() || "CLOSED";
   }
 
   return (
@@ -65,10 +67,10 @@ export function Round2Hub() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
         <header className="border-b-2 border-[#111111] pb-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-chip text-[11px] tracking-[0.22em] text-[#111111]/65">
+            <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               IEEE-CS VIT · STORAGE ARCHIVE
             </p>
-            <span className="border border-[#111111] bg-[#F7DE55] px-2.5 py-0.5 font-chip text-[10px] tracking-[0.12em] text-[#111111]">
+            <span className="-rotate-2 bg-[#e4f24a] px-3 py-1 font-marker text-sm sm:text-lg text-[#111111]">
               {cycleBadge}
             </span>
           </div>
@@ -126,13 +128,13 @@ export function Round2Hub() {
                 />
 
                 <div
-                  className="flex items-center justify-between border-b-2 border-[#111111] px-4 py-2.5 text-[#FAF6F3]"
+                  className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111111] px-4 py-2.5 text-[#FAF6F3]"
                   style={{ backgroundColor: domain.ink }}
                 >
-                  <span className="font-chip text-[11px] tracking-[0.18em]">
+                  <span className="font-display text-xs font-bold tracking-wide">
                     BAY 0{index + 1} · {domain.shortLabel}
                   </span>
-                  <span className="border border-[#111111] bg-[#F7DE55] px-2 py-0.5 font-chip text-[9px] font-bold tracking-[0.12em] text-[#111111]">
+                  <span className="border border-[#111111] bg-[#F7DE55] px-2 py-0.5 font-display text-xs font-bold tracking-wide text-[#111111]">
                     {statusStamp}
                   </span>
                 </div>
@@ -144,7 +146,7 @@ export function Round2Hub() {
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                  <p className="font-chip text-[10px] tracking-[0.16em] text-[#111111]/60">
+                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
                     {domain.deviceName}
                   </p>
                   <h2
@@ -157,7 +159,7 @@ export function Round2Hub() {
                     {bay.requirement}
                   </p>
 
-                  <span className="mt-auto pt-5 font-chip text-xs tracking-[0.15em] text-[#111111] underline decoration-2 underline-offset-4 group-hover:bg-[#F7DE55]">
+                  <span className="mt-auto w-fit pt-5 font-marker text-base text-[#111111] underline decoration-2 underline-offset-4 group-hover:decoration-[#F7DE55]">
                     {bay.cta}
                   </span>
                 </div>

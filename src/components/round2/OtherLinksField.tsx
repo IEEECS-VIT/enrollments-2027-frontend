@@ -49,7 +49,7 @@ export function OtherLinksField({
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <label className="font-chip text-[11px] tracking-[0.18em] text-[#111111]">
+          <label className="font-display text-xs font-bold tracking-wide text-[#111111]">
             OTHER LINKS (OPTIONAL)
           </label>
           <p className="mt-1 text-xs text-[#111111]/70">{labelHint}</p>
@@ -57,7 +57,7 @@ export function OtherLinksField({
         <button
           type="button"
           onClick={addRow}
-          className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-3 py-1.5 font-chip text-[10px] tracking-[0.14em] text-[#111111] shadow-[2px_2px_0_#111111] transition-transform hover:-translate-y-0.5 hover:bg-[#F7DE55] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+          className="cursor-pointer border-2 border-[#111111] bg-[#FAF6F3] px-3 py-1.5 font-display text-xs font-bold tracking-wide text-[#111111] shadow-[2px_2px_0_#111111] transition-transform hover:-translate-y-0.5 hover:bg-[#F7DE55] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
         >
           + ADD LINK
         </button>
@@ -70,7 +70,7 @@ export function OtherLinksField({
           className="flex w-full cursor-pointer items-center justify-between border-2 border-dashed border-[#111111]/45 bg-[#FAF6F3]/75 px-4 py-3 text-left text-sm text-[#111111]/70 transition-colors hover:border-[#111111] hover:bg-[#F7DE55]/25 hover:text-[#111111]"
         >
           <span>No extra links attached yet (Drive folder, live demo, video, docs, PDF...)</span>
-          <span className="font-chip text-[10px] tracking-[0.14em] shrink-0 ml-3">+ ATTACH</span>
+          <span className="font-display text-xs font-bold tracking-wide shrink-0 ml-3">+ ATTACH</span>
         </button>
       ) : (
         <div className="space-y-3">
@@ -117,7 +117,7 @@ export function OtherLinksField({
                       />
                       {detectedKind && (
                         <span
-                          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 border border-[#111111] px-1.5 py-0.5 font-chip text-[9px] tracking-[0.1em] text-[#FAF6F3]"
+                          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 border border-[#111111] px-1.5 py-0.5 font-display text-xs font-bold tracking-wide text-[#FAF6F3]"
                           style={{ backgroundColor: check?.ok ? accentInk : "#111111" }}
                         >
                           {detectedKind}
@@ -132,7 +132,7 @@ export function OtherLinksField({
                     type="button"
                     onClick={() => removeRow(item.id)}
                     aria-label={`Remove extra link ${idx + 1}`}
-                    className="cursor-pointer border-2 border-[#111111] bg-[#EEE6D8] px-3 py-2 font-chip text-[11px] text-[#111111] hover:bg-[#D7261E] hover:text-[#FAF6F3]"
+                    className="cursor-pointer border-2 border-[#111111] bg-[#EEE6D8] px-3 py-2 font-display text-xs font-bold tracking-wide text-[#111111] hover:bg-[#D7261E] hover:text-[#FAF6F3]"
                   >
                     ✕
                   </button>

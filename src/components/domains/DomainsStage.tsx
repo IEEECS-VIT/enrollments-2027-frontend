@@ -114,6 +114,7 @@ function disksFor(items: ReturnType<typeof catalogue>) {
       domain: { id: item.style, label: item.name.toUpperCase(), areas: [area] },
       area,
       key: [item.id, sub.id],
+      previewOnly: sub.previewOnly,
     };
   }));
 }
@@ -557,7 +558,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
             variant={variant}
             interactive={openSlot !== null}
             onClose={closeDisk}
-            onApply={() => wipeTo(ROUTES.ENROLL)}
+            onApply={DISKS[shownSlot % DISKS.length].previewOnly ? undefined : () => wipeTo(ROUTES.ENROLL)}
           />
         )}
         </div>

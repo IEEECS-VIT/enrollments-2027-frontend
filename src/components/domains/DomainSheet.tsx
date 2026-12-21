@@ -24,7 +24,7 @@ interface DomainSheetProps {
   variant: SheetVariant;
   interactive: boolean;
   onClose: () => void;
-  onApply: () => void;
+  onApply?: () => void;
 }
 
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
@@ -104,10 +104,11 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
         <button
           type="button"
           tabIndex={interactive ? 0 : -1}
+          disabled={!onApply}
           onClick={onApply}
           className="-rotate-2 bg-[#111111] px-5 py-3 text-sm font-extrabold tracking-[0.18em] text-[#F7F3EA] transition-transform hover:-translate-y-0.5 hover:-rotate-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
         >
-          APPLY FOR {name.toUpperCase()}
+          {onApply ? "APPLY FOR " + name.toUpperCase() : "PREVIEW ONLY"}
         </button>
       </div>
       </div>

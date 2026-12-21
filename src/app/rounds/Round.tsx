@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import { catalogue } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { message, PortalError, request, type Attempt, type Result, type RoundInfo, type SavedResponse } from "@/lib/portal";
+import { message, PortalError, request, type Attempt, type Result, type RoundInfo } from "@/lib/portal";
 import { CameraPreview, QuizGuard, useQuizCamera, limit, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
-import { Sky } from "./Sky";
+import { ROUND2_DOMAIN_LIST } from "@/lib/round2Config";
+import { useMusic } from "@/components/common/IpodPlayer";
+import { Briefing } from "./Briefing";
 import s from "./rounds.module.css";
 
 const display = (value: string) => value.replaceAll("_", " ");
@@ -24,10 +26,12 @@ export function Round({ application, domain }: { application?: string; domain?: 
   const disc = discs.find(d => d.id === current);
   const subName = (code: string) => disc?.subs.find(sub => sub.id === code)?.name ?? display(code);
   const active = config?.active_round;
+  const bay = ROUND2_DOMAIN_LIST.find(item => item.id === selected?.domain_code.toLowerCase());
   return <>
-    <Sky sub={selected?.subdomain_code} />
     <article className={s.window}>
-      <header className={s.bar}>IEEE-CS / {selected ? subName(selected.subdomain_code) : "Enrollment"} / Rounds</header>
+      <header className={s.bar}>IEEE-CS / {selected ? subName(selected.subdomain_code) : "Enrollment"} / Rounds
+        {selected && <span className={s.nowPlaying}>&bull; Now playing &middot; {selected.cycle} {domainName(selected.domain_code)}</span>}
+      </header>
       <div className={s.body}>
         {error || apps.error ? (
           <p role="alert">{error || apps.error}</p>
@@ -73,8 +77,14 @@ export function Round({ application, domain }: { application?: string; domain?: 
           <>
             <p>{selected.cycle} · {domainName(selected.domain_code)} · {display(selected.status)}</p>
             {!selected.rounds.length && <p>No rounds have been published for this application.</p>}
-            {selected.rounds.map(r => (
+            {selected.rounds.map(r => r.number === 2 ? (
+              <Link key={r.number} className={s.primary}
+                href={bay ? { pathname: bay.route, query: { applicationId: selected.id } } : "/round-2"}>
+                View Round 2 &middot; {subName(selected.subdomain_code)}
+              </Link>
+            ) : (
               <RoundPanel key={[apps.user?.uid, selected.id, r.number].join(":")}
+                details={[selected.cycle, domainName(selected.domain_code), display(selected.status)].join(" \u00b7 ")}
                 round={r} application={selected.id} uid={apps.user!.uid}
                 eligible={selected.cycle === config.current_cycle && selected.status === "in_progress" &&
                   active?.number === r.number && active.status === "active"} />
@@ -104,14 +114,12 @@ function restore(key: string): Progress | null {
   } catch { return null; }
 }
 
-function toAnswerMap(items: SavedResponse[]): Record<string, string> {
-  return Object.fromEntries(items.map(item => [item.question_id, item.response]));
-}
-
-function RoundPanel({ round, application, uid, eligible }: {
+function RoundPanel({ round, application, uid, eligible, details }: {
+  details: string;
   round: RoundInfo; application: string; uid: string; eligible: boolean;
 }) {
   const { call } = usePortal();
+  const { pause } = useMusic();
   const n = round.number;
   const prefix = "applications/" + encodeURIComponent(application) + "/rounds/" + n + "/";
   const key = JSON.stringify(["portal-attempt", uid, application, n]);
@@ -134,21 +142,16 @@ function RoundPanel({ round, application, uid, eligible }: {
   const [warning, setWarning] = useState("");
   const [checked, setResult] = useState<Result | null>();
   const result = round.result ?? checked;
-  const [replace, setReplace] = useState(false);
-  const [draftOverride, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
   const [now, setNow] = useState(0);
-  const [savedAnswers, setSavedAnswers] = useState<Record<string, string>>({});
-  const answers = n === 2 ? { ...progress?.answers, ...savedAnswers } : progress?.answers ?? {};
+  const answers = progress?.answers ?? {};
   const entries = Object.entries(progress?.attempt.questions ?? {});
   const [id, question] = entries[progress?.index ?? 0] ?? [];
-  // A restored answer may arrive after the editor mounts. Preserve intentional edits, including clearing it.
-  const draft = draftOverride ?? (n === 2 ? answers[id] ?? "" : "");
   const expiry = Date.parse(progress?.attempt.expires_at ?? "");
   const timed = isQuiz && !!question && Number.isFinite(expiry) && !ended;
   const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
   const clock = timed ? (now ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "…") : "";
   const expired = timed && seconds === 0;
-  const editing = n === 2 && (!!answers[id] || replace);
 
   const stopCamera = camera.stop;
   useEffect(() => {
@@ -162,21 +165,6 @@ function RoundPanel({ round, application, uid, eligible }: {
     window.addEventListener("storage", syncWarnings);
     return () => window.removeEventListener("storage", syncWarnings);
   }, [isQuiz, warningKey, stopCamera]);
-
-  useEffect(() => {
-    if (n !== 2 || !round.started_at) return;
-    let active = true;
-    call<SavedResponse[]>(prefix + "responses")
-      .then(items => {
-        if (!active || !Array.isArray(items)) return;
-        setSavedAnswers(toAnswerMap(items));
-      })
-      .catch(err => {
-        if (!active || (err instanceof PortalError && err.status === 404)) return;
-        setWarning(message(err));
-      });
-    return () => { active = false; };
-  }, [call, n, prefix, round.started_at]);
 
   useEffect(() => {
     if (!timed) return;
@@ -216,19 +204,10 @@ function RoundPanel({ round, application, uid, eligible }: {
     if (isQuiz && !camera.live()) throw new PortalError(409, "Start your camera before beginning.");
     const attempt = await call<Attempt>(prefix + "attempt", "POST");
     if (!Object.keys(attempt.questions).length) throw new PortalError(409, "No questions are available.");
-    let restored: Record<string, string> = {};
-    if (n === 2) {
-      try {
-        const items = await call<SavedResponse[]>(prefix + "responses");
-        restored = Array.isArray(items) ? toAnswerMap(items) : {};
-        setSavedAnswers(restored);
-      } catch (err) {
-        if (!(err instanceof PortalError && err.status === 404)) throw err;
-      }
-    }
     setNow(Date.now());
-    setDraft(null);
-    save({ attempt, answers: restored, index: 0 });
+    setDraft("");
+    if (isQuiz) pause();
+    save({ attempt, answers: {}, index: 0 });
   }
 
   function advance(answer?: string) {
@@ -237,24 +216,18 @@ function RoundPanel({ round, application, uid, eligible }: {
     const nextIndex = progress.index + 1;
     if (nextIndex >= entries.length) camera.stop();
     save({ ...progress, answers: nextAnswers, index: nextIndex });
-    setDraft(null);
-    setReplace(false);
+    setDraft("");
   }
 
   async function submit(final = false) {
     if (isQuiz && !final && (!readyForQuiz() || !camera.live())) return;
     if (timed && Date.now() >= expiry) throw new PortalError(409, "Time has expired.");
     try {
-      const saved = await call<{ response: string }>(prefix + "respond", editing ? "PUT" : "POST",
+      const saved = await call<{ response: string }>(prefix + "respond", "POST",
         { question_id: id, response: draft.trim() });
-      if (n === 2) setSavedAnswers(prev => ({ ...prev, [id]: saved.response }));
       advance(saved.response);
     } catch (err) {
       if (err instanceof PortalError && err.status === 409 && /already answered/i.test(err.message)) {
-        if (n === 2) {
-          setReplace(true);
-          throw new PortalError(409, "There is already an answer. Choose Update to replace it.");
-        }
         advance();
         setWarning("The server already has an answer for that question. It was not changed.");
         return;
@@ -296,12 +269,13 @@ function RoundPanel({ round, application, uid, eligible }: {
       <textarea aria-labelledby={"prompt-" + n} disabled={busy} value={draft} onChange={e => setDraft(e.target.value)} />}
     <button className={s.primary} disabled={busy || (!expired && !draft.trim())}
       onClick={() => expired ? advance() : run(() => submit())}>
-      {busy ? "Saving…" : expired ? "Continue" : editing ? "Update answer" : "Submit answer"}
+      {busy ? "Saving…" : expired ? "Continue" : "Submit answer"}
     </button>
   </>;
 
-  return <section className="grid gap-4 border-t pt-4" aria-busy={busy}>
-    <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>
+  const briefing = isQuiz && accessible && !progress && !round.started_at && round.state !== "in_progress";
+  return <section className={briefing ? s.briefing : "grid gap-4 border-t pt-4"} aria-busy={busy}>
+    {!briefing && <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>}
     {result ? <p>Result: {display(result.status)} · Score {result.score}</p> :
       round.status === "closed" && <div>
         {result === null && <p>Results have not been published yet.</p>}
@@ -317,26 +291,31 @@ function RoundPanel({ round, application, uid, eligible }: {
       {error && !busy && draft.trim() && <button className={s.primary}
         onClick={() => run(() => submit(true))}>Retry final answer</button>}
     </div>}
-    {camera.video && <CameraPreview stream={camera.video} active={!!question} />}
+    {camera.video && !briefing && <CameraPreview stream={camera.video} active={!!question} />}
     {accessible && !progress && (n === 1 && (round.started_at || round.state === "in_progress") ? (
       <p>Round 1 has already started. Continue in the original browser tab. A second attempt is not allowed.</p>
     ) : <>
-      <p>{n === 1 ? "One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final." : "Starting locks withdrawal. You can update Round 2 responses while it is active."}</p>
-      {camera.required && <p>Keep your camera on. The preview stays on this device.</p>}
-      {isQuiz && <>
-        <p>Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
-        <p><strong>3 warnings maximum.</strong> The third warning automatically submits your current answer and ends the quiz. Unanswered questions stay blank.</p>
+      <Briefing title={"Round " + n + " \u00b7 " + display(round.state)} details={details}>
+        <div className={s.rules}>
+          <p>One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final.</p>
+          {camera.required && <p>Keep your camera on.</p>}
+          <p>Do not switch tabs or exit fullscreen. The timer keeps running during interruptions.</p>
+          <p>Do not use the browser back button. Use the on-screen buttons to navigate.</p>
+        </div>
+      </Briefing>
+      {camera.video && <CameraPreview stream={camera.video} active={false} />}
+      <div className={s.actions}>
         {camera.setup}
-      </>}
-      <button className={s.primary} disabled={busy || (isQuiz && !camera.ready)} onClick={() => run(async () => {
-        const entered = isQuiz && !document.fullscreenElement;
-        try { await start(); } catch (err) {
-          if (entered && document.fullscreenElement) await document.exitFullscreen();
-          throw err;
-        }
-      })}>
-        {busy ? "Opening…" : round.started_at ? "Continue round" : "Start round " + n}
-      </button>
+        <button className={s.primary} disabled={busy || (isQuiz && !camera.ready)} onClick={() => run(async () => {
+          const entered = isQuiz && !document.fullscreenElement;
+          try { await start(); } catch (err) {
+            if (entered && document.fullscreenElement) await document.exitFullscreen();
+            throw err;
+          }
+        })}>
+          {busy ? "Opening…" : round.started_at ? "Continue round" : "Start round " + n}
+        </button>
+      </div>
     </>)}
     {accessible && progress && (editor ? (
       isQuiz ? <QuizGuard camera={camera} count={count} onViolation={violation} clock={clock}>
@@ -344,25 +323,8 @@ function RoundPanel({ round, application, uid, eligible }: {
       </QuizGuard> : <div className={s.questions}>{editor}</div>
     ) : <>
       <h1>Round complete</h1>
-      <p>{Object.keys(answers).length} of {entries.length} answers {n === 2 ? "saved" : "confirmed in this tab"}.</p>
-      {n === 2 && entries.map(([qid], index) => <button className={s.primary} key={qid} disabled={busy} onClick={() => {
-        setDraft(null);
-        save({ ...progress, answers, index });
-      }}>Edit answer {index + 1}</button>)}
+      <p>{Object.keys(answers).length} of {entries.length} answers confirmed in this tab.</p>
     </>)}
-    {n === 2 && !question && Object.keys(savedAnswers).length > 0 && (
-      <div className="grid gap-2">
-        <h3 className="font-bold">Saved answers</h3>
-        <dl className="grid gap-2">
-          {Object.entries(savedAnswers).map(([qid, value]) => (
-            <div key={qid} className="border p-2">
-              <dt className="text-sm font-bold">{progress?.attempt.questions[qid]?.question ?? qid}</dt>
-              <dd className="whitespace-pre-wrap">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    )}
     {busy && <p role="status">Waiting for the enrollment service…</p>}
     {warning && <p role="status">{warning}</p>}
     {error && <p role="alert" className="font-bold text-red-800">{error}</p>}

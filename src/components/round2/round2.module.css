@@ -1,32 +1,12 @@
-/* Round 2 tactile print & storage-bay surface rules.
-   Strictly matches the repository warm-paper (#EEE6D8 / #FAF6F3) and #111111 ink system. */
-
 .stage {
   position: relative;
   flex: 1;
-  background-color: #eee6d8;
-  background-image:
-    radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.22  0 0 0 0 0.18  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 24px 24px, 220px 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.blueprintStage {
-  background-color: #eee6d8;
-  background-image:
-    linear-gradient(to right, rgba(91, 61, 245, 0.065) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(91, 61, 245, 0.065) 1px, transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22  0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 32px 32px, 32px 32px, 200px 200px;
-}
-
-.cuttingMatStage {
-  background-color: #eee6d8;
-  background-image:
-    linear-gradient(to right, rgba(240, 56, 143, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(240, 56, 143, 0.07) 1px, transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.22  0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 28px 28px, 28px 28px, 200px 200px;
+.stage svg text {
+  font-family: var(--font-bricolage), sans-serif;
 }
 
 .ruledCard {

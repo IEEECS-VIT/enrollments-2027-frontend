@@ -30,9 +30,9 @@ export const ABOUT_CARDS: AboutCard[] = [
   {
     kicker: "what we run",
     title: "Events",
-    tagline: "Something on the calendar all year.",
+    tagline: "Events all year round.",
     body: "Crack ciphers in Cicada 2067, capture flags in WTF, and code under pressure in BattleCode.",
-    points: ["HackBattle", "Redefine", "Cicada 2067", "WTF", "BattleCode"],
+    points: ["HackBattle", "Redefine", "Cicada 2067", "WTF", "BattleCode", "Model Arena", "Emerald City"],
     accent: "#FF4FA3",
     ink: "#FF5A1F",
   },

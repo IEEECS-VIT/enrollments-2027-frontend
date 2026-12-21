@@ -18,7 +18,7 @@ export interface TapeEvent {
 }
 
 // Real IEEE-CS VIT events, from their graVITas'25 listings (gravitas.vit.ac.in)
-// and ieeecsvit.com. HackBattle, the flagship, comes first; the rest run newest first.
+// and ieeecsvit.com. New tapes follow the original five to preserve their numbering.
 export const EVENTS: TapeEvent[] = [
   {
     id: "hackbattle",
@@ -173,67 +173,69 @@ export const EVENTS: TapeEvent[] = [
       },
     ],
   },
-  {
-    id: "emerald-city",
-    title: "emerald city",
-    subtitle: "riviera · treasure hunt",
-    date: "FEB 2026",
-    label: "#2E9E6B",
-    ink: "#0B2418",
-    length: 60,
-    chapters: [
-      {
-        title: "The quest",
-        caption: "Follow the clues across the campus.",
-        body: "Emerald City is IEEE-CS VIT's technical treasure hunt, held as part of Riviera.",
-        stamp: "FEB 2026",
-        scene: "crowd",
-      },
-      {
-        title: "Decipher",
-        caption: "Riddles, ciphers and fast feet.",
-        body: "Teams cracked cryptic clues and logic puzzles spread across campus to unlock each checkpoint.",
-        stamp: "FEB 2026",
-        scene: "laptops",
-      },
-      {
-        title: "The vault",
-        caption: "First team to the gate takes it.",
-        body: "The final trail came down to speed and nerve, ending with a podium finish for the sharpest crew.",
-        stamp: "FEB 2026",
-        scene: "trophy",
-      },
-    ],
-  },
+  // https://www.linkedin.com/posts/ieee-cs-vit_ieeecomputersocietyvit-vitvellore-yantra2026-activity-7442228461282406400-mxZa
   {
     id: "model-arena",
     title: "model arena",
-    subtitle: "yantra · ml hackathon",
-    date: "FEB 2026",
-    label: "#9B8CF2",
-    ink: "#171238",
+    subtitle: "machine learning hackathon",
+    date: "2026",
+    label: "#AB92EB",
+    ink: "#20183E",
     length: 60,
     chapters: [
       {
-        title: "The dataset",
-        caption: "Raw data in, ideas out.",
-        body: "Model Arena is IEEE-CS VIT's machine learning hackathon, run as part of Yantra.",
-        stamp: "FEB 07 2026",
+        title: "Model Arena",
+        caption: "In this machine learning hackathon, participants build models to solve a real-world problem.",
+        body: "IEEE-CS VIT hosted Model Arena as part of Yantra at VIT Vellore.",
+        stamp: "ML HACKATHON",
         scene: "crowd",
       },
       {
-        title: "Train and tune",
-        caption: "Features, epochs, sharp iterations.",
-        body: "Teams cleaned data, tested architectures and tuned their pipelines to climb the live leaderboard.",
-        stamp: "FEB 07 2026",
+        title: "Train a model",
+        caption: "What can a model learn from the data? Train it on examples and see how it handles new ones.",
+        body: "Participants try different approaches to the same problem and compare their predictions.",
+        stamp: "TRAINING",
         scene: "laptops",
       },
       {
-        title: "Evaluation",
-        caption: "Scores lock, models speak.",
-        body: "Final models went head to head on unseen test data before teams presented their approach to the judges.",
-        stamp: "FEB 07 2026",
-        scene: "stage",
+        title: "Test and refine",
+        caption: "Look at the predictions the model got wrong. What could you change to improve the next run?",
+        body: "Testing a change against earlier results shows whether it improved the model.",
+        stamp: "EVALUATION",
+        scene: "laptops",
+      },
+    ],
+  },
+  // https://www.linkedin.com/posts/ieee-cs-vit_ieeecomputersocietyvit-vitvellore-riviera2026-activity-7443310882236907520-axYO
+  {
+    id: "emerald-city",
+    title: "emerald city",
+    subtitle: "campus treasure hunt",
+    date: "2026",
+    label: "#45C881",
+    ink: "#0B3226",
+    length: 60,
+    chapters: [
+      {
+        title: "Emerald City",
+        caption: "Teams follow clues and tackle challenges across VIT Vellore in this campus treasure hunt.",
+        body: "IEEE-CS VIT hosted Emerald City as part of Riviera at VIT Vellore.",
+        stamp: "TREASURE HUNT",
+        scene: "crowd",
+      },
+      {
+        title: "Read the clue",
+        caption: "A clue could point to more than one place. Compare ideas with your teammates and pick a route.",
+        body: "Teams use the clues to work out where to go next on campus.",
+        stamp: "CLUES",
+        scene: "crowd",
+      },
+      {
+        title: "On the move",
+        caption: "When a lead falls through, retrace your steps. A detail someone else spotted could get you back on track.",
+        body: "The hunt rewards observation, quick decisions and teamwork.",
+        stamp: "TEAMWORK",
+        scene: "crowd",
       },
     ],
   },

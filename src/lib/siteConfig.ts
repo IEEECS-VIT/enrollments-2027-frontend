@@ -16,6 +16,8 @@ const LANDING_ASSET_BASE =
 const LOGIN_ASSET_BASE =
   process.env.NEXT_PUBLIC_LOGIN_ASSETS_PATH ?? "/login";
 
+export const DISCORD_URL = "https://discord.gg/9sYDxSfYc";
+
 export const ROUTES = {
   HOME: "/",
   ABOUT: "/about",
@@ -26,6 +28,7 @@ export const ROUTES = {
   ROUND2_DESIGN: "/round-2/design",
   ROUND2_MANAGEMENT: "/round-2/management",
   ROUND2_PNM: "/round-2/pnm",
+  PROFILE: "/profile",
   CONTACT: "/contact",
   EVENTS: "/events",
   LOGIN: "/login",
@@ -53,7 +56,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "domains", label: "DOMAINS", href: ROUTES.DOMAINS },
   { id: "enroll", label: "ENROLL", href: ROUTES.ENROLL },
   { id: "events", label: "EVENTS", href: ROUTES.EVENTS },
-  { id: "round-2", label: "ROUND 2", href: ROUTES.ROUND2 },
   { id: "contact", label: "CONTACT", href: ROUTES.CONTACT },
 ];
 
