@@ -3,6 +3,7 @@ import { Navbar } from "@/components/common/Navbar";
 import { PageTransition } from "@/components/common/PageTransition";
 import { PageWipe } from "@/components/common/PageWipe";
 import { MusicPlayerProvider } from "@/components/common/IpodPlayer";
+import { FloatingScrollbar } from "./FloatingScrollbar";
 import { ModelPreload } from "./ModelPreload";
 
 interface SiteShellProps {
@@ -18,6 +19,7 @@ export function SiteShell({ children }: SiteShellProps) {
           <PageTransition>{children}</PageTransition>
         </main>
       </MusicPlayerProvider>
+      <FloatingScrollbar />
       <PageWipe />
       <ModelPreload />
     </div>
