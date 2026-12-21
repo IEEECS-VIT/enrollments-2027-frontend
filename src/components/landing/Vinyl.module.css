@@ -106,7 +106,6 @@
   height: 9px;
   background: currentColor;
 }
-.invite,
 .account {
   cursor: pointer;
   text-transform: uppercase;
@@ -116,18 +115,6 @@
   font-weight: 800;
   letter-spacing: 0.09em;
 }
-.invite {
-  margin-inline: auto 2vw;
-}
-@media (max-width: 520px) {
-  .invite {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    margin: 0;
-  }
-}
-.invite:hover,
 .account:hover {
   text-decoration: underline 0.18em #ffc623;
   text-underline-offset: 0.32em;

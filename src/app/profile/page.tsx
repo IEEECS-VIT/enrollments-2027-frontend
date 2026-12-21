@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { EnrollBackdrop } from "@/components/enroll/EnrollBackdrop";
 import { useApplications } from "@/components/enroll/useApplications";
-import { getProfile, isUnverified, retryVerification, subscribeSession } from "@/lib/auth";
+import { useRouter } from "next/navigation";
+import { getProfile, isUnverified, logout, retryVerification, subscribeSession } from "@/lib/auth";
 import { ROUTES } from "@/lib/siteConfig";
 import { catalogue } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
@@ -56,6 +57,8 @@ export default function ProfilePage() {
   const unverified = useSyncExternalStore(subscribeSession, isUnverified, () => false);
   const { user } = usePortal();
   const [retrying, setRetrying] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const router = useRouter();
   const signedIn = user && profile;
   return (
     <>
@@ -92,11 +95,33 @@ export default function ProfilePage() {
           ) : (
             <p className="mt-8">Log in to see your account details and domain selections.</p>
           )}
-          {!(user && unverified) && (
-            <Link className={s.action} href={signedIn ? ROUTES.ENROLL : ROUTES.LOGIN}>
-              {signedIn ? "Go to Enroll" : "Log in"} <span aria-hidden="true">→</span>
-            </Link>
-          )}
+          <div className={s.actions}>
+            {!(user && unverified) && (
+              <Link className={s.action} href={signedIn ? ROUTES.ENROLL : ROUTES.LOGIN}>
+                {signedIn ? "Go to Enroll" : "Log in"} <span aria-hidden="true">→</span>
+              </Link>
+            )}
+            {user && (
+              <button
+                type="button"
+                className={`${s.action} ${s.logout}`}
+                disabled={loggingOut}
+                onClick={async () => {
+                  setLoggingOut(true);
+                  try {
+                    await logout();
+                  } catch {
+                    setLoggingOut(false);
+                    window.alert("Could not log out. Please retry.");
+                    return;
+                  }
+                  router.replace(ROUTES.HOME);
+                }}
+              >
+                {loggingOut ? "Logging out…" : "Log out"}
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </>
