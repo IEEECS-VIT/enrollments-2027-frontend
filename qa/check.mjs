@@ -96,7 +96,7 @@ try {
       await click("Play");
       await btn("Pause").waitFor();
       await click("Next track");
-      await see(/Hotel California/i);
+      await see(/Am I Dreaming/i);
       await click("Pause");
       await click("Put the music player away");
       console.log("Home and music passed");
