@@ -811,7 +811,7 @@ export function LoginStage() {
                   scratch! not on the list
                 </p>
                 <p className="mt-2 max-w-[300px] text-[18px] leading-snug" style={{ fontFamily: MONO }}>
-                  Try signing in with your VIT email address.
+                  This VIT account isn&apos;t on the enrollment list. Contact us if you think this is a mistake.
                 </p>
               </div>
             )}
