@@ -16,7 +16,7 @@ const LANDING_ASSET_BASE =
 const LOGIN_ASSET_BASE =
   process.env.NEXT_PUBLIC_LOGIN_ASSETS_PATH ?? "/login";
 
-export const DISCORD_URL = "https://discord.gg/9sYDxSfYc";
+export const DISCORD_URL = "https://discord.gg/wNGhQUAHX";
 
 export const ROUTES = {
   HOME: "/",
