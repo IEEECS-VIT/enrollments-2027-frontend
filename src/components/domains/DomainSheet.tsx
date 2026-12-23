@@ -35,6 +35,7 @@ interface DomainSheetProps {
  */
 const SHEET_TITLES: Readonly<Record<string, readonly string[]>> = {
   PnM: ["Publicity and", "Marketing"],
+  CC: ["Competitive", "Coding"],
 };
 
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
