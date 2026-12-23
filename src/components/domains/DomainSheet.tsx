@@ -27,9 +27,16 @@ interface DomainSheetProps {
   onApply?: () => void;
 }
 
+/** Headings spelled out in full on the sheet, one entry per line. Disks keep the short label. */
+const SHEET_TITLES: Partial<Record<DomainArea["id"], readonly string[]>> = {
+  pnm: ["Publicity and", "Marketing"],
+};
+
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
 export function DomainSheet({ index, domain, area, ink, variant, interactive, onClose, onApply }: DomainSheetProps) {
   const { name, tagline, description } = area;
+  const titleLines = SHEET_TITLES[area.id] ?? [name];
+  const long = titleLines.length > 1 || name.length > 8;
   const titleRef = useRef<HTMLSpanElement>(null);
   const [hovering, setHovering] = useState(false);
   useFontCycle(titleRef, hovering, "var(--font-display)");
@@ -62,7 +69,11 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
           title must not push the rest of the sheet around while it flicks. */}
       <h2
         className={`${styles.sheetTitle} relative mt-4 block w-fit whitespace-nowrap`}
-        style={{ fontSize: name.length > 8 ? "min(13cqw, clamp(40px, 4.6vw, 70px))" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
+        style={{
+          fontSize: long ? "min(13cqw, clamp(40px, 4.6vw, 70px))" : "clamp(56px, 7vw, 104px)",
+          // One 0.9em line, plus 0.85em (the line height) for each extra line.
+          height: `${0.9 + (titleLines.length - 1) * 0.85}em`,
+        }}
         onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovering(true); }}
         onPointerLeave={() => setHovering(false)}
       >
@@ -82,7 +93,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
             letterSpacing: "-0.02em",
           }}
         >
-          {name}
+          {titleLines.length > 1 ? titleLines.map(line => <span key={line} className="block">{line}</span>) : name}
         </span>
         <MarkerCircle look={variant.circle} delay={0.35} stretch />
       </h2>
