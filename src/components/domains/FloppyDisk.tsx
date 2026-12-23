@@ -70,6 +70,11 @@ function Doodle({ kind, ink }: { kind: DiskDoodle; ink: string }) {
   }
 }
 
+/** Short disk labels expanded onto multiple lines so they fit inside the paper label. */
+const DISK_LABELS: Readonly<Record<string, readonly string[]>> = {
+  pnm: ["Publicity", "and", "Marketing"],
+};
+
 /** A floppy disk with the domain name scribbled on its label in marker. */
 export function FloppyDisk({
   id,
@@ -109,7 +114,12 @@ export function FloppyDisk({
   );
 
   const clipId = `disk-write-${id}`;
-  const fontSize = label.length > 8 ? 33 : label.length > 4 ? 48 : 58;
+  const lines = DISK_LABELS[label.trim().toLowerCase()] ?? [label];
+  const isMultiline = lines.length > 1;
+  const maxLineLength = Math.max(...lines.map((line) => line.length));
+  const fontSize = isMultiline
+    ? maxLineLength > 9 ? 23 : 28
+    : label.length > 8 ? 33 : label.length > 4 ? 48 : 58;
   const f = (name: string) => `${name}-${id}`;
 
   return (
@@ -334,17 +344,23 @@ export function FloppyDisk({
           <text
             ref={nameRef}
             x="150"
-            y="220"
+            y={isMultiline ? 162 : 220}
             textAnchor="middle"
             fill={look.ink}
             style={{
               fontFamily: "var(--font-marker)",
               fontSize,
-              letterSpacing: "1px",
+              letterSpacing: isMultiline ? "0.5px" : "1px",
             }}
             transform="rotate(-5 150 208)"
           >
-            {label}
+            {isMultiline
+              ? lines.map((line, i) => (
+                  <tspan key={line} x="150" dy={i === 0 ? 0 : 28}>
+                    {line}
+                  </tspan>
+                ))
+              : label}
           </text>
           {/* Tapered swoosh underline, thick in the middle and thin at the ends. */}
           <path
