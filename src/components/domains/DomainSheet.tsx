@@ -27,15 +27,20 @@ interface DomainSheetProps {
   onApply?: () => void;
 }
 
-/** Headings spelled out in full on the sheet, one entry per line. Disks keep the short label. */
-const SHEET_TITLES: Partial<Record<DomainArea["id"], readonly string[]>> = {
-  pnm: ["Publicity and", "Marketing"],
+/**
+ * Headings spelled out in full on the sheet, one entry per line, keyed by the
+ * disk's short label. Disks keep the short label. Keyed by label, not area id:
+ * live tracks the stage can't match to a design template fall back to a
+ * generic id, but keep their label.
+ */
+const SHEET_TITLES: Readonly<Record<string, readonly string[]>> = {
+  PnM: ["Publicity and", "Marketing"],
 };
 
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
 export function DomainSheet({ index, domain, area, ink, variant, interactive, onClose, onApply }: DomainSheetProps) {
   const { name, tagline, description } = area;
-  const titleLines = SHEET_TITLES[area.id] ?? [name];
+  const titleLines = SHEET_TITLES[name] ?? [name];
   const long = titleLines.length > 1 || name.length > 8;
   const titleRef = useRef<HTMLSpanElement>(null);
   const [hovering, setHovering] = useState(false);
