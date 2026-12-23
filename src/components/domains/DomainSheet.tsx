@@ -30,8 +30,6 @@ interface DomainSheetProps {
 /** The marker-kit page that comes out of a disk: loud type, highlighter and scribbles. */
 export function DomainSheet({ index, domain, area, ink, variant, interactive, onClose, onApply }: DomainSheetProps) {
   const { name, tagline, description } = area;
-  const isPnm = name.trim().toLowerCase() === "pnm";
-  const displayName = isPnm ? "Publicity and Marketing" : name;
   const titleRef = useRef<HTMLSpanElement>(null);
   const [hovering, setHovering] = useState(false);
   useFontCycle(titleRef, hovering, "var(--font-display)");
@@ -64,7 +62,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
           title must not push the rest of the sheet around while it flicks. */}
       <h2
         className={`${styles.sheetTitle} relative mt-4 block w-fit whitespace-nowrap`}
-        style={{ fontSize: isPnm ? "min(7.8cqw, 33px)" : name.length > 8 ? "min(13cqw, clamp(40px, 4.6vw, 70px))" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
+        style={{ fontSize: name.length > 8 ? "min(13cqw, clamp(40px, 4.6vw, 70px))" : "clamp(56px, 7vw, 104px)", height: "0.9em" }}
         onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovering(true); }}
         onPointerLeave={() => setHovering(false)}
       >
@@ -84,7 +82,7 @@ export function DomainSheet({ index, domain, area, ink, variant, interactive, on
             letterSpacing: "-0.02em",
           }}
         >
-          {displayName}
+          {name}
         </span>
         <MarkerCircle look={variant.circle} delay={0.35} stretch />
       </h2>
