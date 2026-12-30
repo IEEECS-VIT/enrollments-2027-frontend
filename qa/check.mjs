@@ -254,6 +254,23 @@ try {
       console.log("Results, reset, expiry and untimed questions passed");
       await scenario("Reset test data");
 
+      await toggleLab(/Practice without camera/);
+      await toggleLab(/Timed writing practice/);
+      await scenario("Round 1");
+      await click("Start round 1");
+      const written = p.locator("textarea");
+      await written.fill("First draft");
+      await p.reload({ waitUntil: "domcontentloaded" });
+      assert.equal(await written.inputValue(), "First draft");
+      await written.fill("Latest unfinished answer");
+      await see(/1 of 1 answers confirmed/);
+      assert.equal(
+        await p.evaluate(() => JSON.parse(sessionStorage.getItem("lab.apps"))[0].answers[1].q0),
+        "Latest unfinished answer",
+      );
+      console.log("Timed written draft recovery and automatic submission passed");
+      await scenario("Reset test data");
+
       await scenario("Round 1");
       assert.equal(await btn("Refresh status").count(), 0);
       assert(await btn("Start round 1").isDisabled());

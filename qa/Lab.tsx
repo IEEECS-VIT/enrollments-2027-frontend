@@ -87,6 +87,7 @@ export default function Lab() {
           ))}
           {Object.entries({
             practice: "Practice without camera or fullscreen",
+            written: "Timed writing practice (15 seconds)",
             short: "5-second timer for new attempts",
             fail: "Fail the next portal save",
           }).map(([key, label]) => (

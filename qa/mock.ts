@@ -194,7 +194,10 @@ export async function request<T>(
     const brief = app.domain_code === "tech" ? "Submit your GitHub repository with setup instructions."
       : app.domain_code === "design" ? "Submit a public Figma link to your work."
       : "Prepare for a group discussion. Calendly is live. Stop before confirming a booking during QA.";
-    const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
+    const practice = timed && sessionStorage.getItem("lab.written");
+    const prompts = practice
+      ? [{ prompt: "Describe a project you enjoyed working on.", options: undefined, timed: true as const, time_seconds: 15 }]
+      : timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
     // Like the backend: the deadline is the sum of the timed questions' seconds.
     const budget = prompts.reduce((sum, q) => sum + (q.timed ? q.time_seconds : 0), 0) * 1000;
     app.attempts[n] ??= {
@@ -221,8 +224,8 @@ export async function request<T>(
   if (action === "respond" && app.attempts[n]) {
     const { question_id, response } = data as { question_id: string; response: string };
     const end = app.attempts[n].expires_at;
-    // Like the backend, the deadline applies to timed questions only.
-    if (end && app.attempts[n].questions[question_id]?.timed && Date.now() >= Date.parse(end))
+    // Match the student API's default network grace period for timed submissions.
+    if (end && app.attempts[n].questions[question_id]?.timed && Date.now() > Date.parse(end) + 15_000)
       throw new PortalError(409, "Time expired.");
     if (answers[question_id] && (active === 1 || method !== "PUT"))
       throw new PortalError(409, "Already answered.");

@@ -14,6 +14,7 @@ Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the p
 | Enrollment | Choose **Open**, pick a disc and subdomain, and add it. Try another domain, the two-domain limit and withdrawal. **Closed** and **Preview** keep the sample selections. |
 | Failed write | Check **Fail the next portal save**, close the panel and add a subdomain. Use **Retry loading enrollment** and check the selections before saving again. |
 | Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
+| Timed writing | Reset, enable **Practice without camera or fullscreen** and **Timed writing practice**, then choose **Round 1**. Start, type and wait 15 seconds without submitting. Expect 1 of 1 answers confirmed. |
 | Round 2 | Choose **Round 2** to seed all eight tracks. Open Tech or Design, submit a sample GitHub or Figma URL, edit and reload. Use **Reset test data** before testing normal enrollment limits. |
 | Management GD | Open [PnM GD](http://127.0.0.1:3210/round-2/management?qa=pnm) or [Events GD](http://127.0.0.1:3210/round-2/management?qa=events). The student is simulated, but the booking button opens live Calendly. |
 | Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |
