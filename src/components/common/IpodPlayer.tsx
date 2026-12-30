@@ -200,9 +200,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     listRef.current?.children[cursor]?.scrollIntoView({ block: "nearest" });
   }, [cursor, screen, open]);
 
-  function scheduleTvCue(enabled: boolean) {
-    tvCue.current = enabled ? 3 + Math.random() * 5 : null;
+  function scheduleTvCue(enabled: boolean, repeat = false) {
+    tvCue.current = enabled ? (repeat ? 8 : 3) + Math.random() * (repeat ? 22 : 5) : null;
     setTvActive(false);
+  }
+
+  function finishTvEffect() {
+    setTvActive(false);
+    scheduleTvCue(!!track?.retroTv && Math.random() < 0.1, true);
   }
 
   const play = (next = index) => {
@@ -353,7 +358,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             background:
               radial-gradient(ellipse at center, transparent 52%, rgb(0 0 0 / 24%)),
               repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 8%) 3px 4px);
-            animation: ipod-tv-signal 4s ease-in-out both;
+            animation: ipod-tv-signal 8s ease-in-out both;
           }
           @keyframes ipod-tv-signal {
             0%, 100% { opacity: 0; }
@@ -615,7 +620,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       )}
     </div>
       {playing && track?.retroTv && tvActive && (
-        <div aria-hidden="true" className="ipod-retro-tv" onAnimationEnd={() => setTvActive(false)} />
+        <div aria-hidden="true" className="ipod-retro-tv" onAnimationEnd={finishTvEffect} />
       )}
     </MusicContext.Provider>
   );
