@@ -36,9 +36,12 @@ export function ManagementGdPage() {
     setDeviceOpen(next);
   };
 
-  const calendlyUrl = session.attemptQuestions
-    .flatMap(([, task]) => extractUrlsFromText(task.question))
-    .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
+  const calendlyUrl =
+    trackId === "events"
+      ? "https://calendly.com/kapoorsoumil/ieee-cs-enrollments-round-2"
+      : session.attemptQuestions
+          .flatMap(([, task]) => extractUrlsFromText(task.question))
+          .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
   const activeSubLabel = selectedSubCode ? selectedSubCode.toUpperCase() : "PNM & EVENTS";
   const showBookingCard = !session.loading && session.gate === null && !session.result;
 

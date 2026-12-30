@@ -1,5 +1,11 @@
 # Local enrollment lab
 
+## Hosted staging
+
+Run `npm run qa:staging` to check the [hosted enrollment site](https://enrollments-2027-frontend.vercel.app/), login, enrollment and portal configuration without signing in or writing data. This check runs independently of the local server. The **Local QA** panel also opens staging in a separate tab. Local scenarios and resets only affect the simulator.
+
+## Local scenarios
+
 Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the project. Select **Local QA** in the lower left. You start as a registered sample student with enrollment open. Use made-up details only.
 
 | To test | Steps |
@@ -8,7 +14,8 @@ Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the p
 | Enrollment | Choose **Open**, pick a disc and subdomain, and add it. Try another domain, the two-domain limit and withdrawal. **Closed** and **Preview** keep the sample selections. |
 | Failed write | Check **Fail the next portal save**, close the panel and add a subdomain. Use **Retry loading enrollment** and check the selections before saving again. |
 | Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
-| Round 2 | Choose **Round 2** to seed all eight tracks. Open Tech or Design, submit a sample GitHub or Figma URL, edit and reload. Management opens a local booking preview. Use **Reset test data** before testing normal enrollment limits. |
+| Round 2 | Choose **Round 2** to seed all eight tracks. Open Tech or Design, submit a sample GitHub or Figma URL, edit and reload. PnM opens a local booking preview. Use **Reset test data** before testing normal enrollment limits. |
+| Events GD | Choose **Events GD** or [open Events GD directly](http://127.0.0.1:3210/round-2/management?qa=events). The student is simulated, but the booking button opens live Calendly. |
 | Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |
 | Quiz recovery | Only Round 1 requires a camera and checks fullscreen where supported. Start the camera, start the round, exit fullscreen and resume twice. The third exit ends the attempt. For unrestricted testing, select **Practice without camera or fullscreen** before opening a round. Reset returns to checked mode. |
 | Start again | **Reset test data** clears only the lab student and lab attempts in this tab. |

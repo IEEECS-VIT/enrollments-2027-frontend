@@ -79,8 +79,17 @@ export function choose(mode: string) {
     return;
   }
   session(false);
-  sessionStorage.setItem("lab.mode", mode);
+  sessionStorage.setItem("lab.mode", mode === "events" ? "r2" : mode);
   const apps = read();
+  if (mode === "events") {
+    let events = apps.find(app => app.subdomain_code === "events");
+    if (!events) {
+      events = entry("management", "events");
+      write([...apps, events]);
+    }
+    startScenario("/round-2/management?applicationId=" + events.id);
+    return;
+  }
   if (mode === "r2") {
     for (const domain of CHIPS) {
       for (const sub of domain.subs) {
@@ -183,6 +192,7 @@ export async function request<T>(
     const timed = active === 1;
     const brief = app.domain_code === "tech" ? "Submit your GitHub repository with setup instructions."
       : app.domain_code === "design" ? "Submit a public Figma link to your work."
+      : app.subdomain_code === "events" ? "Prepare for a group discussion. Calendly is live. Stop before confirming a booking during QA."
       : "Prepare for a group discussion. Sample booking only.";
     const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
     // Like the backend: the deadline is the sum of the timed questions' seconds.

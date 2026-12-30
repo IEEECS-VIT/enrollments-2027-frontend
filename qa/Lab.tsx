@@ -1,16 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { choose, subscribeSession } from "./mock";
+import staging from "./staging.json";
 
 const groups = [
   ["Sign in", ["registered", "Returning"], ["new", "First visit"], ["rejected", "Not listed"]],
   ["Enrollment", ["open", "Open"], ["closed", "Closed"], ["preview", "Preview"]],
-  ["Rounds", ["r1", "Round 1"], ["r2", "Round 2"]],
+  ["Rounds", ["r1", "Round 1"], ["r2", "Round 2"], ["events", "Events GD"]],
   ["Results", ["pending", "Pending"], ["passed", "Passed"], ["failed", "Failed"]],
 ] as const;
 
 export default function Lab() {
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("qa") === "events") choose("events");
+  }, []);
+
   const [open, setOpen] = useState(false);
   const ready = useSyncExternalStore(
     subscribeSession,
@@ -50,7 +55,15 @@ export default function Lab() {
           }}
         >
           <p>Simulated data · {sessionStorage.getItem("lab.mode") || "open"} · this tab only</p>
-          <p>Use dummy details only. Select a scenario to open it.</p>
+          <p>Use dummy details only.</p>
+          <a
+            href={staging.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ display: "inline-block", paddingBlock: 8, color: "#ffdf54", textDecoration: "underline" }}
+          >
+            Open hosted staging in a new tab
+          </a>
           {groups.map(([title, ...items]) => (
             <fieldset key={title} style={{ marginTop: 12 }}>
               <legend>{title}</legend>
