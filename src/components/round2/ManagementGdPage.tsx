@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
-import { Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
 import { UsbDriveFallback } from "@/components/round2/models/DeviceFallbacks";
 import { UsbDriveModel } from "@/components/round2/models/UsbDriveModel";
@@ -47,6 +47,10 @@ export function ManagementGdPage() {
   const activeSubLabel = selectedSubCode ? selectedSubCode.toUpperCase() : "PNM & EVENTS";
   const showBookingCard = !session.loading && session.gate === null && !session.result;
 
+  if (!session.selectedApp) {
+    return <Round2AccessNotice gate={session.gate} onRetry={session.refreshAll} />;
+  }
+
   return (
     <section
       aria-label="Management Round 2 group discussion"
@@ -79,7 +83,7 @@ export function ManagementGdPage() {
               </svg>
             </h1>
           </div>
-          <MediaNavStrip active="management" />
+          <MediaNavStrip bays={session.bays} active="management" />
         </header>
 
         <ApplicationSwitcher

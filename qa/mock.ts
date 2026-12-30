@@ -80,7 +80,7 @@ export function choose(mode: string) {
   }
   session(false);
   const isGd = mode === "events" || mode === "pnm";
-  sessionStorage.setItem("lab.mode", isGd ? "r2" : mode);
+  sessionStorage.setItem("lab.mode", isGd || mode === "allTracks" ? "r2" : mode);
   const apps = read();
   if (isGd) {
     let application = apps.find(app => app.subdomain_code === mode);
@@ -92,6 +92,10 @@ export function choose(mode: string) {
     return;
   }
   if (mode === "r2") {
+    startScenario("/round-2");
+    return;
+  }
+  if (mode === "allTracks") {
     for (const domain of CHIPS) {
       for (const sub of domain.subs) {
         if (!apps.some(app => app.subdomain_code === sub.id)) apps.push(entry(domain.id, sub.id));

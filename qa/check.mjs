@@ -211,7 +211,17 @@ try {
       await see(/5 of 5/);
       console.log("Round 1 reload and completion passed");
       await scenario("Round 2");
+      const domainLinks = p.locator('main a[href^="/round-2/"]');
+      const domains = () => domainLinks.evaluateAll(links => links.map(link => link.pathname));
+      await domainLinks.first().waitFor();
+      assert.deepEqual(await domains(), ["/round-2/tech", "/round-2/management"]);
+      await go("/round-2/design");
+      await see("No matching enrollment for this cycle.");
+      assert.equal(await p.locator("#design-figma-url").count(), 0);
+      await p.getByRole("link", { name: "Back to Round 2", exact: true }).click();
       await p.locator('main a[href="/round-2/tech"]').first().click();
+      await domainLinks.first().waitFor();
+      assert.deepEqual(await domains(), ["/round-2/tech", "/round-2/management"]);
       const repo = p.locator("#tech-github-url");
       await repo.fill("https://github.com/sample/project");
       await click(/SUBMIT TECH ROUND 2/);

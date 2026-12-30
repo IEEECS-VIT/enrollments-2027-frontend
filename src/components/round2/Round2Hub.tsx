@@ -7,9 +7,10 @@ import {
   MiniDiscFallback,
   UsbDriveFallback,
 } from "@/components/round2/models/DeviceFallbacks";
-import { ROUND2_DOMAIN_LIST, type Round2DomainId } from "@/lib/round2Config";
+import { Round2AccessNotice } from "./Round2GateCard";
+import type { Round2DomainId } from "@/lib/round2Config";
 import { useConfig } from "@/lib/usePortal";
-import { matchApplicationsForBay } from "@/services/round2Api";
+import { enrolledBays, type DashboardApplication } from "@/services/round2Api";
 import styles from "./round2.module.css";
 
 const BAY_COPY: Record<Round2DomainId, { requirement: string; cta: string; tilt: string }> = {
@@ -31,7 +32,7 @@ const BAY_COPY: Record<Round2DomainId, { requirement: string; cta: string; tilt:
 };
 
 export function Round2Hub() {
-  const { config, error: configError } = useConfig();
+  const { config, error: configError, loading, refresh } = useConfig();
   const apps = useApplications();
 
   const cycleBadge = configError
@@ -42,12 +43,11 @@ export function Round2Hub() {
         ? `ROUND ${config.active_round.number} ${config.active_round.status.toUpperCase()}`
         : "NO ACTIVE ROUND";
 
-  function badgeForBay(domainId: Round2DomainId): string {
-    if (apps.error || configError) return "UNAVAILABLE";
-    if (!apps.current) return apps.user ? "CHECKING" : "SIGN IN";
-    const matching = matchApplicationsForBay(apps.current.dashboard.applications, domainId)
-      .filter(app => app.cycle === config?.current_cycle);
-    if (!matching.length) return "NOT ENROLLED";
+  const bays = apps.current && config && !apps.error && !configError
+    ? enrolledBays(apps.current.dashboard.applications, config.current_cycle)
+    : [];
+
+  function badgeForBay(matching: DashboardApplication[]): string {
     const states = matching
       .map((app) => app.rounds.find((r) => r.number === 2)?.state)
       .filter((s): s is string => Boolean(s));
@@ -102,16 +102,25 @@ export function Round2Hub() {
                 />
               </svg>
             </h1>
-            <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
-              Pick your domain. Open the device to read your brief.
-            </p>
+            {bays.length > 0 && (
+              <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
+                {bays.length > 1 && "Pick your domain. "}Open the device to read your brief.
+              </p>
+            )}
           </div>
         </header>
 
-        <div className="grid gap-x-6 gap-y-14 md:grid-cols-3">
-          {ROUND2_DOMAIN_LIST.map((domain) => {
+        {bays.length === 0 && (
+          <Round2AccessNotice
+            hub
+            gate={configError || apps.error ? "error" : loading ? null : !apps.user ? "auth_required" : apps.current ? "no_application" : null}
+            onRetry={() => { refresh(); if (apps.user) apps.refresh(); }}
+          />
+        )}
+        <div className={`grid gap-x-6 gap-y-14 ${bays.length === 3 ? "md:grid-cols-3" : bays.length === 2 ? "md:grid-cols-2" : ""}`}>
+          {bays.map(({ domain, matching }) => {
             const bay = BAY_COPY[domain.id];
-            const statusStamp = badgeForBay(domain.id);
+            const statusStamp = badgeForBay(matching);
 
             return (
               <Link
