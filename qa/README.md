@@ -1,5 +1,11 @@
 # Local enrollment lab
 
+## Staging backend
+
+Set PORTAL_API_URL in .env.local to https://enrollments-2027-backend.onrender.com and supply the Firebase web configuration. Run `npm run qa:backend` to open [the staging-backed app](http://localhost:3211/). Use a staging test account. Changes reach the shared backend. Run `npm run qa:staging` to verify that the proxy config matches staging. The Local QA panel opens this app in a separate tab.
+
+## Local scenarios
+
 Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the project. Select **Local QA** in the lower left. You start as a registered sample student with enrollment open. Use made-up details only.
 
 | To test | Steps |

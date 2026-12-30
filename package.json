@@ -5,6 +5,8 @@
   "scripts": {
     "qa": "node qa/start.mjs",
     "qa:check": "node qa/check.mjs",
+    "qa:backend": "next dev --webpack -H 127.0.0.1 -p 3211",
+    "qa:staging": "node qa/staging.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
