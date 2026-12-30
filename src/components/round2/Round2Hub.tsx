@@ -109,7 +109,7 @@ export function Round2Hub() {
         </header>
 
         <div className="grid gap-x-6 gap-y-14 md:grid-cols-3">
-          {ROUND2_DOMAIN_LIST.map((domain, index) => {
+          {ROUND2_DOMAIN_LIST.map((domain) => {
             const bay = BAY_COPY[domain.id];
             const statusStamp = badgeForBay(domain.id);
 
@@ -120,8 +120,7 @@ export function Round2Hub() {
                 className={styles.bay}
                 style={{ "--accent": domain.ink, "--tilt": bay.tilt } as React.CSSProperties}
               >
-                <div className="flex items-center justify-center gap-3 font-display text-xs font-bold tracking-wide">
-                  <span>BAY 0{index + 1}</span>
+                <div className="flex items-center justify-center font-display text-xs font-bold tracking-wide xl:text-sm">
                   <span className={styles.status}>{statusStamp}</span>
                 </div>
                 <div className={styles.device} data-device={domain.id}>
