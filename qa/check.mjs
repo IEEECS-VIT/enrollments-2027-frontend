@@ -36,6 +36,10 @@ try {
         .getByText(t, { exact: typeof t === "string" })
         .first()
         .waitFor();
+    // On machines without WebGL the events page serves its accessible archive.
+    const tapeButton = (title) => p.getByRole("button", {
+      name: new RegExp("^(Play the " + title + " documentary|Open " + title + ",)", "i"),
+    }).and(p.locator(":enabled")).first();
     if (suite === "routes") {
       for (const width of [1440, 390]) {
         await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -56,11 +60,7 @@ try {
             .first()
             .waitFor({ state: "attached" });
           if (path === "/events")
-            await p.waitForFunction(
-              () => !document.querySelector('ul[aria-label="Event tapes"] button')?.disabled,
-              null,
-              { timeout: 30000 },
-            );
+            await tapeButton("hackbattle").waitFor({ state: "attached", timeout: 30000 });
           if (path === "/about")
             await p.waitForFunction(
               () =>
@@ -77,7 +77,7 @@ try {
             await p.locator('main a[href="/enroll"]:not([aria-hidden=true])').waitFor({ timeout: 7000 });
           }
           if (path === "/events") {
-            const tape = p.locator('ul[aria-label="Event tapes"] button').first();
+            const tape = tapeButton("hackbattle");
             await tape.press("Enter");
             await btn("EJECT").waitFor();
             await click("EJECT");
@@ -100,9 +100,10 @@ try {
       await click("Put the music player away");
       console.log("Home and music passed");
       await go("/events");
-      await p.locator('ul[aria-label="Event tapes"] button:enabled').first().waitFor({ state: "attached" });
+      const cicada = tapeButton("cicada 2067");
+      await cicada.waitFor({ state: "attached", timeout: 30000 });
       assert.equal(await btn(/Tape list/i).count(), 0);
-      await btn(/Play the cicada 2067 documentary/i).press("Enter");
+      await cicada.press("Enter");
       await click("EJECT");
       console.log("Events player passed");
       await go("/domains");
