@@ -327,10 +327,10 @@ export function TechSubmissionPage() {
                         updateDraft({ repoUrl: e.target.value, ...(formError ? { formError: null } : {}) });
                       }}
                       onBlur={() => updateDraft({ repoTouched: true })}
-                      placeholder="https://github.com/your-username/your-project-repo"
+                      placeholder="https://github.com/user/repo"
                       aria-invalid={showRepoError ? "true" : undefined}
                       aria-describedby="tech-github-feedback"
-                      className={`w-full border-2 bg-white px-4 py-3.5 text-base font-semibold text-[#111111] placeholder:font-normal placeholder:text-[#111111]/40 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                      className={`w-full border-2 bg-white px-4 py-3.5 text-base font-semibold text-[#111111] placeholder:font-normal placeholder:text-[#111111]/60 focus-visible:outline-2 focus-visible:outline-offset-2 ${
                         showRepoError
                           ? "border-[#D7261E] bg-[#FEF2F2] focus-visible:outline-[#D7261E]"
                           : repoValid

@@ -256,7 +256,7 @@ export function EnrollBoard({ domain, subdomain, preview }: { domain?: string; s
             <div aria-live="polite" className="my-4 min-h-20">
               <div key={key} className={styles.notes}>
                 <p>{sub.about}</p>
-                <p className="mt-1 text-sm font-bold">{sub.tools}</p>
+                <p className="mt-1 text-sm font-bold">{sub.tools && `${sub.tools}, etc.`}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

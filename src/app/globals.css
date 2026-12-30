@@ -6,6 +6,52 @@
   background: #faf6f3;
 }
 
+.floating-scroll { display: none; }
+
+@media (forced-colors: none) and (pointer: fine) {
+  :root[data-floating-scroll] { scrollbar-width: none; }
+  :root[data-floating-scroll]::-webkit-scrollbar { display: none; }
+
+  .floating-scroll:not([hidden]) {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    z-index: 100;
+    top: 0;
+    right: 0;
+    width: 24px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .floating-scroll:active { cursor: grabbing; }
+
+  .floating-scroll::before {
+    content: "";
+    width: 14px;
+    height: 100%;
+    border: 3px solid #111;
+    border-radius: 999px;
+    background: repeating-linear-gradient(#111 0 3px, transparent 3px 6px)
+      center / 100% 15px no-repeat #f6d354;
+  }
+
+  .floating-scroll:active::before { background-color: #ffbd34; }
+
+  /* Keep independent panels scrollable with matching native controls. */
+  :root { scrollbar-color: #111 transparent; }
+  @supports selector(::-webkit-scrollbar) {
+    :root { scrollbar-color: auto; }
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid #111;
+      border-radius: 999px;
+      background: #f6d354;
+    }
+  }
+}
+
 /* Type pairing: National Park for body and UI text, Bricolage Grotesque
    for headings and other bold display text. */
 @theme inline {

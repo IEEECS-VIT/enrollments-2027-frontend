@@ -10,7 +10,7 @@ export const CHIPS = [
     { id: "app", name: "App", about: "Ship mobile apps people keep on their phones.", tools: "Flutter, React Native, Kotlin" },
   ] },
   { id: "management", name: "Management", ink: "#FF5A1F", subs: [
-    { id: "pnm", name: "PnM", about: "Publicity and media: bring people to what we build.", tools: "Content, social, outreach" },
+    { id: "pnm", name: "PnM", about: "Publicity and Marketing: plan campaigns and get people to our events.", tools: "Content, social, outreach" },
     { id: "events", name: "Events", about: "Run workshops and hackathons from idea to wrap-up.", tools: "Planning, logistics, hosting" },
   ] },
   { id: "design", name: "Design", ink: "#F0388F", subs: [

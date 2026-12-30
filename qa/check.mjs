@@ -52,8 +52,7 @@ try {
         ]) {
           await go(path);
           await p
-            .locator("button")
-            .filter({ hasText: /Log out/i })
+            .locator('a[aria-label="My profile"]')
             .first()
             .waitFor({ state: "attached" });
           if (path === "/events")
@@ -135,6 +134,7 @@ try {
           await see(/not on the list/i);
           await p.locator('nav[aria-label="Primary navigation"] a[href="/domains"]').waitFor();
           await p.locator('header a[href="/login"]').waitFor();
+          assert.equal(await p.locator('a[aria-label="My profile"]').count(), 0);
           assert.equal(await btn("Log out").count(), 0);
           console.log("rejection OK");
           continue;
@@ -150,6 +150,9 @@ try {
           await form.locator("[type=submit]").click();
         }
         await p.waitForURL(url + "/domains", { timeout: 20000 });
+        assert.equal(await btn("Log out").count(), 0);
+        await p.locator('a[aria-label="My profile"]').first().click();
+        await p.waitForURL(url + "/profile");
         await btn("Log out").waitFor();
         console.log(mode, "OK");
         await click("Log out");
@@ -237,7 +240,17 @@ try {
       await see(/Time has expired/);
       await click("Continue");
       await see(/Question 2/);
-      console.log("Results, reset and expiry passed");
+      // Untimed written questions stay answerable after the deadline, as on the backend.
+      assert.equal(await p.getByText(/Time has expired/).count(), 0);
+      await p.locator("textarea").fill("Written after the deadline");
+      await click("Submit answer");
+      await see(/Question 3/);
+      assert.equal(
+        await p.evaluate(() => JSON.parse(sessionStorage.getItem("lab.apps"))[0].answers[1].q1),
+        "Written after the deadline",
+      );
+      await see(/Time has expired/);
+      console.log("Results, reset, expiry and untimed questions passed");
       await scenario("Reset test data");
 
       await scenario("Round 1");

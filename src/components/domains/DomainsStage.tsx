@@ -74,11 +74,42 @@ function depthOf(slot: number, offset: number, slots: number) {
   return wrap(slot - offset - FRONT + slots / 2, slots) - slots / 2;
 }
 
+const SHORT_LABELS: Record<string, string> = {
+  app: "App Dev",
+  web: "Web Dev",
+  cc: "CC",
+  pnm: "PnM",
+  events: "Events",
+  uiux: "UI/UX",
+  aiml: "AI/ML",
+};
+
+const SHORT_LABELS_BY_NAME: Record<string, string> = {
+  "app development": "App Dev",
+  "web development": "Web Dev",
+  "competitive coding": "CC",
+  "publicity and marketing": "PnM",
+  "publicity & marketing": "PnM",
+  "events management": "Events",
+  "ui/ux design": "UI/UX",
+};
+
+function shortLabel(code: string, name: string) {
+  const key = code.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return SHORT_LABELS[key] ?? SHORT_LABELS_BY_NAME[name.trim().toLowerCase()] ?? name;
+}
+
 function disksFor(items: ReturnType<typeof catalogue>) {
   return items.flatMap(item => item.subs.map(sub => {
     const template = DOMAINS.find(d => d.id === item.style);
-    const original = template?.areas.find(a => a.name.toLowerCase() === sub.name.toLowerCase());
-    const area = { id: (template?.areas.find(candidate => candidate.name.toLowerCase() === sub.name.toLowerCase())?.id ?? "web") as DomainArea["id"], name: sub.name, tagline: original?.tagline || item.name, description: sub.about };
+    const code = sub.id.toLowerCase();
+    const original = template?.areas.find(a => a.id === code || a.name.toLowerCase() === sub.name.toLowerCase());
+    const area = {
+      id: (original?.id ?? "web") as DomainArea["id"],
+      name: shortLabel(sub.id, sub.name),
+      tagline: original?.tagline || item.name,
+      description: sub.about,
+    };
     return {
       domain: { id: item.style, label: item.name.toUpperCase(), areas: [area] },
       area,
@@ -401,6 +432,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
     <section
       ref={rootRef}
       aria-label="Domains"
+      data-domain-open={openSlot !== null}
       onPointerDown={beginTouch}
       onPointerMove={moveTouch}
       onPointerUp={finishTouch}
@@ -411,7 +443,7 @@ function Carousel({ disks: DISKS }: { disks: ReturnType<typeof disksFor> }) {
     >
 
       <h1
-        className="pointer-events-none absolute z-[1000] uppercase leading-[0.85]"
+        className={`pointer-events-none absolute z-[1000] uppercase leading-[0.85] ${openSlot !== null ? "max-md:invisible" : ""}`}
         style={{
           top: "5%",
           left: "5%",

@@ -8,7 +8,7 @@ Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the p
 | Enrollment | Choose **Open**, pick a disc and subdomain, and add it. Try another domain, the two-domain limit and withdrawal. **Closed** and **Preview** keep the sample selections. |
 | Failed write | Check **Fail the next portal save**, close the panel and add a subdomain. Use **Retry loading enrollment** and check the selections before saving again. |
 | Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
-| Round 2 | Choose **Round 2**. Switch tabs three times while drafting. Confirm the draft remains editable without warnings, fullscreen, camera or a countdown. Submit, edit, and reload to check saved text. Unsubmitted typing is temporary. |
+| Round 2 | Choose **Round 2** to seed all eight tracks. Open Tech or Design, submit a sample GitHub or Figma URL, edit and reload. Management opens a local booking preview. Use **Reset test data** before testing normal enrollment limits. |
 | Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |
 | Quiz recovery | Only Round 1 requires a camera and checks fullscreen where supported. Start the camera, start the round, exit fullscreen and resume twice. The third exit ends the attempt. For unrestricted testing, select **Practice without camera or fullscreen** before opening a round. Reset returns to checked mode. |
 | Start again | **Reset test data** clears only the lab student and lab attempts in this tab. |
@@ -26,4 +26,3 @@ Run `npm run qa:check` in a second terminal with Google Chrome installed. It use
 The launcher copies the app into an ignored folder under `build/`, omits API routes and environment files, and replaces the authentication and portal clients only in the generated copy. The server binds to loopback. No Firebase sign-in, real applications, admin credentials or real results are needed. Media and links can still reach external services. Never deploy the generated copy.
 
 The lab exercises the frontend. Real Google account verification, backend permissions, scoring, concurrent writes, and admin publication still require integration testing against a staging service.
-

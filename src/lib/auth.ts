@@ -5,19 +5,27 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, type User } from
 import { PortalError, request } from "./portal";
 
 const config = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim(),
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim(),
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim(),
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim(),
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim(),
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim(),
 };
 
+function isFirebaseConfigured() {
+  return Object.values(config).every(Boolean);
+}
+
 function firebase() {
+  if (!isFirebaseConfigured()) {
+    throw new PortalError(500, "Authentication is not configured.");
+  }
   return getAuth(getApps()[0] ?? initializeApp(config));
 }
 
-type Login = { status: "registered"; user: { username: string | null; name: string } }
+type Profile = { username: string | null; name: string };
+type Login = { status: "registered"; user: Profile }
   | { status: "not_listed" | "registration_required" };
 
 let session: User | null = null;
@@ -25,29 +33,80 @@ let initialized = false;
 let signingIn = false;
 const listeners = new Set<() => void>();
 
-function publish(user: User | null) {
+let profile: Profile | null = null;
+export const getProfile = () => profile;
+
+// True when Firebase has a user but the enrollment service could not be reached
+// to confirm the account. The user stays signed in; the backend still checks
+// every request, so nothing is granted by this state.
+let unverified = false;
+export const isUnverified = () => unverified;
+
+function publish(user: User | null, details: Profile | null = null, pending = false) {
+  profile = details;
   session = user;
+  unverified = pending;
   listeners.forEach(listener => listener());
 }
 
 export const getSession = () => session;
 export const isSignedIn = () => session !== null;
 
+const RETRY_DELAYS_MS = [1000, 2000, 4000];
+const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
+
+// Only a definite answer about the account may sign the user out. Network
+// errors, timeouts, 5xx and rate limiting are temporary.
+function isTemporary(error: unknown) {
+  if (error instanceof PortalError) return error.status >= 500 || error.status === 408 || error.status === 429;
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string") return code === "auth/network-request-failed";
+  return true;
+}
+
+async function verify(user: User) {
+  const auth = firebase();
+  const current = () => user === auth.currentUser && !signingIn;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const result = await request<Login>("auth/me", "GET", undefined, await user.getIdToken());
+      if (!current()) return;
+      if (result.status === "registered") publish(user, result.user);
+      else publish(null);
+      return;
+    } catch (error) {
+      if (!current()) return;
+      if (!isTemporary(error)) {
+        // Never expose protected pages once the backend has rejected this account.
+        publish(null);
+        return;
+      }
+      if (attempt >= RETRY_DELAYS_MS.length) {
+        publish(user, null, true);
+        return;
+      }
+      await sleep(RETRY_DELAYS_MS[attempt]);
+      if (!current()) return;
+    }
+  }
+}
+
+// Ask the enrollment service again after a temporary failure.
+export async function retryVerification() {
+  const user = isFirebaseConfigured() ? firebase().currentUser : null;
+  if (user && !signingIn) await verify(user);
+}
+
 export function subscribeSession(listener: () => void) {
   listeners.add(listener);
   if (!initialized) {
     initialized = true;
+    if (!isFirebaseConfigured()) return () => { listeners.delete(listener); };
     const auth = firebase();
     auth.onAuthStateChanged(async user => {
       if (session !== user) publish(null);
       if (!user || signingIn) return;
-      try {
-        const result = await request<Login>("auth/me", "GET", undefined, await user.getIdToken());
-        if (user === auth.currentUser && !signingIn && result.status === "registered") publish(user);
-      } catch {
-        // Never expose protected pages until the backend verifies this account.
-        if (user === auth.currentUser && !signingIn) publish(null);
-      }
+      await verify(user);
     });
   }
   return () => { listeners.delete(listener); };
@@ -61,7 +120,7 @@ export async function logout() {
 async function resolve(user: User, path: string, data?: object) {
   const result = await request<Login>(path, "POST", data, await user.getIdToken());
   if (firebase().currentUser !== user) throw new PortalError(401, "Account changed. Sign in again.");
-  if (result.status === "registered") publish(user);
+  if (result.status === "registered") publish(user, result.user);
   if (result.status === "not_listed") await logout();
   return result;
 }

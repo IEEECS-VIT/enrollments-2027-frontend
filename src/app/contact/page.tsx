@@ -54,7 +54,7 @@ const contacts = [
 
 export default function ContactPage() {
   return (
-    <div className="relative grid flex-1 -mt-[var(--navbar-height)] place-items-center bg-[#eee6d8] px-4 pb-24 pt-[calc(5rem+var(--navbar-height))]">
+    <div className="relative grid flex-1 -mt-[var(--navbar-height)] place-items-center bg-[#eee6d8] px-4 pb-32 pt-[calc(2rem+var(--navbar-height))] sm:pt-[calc(5rem+var(--navbar-height))]">
       <div className="pointer-events-none absolute inset-0 opacity-70">
         <ContactBackdrop />
       </div>

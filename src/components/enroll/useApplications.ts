@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { message, type Application, type Dashboard } from "@/lib/portal";
+import { message, withDecidedResults, type Application, type Dashboard } from "@/lib/portal";
 import { usePortal } from "@/lib/usePortal";
 
 export function useApplications() {
@@ -18,7 +18,7 @@ export function useApplications() {
     Promise.all([call<Application[]>("applications"), call<Dashboard>("dashboard")])
       .then(([list, dashboard]) => {
         if (!active) return;
-        setData({ owner: user.uid, list, dashboard });
+        setData({ owner: user.uid, list, dashboard: withDecidedResults(dashboard) });
         setError("");
       })
       .catch(err => { if (active) setError(message(err)); })

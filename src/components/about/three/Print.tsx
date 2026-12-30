@@ -179,11 +179,14 @@ function cardFace(card: AboutCard, index: number) {
   y += 52;
   g.font = `700 42px ${body}`;
   const colW = (S - pad * 2) / 2;
-  card.points.slice(0, 6).forEach((pt, i) => {
-    const col = card.points.length > 3 ? i % 2 : 0;
-    const row = card.points.length > 3 ? Math.floor(i / 2) : i;
+  const columns = card.points.length > 3 ? 2 : 1;
+  const rows = Math.ceil(card.points.length / columns);
+  const rowGap = Math.min(68, (S - pad - y) / Math.max(1, rows - 1));
+  card.points.forEach((pt, i) => {
+    const col = i % columns;
+    const row = Math.floor(i / columns);
     const x = pad + col * colW;
-    const yy = y + row * 68;
+    const yy = y + row * rowGap;
     doodle(g, x + 12, yy - 13, i % 2 === 0 ? INK : card.ink, index % 3);
     g.fillStyle = INK;
     g.fillText(pt, x + 44, yy, colW - 54);

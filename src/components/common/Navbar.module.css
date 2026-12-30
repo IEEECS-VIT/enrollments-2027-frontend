@@ -18,6 +18,10 @@
   position: sticky;
   top: 0;
 }
+/* Only the fallback cards scroll underneath the pinned navigation. */
+.navbar[data-pinned="true"]:has(~ main [data-about-cards]) {
+  background: #ebe6de;
+}
 .navbar[data-dark="true"] {
   background: linear-gradient(#111d, #1119 75%, transparent);
   color: #fffaf0;
@@ -53,7 +57,7 @@
   outline: 2px solid;
   outline-offset: 4px;
 }
-@media (max-width: 999px) {
+@media (max-width: 1099px) {
   .navbar {
     padding: 0 4%;
   }
@@ -71,6 +75,8 @@
     display: none;
     position: absolute;
     inset: 100% 4% auto;
+    max-height: calc(100dvh - var(--navbar-height) - 12px);
+    overflow-y: auto;
     color: #111;
     text-shadow: none;
     background: #fff6e6 url("/landingPage/grain.svg");
@@ -85,7 +91,7 @@
     text-align: center;
     gap: 0;
   }
-  .navbar ul[data-open="true"] li:last-child:nth-child(odd) {
+  .navbar ul[data-open="true"] li:first-child {
     grid-column: 1 / -1;
   }
   .link {

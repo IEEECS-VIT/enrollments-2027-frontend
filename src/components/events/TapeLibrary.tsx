@@ -9,11 +9,12 @@ import s from "./TapeLibrary.module.css";
 export class TapeLibrary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
+  private showArchive = () => this.setState({ failed: true });
   render() {
     if (this.state.failed) return <Archive onRetry={() => this.setState({ failed: false })} />;
     return (
       <div className="relative flex flex-1 flex-col bg-[#2a292d] before:absolute before:inset-x-0 before:bottom-full before:h-[var(--navbar-height)] before:bg-[#2a292d]">
-        <EventsStage />
+        <EventsStage onTimeout={this.showArchive} />
       </div>
     );
   }

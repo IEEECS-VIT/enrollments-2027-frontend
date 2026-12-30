@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 // Forward only the portal contract. Never forward browser cookies or follow redirects.
 const allowed: Record<string, RegExp> = {
   GET: /^(health|config|auth\/me|applications|dashboard|rounds\/\d+\/status|applications\/[\w-]+\/rounds\/2\/responses|applications\/[\w-]+\/rounds\/\d+\/result)$/,
@@ -7,7 +9,9 @@ const allowed: Record<string, RegExp> = {
 };
 
 function upstreamBase() {
-  const raw = (process.env.PORTAL_API_URL?.trim() || "https://enrollments-2027-backend.onrender.com");
+  // Fail closed: without a configured backend, ID tokens must not go anywhere.
+  const raw = process.env.PORTAL_API_URL?.trim();
+  if (!raw) return null;
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
@@ -15,6 +19,20 @@ function upstreamBase() {
   } catch {
     return null;
   }
+}
+
+// Server-only secret that lets the backend trust the student IP sent below.
+// Without it the backend sees only Vercel's IPs and treats calls as direct traffic.
+function relaySecret() {
+  return process.env.PORTAL_RELAY_SECRET?.trim() || null;
+}
+
+// Vercel sets x-real-ip and x-forwarded-for from the real client and replaces
+// any values the client sent, so they are safe to read here.
+function clientIp(req: Request) {
+  const candidate = req.headers.get("x-real-ip")?.trim()
+    || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return candidate && isIP(candidate) ? candidate : null;
 }
 
 async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
@@ -27,6 +45,12 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
   const headers = new Headers({ Accept: "application/json" });
   const token = req.headers.get("authorization");
   if (token?.startsWith("Bearer ")) headers.set("Authorization", token);
+  const secret = relaySecret();
+  if (secret) {
+    headers.set("X-Relay-Secret", secret);
+    const ip = clientIp(req);
+    if (ip) headers.set("X-Client-IP", ip);
+  }
   const body = req.body ? await req.text() : undefined;
   if (body) headers.set("Content-Type", "application/json");
   try {
@@ -34,20 +58,14 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
       method: req.method, headers, body, cache: "no-store", redirect: "error",
       signal: AbortSignal.timeout(90000),
     };
-    let upstream = await fetch(base + "/" + path, options);
-    // Older deployments use /application for listing, creating and withdrawing.
-    // Only retry a missing route, never a failed write or a round request.
-    if (upstream.status === 404 && (path === "applications" || req.method === "DELETE")) {
-      const error = await upstream.clone().json().catch(() => null);
-      if (error?.detail === "Not Found") {
-        upstream = await fetch(base + "/" + path.replace(/^applications/, "application"), options);
-      }
-    }
+    const upstream = await fetch(base + "/" + path, options);
     if (upstream.status >= 500) throw new Error();
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" },
-    });
+    const responseHeaders = new Headers({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+    const retryAfter = upstream.headers.get("retry-after");
+    if (upstream.status === 429 && retryAfter && /^\d{1,5}$/.test(retryAfter.trim())) {
+      responseHeaders.set("Retry-After", retryAfter.trim());
+    }
+    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     return Response.json({ detail: "Enrollment service unavailable. Please retry." }, { status: 502 });
   }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import {
+  decided,
   message,
   request,
   PortalError,
@@ -134,7 +135,7 @@ export function useRound2Session(bay: Round2DomainId) {
       if (!currentRound.result) {
         try {
           const res = await call<{ published: boolean; result: Result | null }>(prefix + "result");
-          if (res.published) data.checkedResult = res.result;
+          if (res.published) data.checkedResult = decided(res.result);
         } catch (err) {
           if (!(err instanceof PortalError && err.status === 404)) throw err;
         }

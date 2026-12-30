@@ -1,0 +1,8 @@
+.env*
+*.pem
+node_modules/
+.next/
+build/
+out/
+*.tsbuildinfo
+public/music/*.mp3

@@ -30,6 +30,23 @@ export type SavedResponse = {
   last_modified_at: string;
 };
 
+// Only a final decision counts as a result. Anything else, such as a result
+// still being graded ("pending"), is shown as not published yet.
+export function decided(result: Result | null | undefined): Result | null {
+  const status = typeof result?.status === "string" ? result.status.toLowerCase() : "";
+  return result && (status === "qualified" || status === "disqualified") ? result : null;
+}
+
+export function withDecidedResults(dashboard: Dashboard): Dashboard {
+  return {
+    ...dashboard,
+    applications: (dashboard.applications ?? []).map(app => ({
+      ...app,
+      rounds: (app.rounds ?? []).map(round => ({ ...round, result: decided(round.result) })),
+    })),
+  };
+}
+
 export class PortalError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -53,6 +70,9 @@ export async function request<T>(path: string, method = "GET", data?: object, to
     const reason = typeof detail === "string" ? detail.replaceAll("_", " ") : detail?.[0]?.msg;
     if (response.status === 404 && path === "applications") {
       throw new PortalError(404, "The enrollment service returned 404 Not Found for /applications. Please retry later.");
+    }
+    if (response.status === 429) {
+      throw new PortalError(429, "Too many requests. Please wait a moment and try again.");
     }
     throw new PortalError(response.status, response.status === 401
       ? "Your session expired. Sign in again." : reason || "The request was declined. Refresh and try again.");
