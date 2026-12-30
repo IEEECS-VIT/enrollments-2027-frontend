@@ -40,7 +40,7 @@ export function ManagementGdPage() {
     mappedTrackId === "events"
       ? "https://calendly.com/kapoorsoumil/ieee-cs-enrollments-round-2"
       : mappedTrackId === "pnm"
-        ? "https://calendly.com/aniketbhayana/ieee-cs-pnm-r2"
+        ? "https://calendly.com/aniketbhayana/ieee-cs-pnm-r2-clone"
         : session.attemptQuestions
             .flatMap(([, task]) => extractUrlsFromText(task.question))
             .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
