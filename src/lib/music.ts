@@ -20,6 +20,12 @@ export const PLAYLIST: readonly Track[] = [
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c9/ca/6b/c9ca6b51-87a9-4a13-d37f-24535687023d/23UMGIM63882.rgb.jpg/100x100bb.jpg",
   },
   {
+    title: "Sunflower",
+    artist: "Post Malone & Swae Lee",
+    src: "/music/full/sunflower.mp3",
+    cover: "/music/sunflower.jpg",
+  },
+  {
     title: "Nice to Meet Ya",
     artist: "Niall Horan",
     src: "/music/full/nice-to-meet-ya.mp3",

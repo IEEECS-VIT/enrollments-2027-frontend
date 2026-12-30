@@ -59,7 +59,7 @@ export function ManagementGdPage() {
               IEEE-CS VIT · BAY 03 · PNM &amp; EVENTS
             </p>
             <h1
-              className="relative mt-2 w-fit whitespace-nowrap font-display text-[clamp(2.2rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
+              className="relative mt-2 w-fit font-display text-[clamp(1.75rem,8vw,2.6rem)] lg:text-[clamp(2.6rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
               style={{ fontVariationSettings: '"wdth" 75' }}
             >
               Management R2
@@ -88,6 +88,12 @@ export function ManagementGdPage() {
           onSelect={session.setSelectedAppId}
           accentInk={CONFIG.ink}
         />
+
+        {mappedTrackId === "pnm" && (
+          <p className="text-lg font-extrabold leading-tight text-[#111111] sm:text-xl">
+            <span className="text-[#B83507]">PnM GD</span> &mdash; Log in to Calendly with your personal email address only.
+          </p>
+        )}
 
         <TaskDevicePanel
           config={CONFIG}
@@ -214,7 +220,11 @@ export function ManagementGdPage() {
                   <ul className="mt-3 space-y-2.5 text-sm leading-snug text-[#111111]/85">
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>
-                      <span>Book using the same name and @vitstudent.ac.in email from your enrollment.</span>
+                      {mappedTrackId === "pnm" ? (
+                        <strong>Use only your personal email address for Calendly.</strong>
+                      ) : (
+                        <span>Book using the same name and @vitstudent.ac.in email from your enrollment.</span>
+                      )}
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>

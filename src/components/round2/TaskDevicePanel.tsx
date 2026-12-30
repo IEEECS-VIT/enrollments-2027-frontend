@@ -152,7 +152,7 @@ export function TaskDevicePanel({
             >
               {config.deviceName}
             </h2>
-            <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-[#111111]/85 sm:text-base">
+            <p className="mt-3 max-w-[42ch] font-marker text-base leading-relaxed text-[#111111]/85">
               {config.subtitle}
             </p>
 

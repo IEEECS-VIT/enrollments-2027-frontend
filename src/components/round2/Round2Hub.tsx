@@ -65,7 +65,7 @@ export function Round2Hub() {
       className={`${styles.stage} min-h-[calc(100dvh-var(--navbar-height))] px-4 py-8 sm:px-8 lg:px-12 lg:py-14`}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
-        <header className="border-b-2 border-[#111111] pb-6">
+        <header>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               IEEE-CS VIT · STORAGE ARCHIVE
@@ -102,13 +102,13 @@ export function Round2Hub() {
                 />
               </svg>
             </h1>
-            <p className="max-w-[38ch] bg-[#eee6d8]/90 px-2 font-marker text-lg text-[#111111]/85">
-              pick your domain bay. crack open the device to read the brief, then continue.
+            <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
+              Pick your domain. Open the device to read your brief.
             </p>
           </div>
         </header>
 
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-14 md:grid-cols-3">
           {ROUND2_DOMAIN_LIST.map((domain, index) => {
             const bay = BAY_COPY[domain.id];
             const statusStamp = badgeForBay(domain.id);
@@ -117,52 +117,23 @@ export function Round2Hub() {
               <Link
                 key={domain.id}
                 href={domain.route}
-                className="group relative flex flex-col border-2 border-[#111111] bg-[#F7F3EA] shadow-[8px_10px_0_#111111] transition-transform duration-200 hover:-translate-y-1.5 hover:rotate-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
-                style={{ transform: `rotate(${bay.tilt})` }}
+                className={styles.bay}
+                style={{ "--accent": domain.ink, "--tilt": bay.tilt } as React.CSSProperties}
               >
-                <span
-                  aria-hidden="true"
-                  className={`${styles.maskingTape} -top-3.5 left-1/2 -translate-x-1/2 ${
-                    index === 1 ? "rotate-2" : "-rotate-2"
-                  }`}
-                />
-
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111111] px-4 py-2.5 text-[#FAF6F3]"
-                  style={{ backgroundColor: domain.ink }}
-                >
-                  <span className="font-display text-xs font-bold tracking-wide">
-                    BAY 0{index + 1} · {domain.shortLabel}
-                  </span>
-                  <span className="border border-[#111111] bg-[#F7DE55] px-2 py-0.5 font-display text-xs font-bold tracking-wide text-[#111111]">
-                    {statusStamp}
-                  </span>
+                <div className="flex items-center justify-center gap-3 font-display text-xs font-bold tracking-wide">
+                  <span>BAY 0{index + 1}</span>
+                  <span className={styles.status}>{statusStamp}</span>
                 </div>
-
-                <div className="flex h-[210px] items-center justify-center border-b-2 border-dashed border-[#111111]/35 bg-[#EEE6D8]/70 p-3 transition-transform duration-200 group-hover:scale-[1.03]">
+                <div className={styles.device} data-device={domain.id}>
                   {domain.id === "tech" && <HddFallback open={false} />}
                   {domain.id === "design" && <MiniDiscFallback open={false} />}
                   {domain.id === "management" && <UsbDriveFallback open={false} />}
                 </div>
-
-                <div className="flex flex-1 flex-col p-5">
-                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
-                    {domain.deviceName}
-                  </p>
-                  <h2
-                    className="mt-1 font-display text-3xl font-extrabold uppercase leading-none text-[#111111]"
-                    style={{ fontVariationSettings: '"wdth" 75' }}
-                  >
-                    {domain.name}
-                  </h2>
-                  <p className="mt-2.5 text-sm leading-snug text-[#111111]/80">
-                    {bay.requirement}
-                  </p>
-
-                  <span className="mt-auto w-fit pt-5 font-marker text-base text-[#111111] underline decoration-2 underline-offset-4 group-hover:decoration-[#F7DE55]">
-                    {bay.cta}
-                  </span>
-                </div>
+                <h2 className="font-display text-[clamp(1.75rem,3.35vw,3rem)] font-extrabold uppercase leading-none tracking-tight">
+                  {domain.name}
+                </h2>
+                <p className="mt-3 max-w-[32ch] text-base font-bold leading-snug">{bay.requirement}</p>
+                <span className={styles.bayAction}>{bay.cta}</span>
               </Link>
             );
           })}
