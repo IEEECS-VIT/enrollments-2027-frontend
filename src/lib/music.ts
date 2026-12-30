@@ -50,6 +50,7 @@ export const PLAYLIST: readonly Track[] = [
     title: "ALL CAPS",
     artist: "Madvillain",
     src: "/music/full/all-caps.mp3",
+    cover: "/music/all-caps.png",
     retroTv: true,
   },
 ];
