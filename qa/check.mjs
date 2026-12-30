@@ -96,6 +96,17 @@ try {
       await btn("Pause").waitFor();
       await click("Next track");
       await see(/Am I Dreaming/i);
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+      await click("Menu");
+      await click("ALL CAPS");
+      const tv = p.locator(".ipod-retro-tv");
+      await tv.waitFor();
+      await tv.waitFor({ state: "detached" });
+      await click("Previous track");
+      await tv.waitFor();
+      await click("Next track");
+      await tv.waitFor({ state: "detached", timeout: 1500 });
+      await p.emulateMedia({ reducedMotion: "reduce" });
       await click("Pause");
       await click("Put the music player away");
       console.log("Home and music passed");

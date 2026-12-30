@@ -4,6 +4,7 @@ export interface Track {
   artist: string;
   src: string;
   cover?: string;
+  retroTv?: boolean;
 }
 
 export const PLAYLIST: readonly Track[] = [
@@ -49,5 +50,6 @@ export const PLAYLIST: readonly Track[] = [
     title: "ALL CAPS",
     artist: "Madvillain",
     src: "/music/full/all-caps.mp3",
+    retroTv: true,
   },
 ];
