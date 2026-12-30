@@ -79,15 +79,16 @@ export function choose(mode: string) {
     return;
   }
   session(false);
-  sessionStorage.setItem("lab.mode", mode === "events" ? "r2" : mode);
+  const isGd = mode === "events" || mode === "pnm";
+  sessionStorage.setItem("lab.mode", isGd ? "r2" : mode);
   const apps = read();
-  if (mode === "events") {
-    let events = apps.find(app => app.subdomain_code === "events");
-    if (!events) {
-      events = entry("management", "events");
-      write([...apps, events]);
+  if (isGd) {
+    let application = apps.find(app => app.subdomain_code === mode);
+    if (!application) {
+      application = entry("management", mode);
+      write([...apps, application]);
     }
-    startScenario("/round-2/management?applicationId=" + events.id);
+    startScenario("/round-2/management?applicationId=" + application.id);
     return;
   }
   if (mode === "r2") {
@@ -192,8 +193,7 @@ export async function request<T>(
     const timed = active === 1;
     const brief = app.domain_code === "tech" ? "Submit your GitHub repository with setup instructions."
       : app.domain_code === "design" ? "Submit a public Figma link to your work."
-      : app.subdomain_code === "events" ? "Prepare for a group discussion. Calendly is live. Stop before confirming a booking during QA."
-      : "Prepare for a group discussion. Sample booking only.";
+      : "Prepare for a group discussion. Calendly is live. Stop before confirming a booking during QA.";
     const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
     // Like the backend: the deadline is the sum of the timed questions' seconds.
     const budget = prompts.reduce((sum, q) => sum + (q.timed ? q.time_seconds : 0), 0) * 1000;
