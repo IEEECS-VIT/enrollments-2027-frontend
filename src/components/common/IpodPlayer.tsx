@@ -172,7 +172,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [discovered, setDiscovered] = useState(false);
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
-  const compact = pathname === "/about" || pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll";
+  const compact = pathname === "/about" || pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll" || pathname === "/round-2";
   const atPageEnd = pathname.startsWith("/round-2") || pathname === "/contact" || pathname === "/login";
   const docked = atPageEnd || pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events";
   const [screen, setScreen] = useState<Screen>("now");
@@ -180,6 +180,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const { spectrum, player, connect } = useMusicPulse(playing);
+  const tvCue = useRef<number | null>(null);
+  const [tvActive, setTvActive] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -198,6 +200,16 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     listRef.current?.children[cursor]?.scrollIntoView({ block: "nearest" });
   }, [cursor, screen, open]);
 
+  function scheduleTvCue(enabled: boolean, repeat = false) {
+    tvCue.current = enabled ? (repeat ? 8 : 3) + Math.random() * (repeat ? 22 : 5) : null;
+    setTvActive(false);
+  }
+
+  function finishTvEffect() {
+    setTvActive(false);
+    scheduleTvCue(!!track?.retroTv && Math.random() < 0.1, true);
+  }
+
   const play = (next = index) => {
     const audio = audioRef.current;
     if (!audio || empty) return;
@@ -208,6 +220,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     }
     setFailed(false);
     if (next !== index || !audio.src || audio.error) {
+      scheduleTvCue(!!PLAYLIST[next].retroTv);
       setIndex(next);
       setTime(0);
       setDuration(0);
@@ -335,6 +348,23 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         @media (prefers-reduced-motion: reduce) {
           [data-music-player] * { animation: none !important; }
         }
+        @media (prefers-reduced-motion: no-preference) {
+          .ipod-retro-tv {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483647;
+            pointer-events: none;
+            backdrop-filter: grayscale(1) contrast(1.08);
+            background:
+              radial-gradient(ellipse at center, transparent 52%, rgb(0 0 0 / 24%)),
+              repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 8%) 3px 4px);
+            animation: ipod-tv-signal 8s ease-in-out both;
+          }
+          @keyframes ipod-tv-signal {
+            0%, 100% { opacity: 0; }
+            10%, 82% { opacity: 1; }
+          }
+        }
         @keyframes ipod-spin { to { transform: rotate(360deg); } }
         @keyframes ipod-note {
           0% { transform: translate(0, 0) rotate(-10deg); opacity: 0; }
@@ -370,8 +400,17 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         loop={repeat}
         preload="none"
         onPlaying={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onPause={() => { setPlaying(false); setTvActive(false); }}
+        onSeeked={({ currentTarget: audio }) => {
+          // Native repeat seeks back to the beginning without firing ended.
+          if (track?.retroTv && audio.currentTime < 1) scheduleTvCue(true);
+        }}
+        onTimeUpdate={({ currentTarget: audio }) => {
+          setTime(audio.currentTime);
+          if (tvCue.current === null || audio.paused || document.hidden || audio.currentTime < tvCue.current) return;
+          tvCue.current = null;
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setTvActive(true);
+        }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onEnded={() => skip(1)}
         onError={() => { setPlaying(false); setFailed(true); }}
@@ -580,6 +619,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         </div>
       )}
     </div>
+      {playing && track?.retroTv && tvActive && (
+        <div aria-hidden="true" className="ipod-retro-tv" onAnimationEnd={finishTvEffect} />
+      )}
     </MusicContext.Provider>
   );
 }

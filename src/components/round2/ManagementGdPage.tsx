@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
-import { Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
 import { UsbDriveFallback } from "@/components/round2/models/DeviceFallbacks";
 import { UsbDriveModel } from "@/components/round2/models/UsbDriveModel";
@@ -36,11 +36,20 @@ export function ManagementGdPage() {
     setDeviceOpen(next);
   };
 
-  const calendlyUrl = session.attemptQuestions
-    .flatMap(([, task]) => extractUrlsFromText(task.question))
-    .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
+  const calendlyUrl =
+    mappedTrackId === "events"
+      ? "https://calendly.com/kapoorsoumil/ieee-cs-enrollments-round-2"
+      : mappedTrackId === "pnm"
+        ? "https://calendly.com/aniketbhayana/ieee-cs-pnm-r2-clone"
+        : session.attemptQuestions
+            .flatMap(([, task]) => extractUrlsFromText(task.question))
+            .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
   const activeSubLabel = selectedSubCode ? selectedSubCode.toUpperCase() : "PNM & EVENTS";
   const showBookingCard = !session.loading && session.gate === null && !session.result;
+
+  if (!session.selectedApp) {
+    return <Round2AccessNotice gate={session.gate} onRetry={session.refreshAll} />;
+  }
 
   return (
     <section
@@ -54,7 +63,7 @@ export function ManagementGdPage() {
               IEEE-CS VIT · BAY 03 · PNM &amp; EVENTS
             </p>
             <h1
-              className="relative mt-2 w-fit whitespace-nowrap font-display text-[clamp(2.2rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
+              className="relative mt-2 w-fit font-display text-[clamp(1.75rem,8vw,2.6rem)] lg:text-[clamp(2.6rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
               style={{ fontVariationSettings: '"wdth" 75' }}
             >
               Management R2
@@ -74,7 +83,7 @@ export function ManagementGdPage() {
               </svg>
             </h1>
           </div>
-          <MediaNavStrip active="management" />
+          <MediaNavStrip bays={session.bays} active="management" />
         </header>
 
         <ApplicationSwitcher
@@ -83,6 +92,12 @@ export function ManagementGdPage() {
           onSelect={session.setSelectedAppId}
           accentInk={CONFIG.ink}
         />
+
+        {mappedTrackId === "pnm" && (
+          <p className="text-lg font-extrabold leading-tight text-[#111111] sm:text-xl">
+            <span className="text-[#B83507]">PnM GD</span> &mdash; Log in to Calendly with your personal email address only.
+          </p>
+        )}
 
         <TaskDevicePanel
           config={CONFIG}
@@ -209,7 +224,11 @@ export function ManagementGdPage() {
                   <ul className="mt-3 space-y-2.5 text-sm leading-snug text-[#111111]/85">
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>
-                      <span>Book using the same name and @vitstudent.ac.in email from your enrollment.</span>
+                      {mappedTrackId === "pnm" ? (
+                        <strong>Use only your personal email address for Calendly.</strong>
+                      ) : (
+                        <span>Book using the same name and @vitstudent.ac.in email from your enrollment.</span>
+                      )}
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>

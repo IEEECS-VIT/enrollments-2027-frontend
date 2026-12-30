@@ -1,4 +1,5 @@
 .stage {
+  font-family: var(--font-display);
   position: relative;
   flex: 1;
   min-width: 0;
@@ -100,4 +101,89 @@
   .sectorFill {
     animation: none;
   }
+}
+
+.stage :global(.font-marker), .bayAction {
+  font-family: var(--font-marker);
+}
+
+.bay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  color: #111;
+}
+
+.bay:focus-visible {
+  outline: 3px dashed currentColor;
+  outline-offset: 6px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #111;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (min-width: 1024px) {
+  .stage.hub {
+    padding-top: clamp(1rem, calc(10svh - 4rem), 4rem);
+  }
+}
+
+@media (min-width: 1366px) {
+  .stage.hub { padding-bottom: 1.5rem; }
+}
+
+.device {
+  width: 100%;
+  max-width: clamp(350px, 52svh, 645px);
+  aspect-ratio: 1.25;
+  contain: size;
+  flex: none;
+  transform: rotate(var(--tilt));
+  margin: 8px 0 14px;
+}
+
+.device > div { padding: 4px; }
+.bay p { text-wrap: balance; }
+.bay h2 { font-variation-settings: "wdth" 90; }
+.device svg { overflow: visible; max-width: 100%; max-height: 100%; }
+.device[data-device="design"] svg { height: 94%; }
+.device[data-device="management"] { rotate: -15deg; }
+.device [data-part="swivel"] { transform-origin: 170px 75px; }
+
+.bayAction {
+  font-size: clamp(1rem, 1.15vw, 1.25rem);
+  margin-top: auto;
+  padding-top: 1rem;
+  line-height: 1.5;
+  border-bottom: 4px solid var(--accent);
+  transform: rotate(var(--tilt));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device, .device [data-part] {
+    transition: transform 300ms cubic-bezier(.2,.75,.25,1);
+  }
+  .bay:is(:hover,:focus-visible,:active) .device { transform: translateY(-5px) scale(1.035); }
+  .bay:is(:hover,:focus-visible,:active) [data-part="cover"] { transform: translate(28px,-9px); }
+  .bay:is(:hover,:focus-visible,:active) [data-part="shutter"] { transform: translateY(34px); }
+  .bay:is(:hover,:focus-visible,:active) [data-part="swivel"] { transform: rotate(-26deg); }
+}
+
+@media (max-width: 767px) {
+  .device { max-width: 370px; }
+  .device > div { padding: 8px; }
 }

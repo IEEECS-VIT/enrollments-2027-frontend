@@ -36,6 +36,10 @@ try {
         .getByText(t, { exact: typeof t === "string" })
         .first()
         .waitFor();
+    // On machines without WebGL the events page serves its accessible archive.
+    const tapeButton = (title) => p.getByRole("button", {
+      name: new RegExp("^(Play the " + title + " documentary|Open " + title + ",)", "i"),
+    }).and(p.locator(":enabled")).first();
     if (suite === "routes") {
       for (const width of [1440, 390]) {
         await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -56,11 +60,7 @@ try {
             .first()
             .waitFor({ state: "attached" });
           if (path === "/events")
-            await p.waitForFunction(
-              () => !document.querySelector('ul[aria-label="Event tapes"] button')?.disabled,
-              null,
-              { timeout: 30000 },
-            );
+            await tapeButton("hackbattle").waitFor({ state: "attached", timeout: 30000 });
           if (path === "/about")
             await p.waitForFunction(
               () =>
@@ -77,7 +77,7 @@ try {
             await p.locator('main a[href="/enroll"]:not([aria-hidden=true])').waitFor({ timeout: 7000 });
           }
           if (path === "/events") {
-            const tape = p.locator('ul[aria-label="Event tapes"] button').first();
+            const tape = tapeButton("hackbattle");
             await tape.press("Enter");
             await btn("EJECT").waitFor();
             await click("EJECT");
@@ -96,13 +96,25 @@ try {
       await btn("Pause").waitFor();
       await click("Next track");
       await see(/Am I Dreaming/i);
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+      await click("Menu");
+      await click("ALL CAPS");
+      const tv = p.locator(".ipod-retro-tv");
+      await tv.waitFor();
+      await tv.waitFor({ state: "detached" });
+      await click("Previous track");
+      await tv.waitFor();
+      await click("Next track");
+      await tv.waitFor({ state: "detached", timeout: 1500 });
+      await p.emulateMedia({ reducedMotion: "reduce" });
       await click("Pause");
       await click("Put the music player away");
       console.log("Home and music passed");
       await go("/events");
-      await p.locator('ul[aria-label="Event tapes"] button:enabled').first().waitFor({ state: "attached" });
+      const cicada = tapeButton("cicada 2067");
+      await cicada.waitFor({ state: "attached", timeout: 30000 });
       assert.equal(await btn(/Tape list/i).count(), 0);
-      await btn(/Play the cicada 2067 documentary/i).press("Enter");
+      await cicada.press("Enter");
       await click("EJECT");
       console.log("Events player passed");
       await go("/domains");
@@ -210,7 +222,17 @@ try {
       await see(/5 of 5/);
       console.log("Round 1 reload and completion passed");
       await scenario("Round 2");
+      const domainLinks = p.locator('main a[href^="/round-2/"]');
+      const domains = () => domainLinks.evaluateAll(links => links.map(link => link.pathname));
+      await domainLinks.first().waitFor();
+      assert.deepEqual(await domains(), ["/round-2/tech", "/round-2/management"]);
+      await go("/round-2/design");
+      await see("No matching enrollment for this cycle.");
+      assert.equal(await p.locator("#design-figma-url").count(), 0);
+      await p.getByRole("link", { name: "Back to Round 2", exact: true }).click();
       await p.locator('main a[href="/round-2/tech"]').first().click();
+      await domainLinks.first().waitFor();
+      assert.deepEqual(await domains(), ["/round-2/tech", "/round-2/management"]);
       const repo = p.locator("#tech-github-url");
       await repo.fill("https://github.com/sample/project");
       await click(/SUBMIT TECH ROUND 2/);
@@ -251,6 +273,23 @@ try {
       );
       await see(/Time has expired/);
       console.log("Results, reset, expiry and untimed questions passed");
+      await scenario("Reset test data");
+
+      await toggleLab(/Practice without camera/);
+      await toggleLab(/Timed writing practice/);
+      await scenario("Round 1");
+      await click("Start round 1");
+      const written = p.locator("textarea");
+      await written.fill("First draft");
+      await p.reload({ waitUntil: "domcontentloaded" });
+      assert.equal(await written.inputValue(), "First draft");
+      await written.fill("Latest unfinished answer");
+      await see(/1 of 1 answers confirmed/);
+      assert.equal(
+        await p.evaluate(() => JSON.parse(sessionStorage.getItem("lab.apps"))[0].answers[1].q0),
+        "Latest unfinished answer",
+      );
+      console.log("Timed written draft recovery and automatic submission passed");
       await scenario("Reset test data");
 
       await scenario("Round 1");

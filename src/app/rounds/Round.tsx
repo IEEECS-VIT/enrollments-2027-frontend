@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
 import { catalogue } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
@@ -105,6 +105,7 @@ interface Progress {
   attempt: Attempt;
   index: number;
   answers: Record<string, string>;
+  draft?: string;
 }
 
 function restore(key: string): Progress | null {
@@ -142,7 +143,9 @@ function RoundPanel({ round, application, uid, eligible, details }: {
   const [warning, setWarning] = useState("");
   const [checked, setResult] = useState<Result | null>();
   const result = round.result ?? checked;
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(progress?.draft ?? "");
+  const inFlight = useRef(false);
+  const autoSubmitted = useRef<string | null>(null);
   const [now, setNow] = useState(0);
   const answers = progress?.answers ?? {};
   const entries = Object.entries(progress?.attempt.questions ?? {});
@@ -154,6 +157,10 @@ function RoundPanel({ round, application, uid, eligible, details }: {
   const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
   const clock = timed ? (now ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "…") : "";
   const expired = timed && seconds === 0;
+  const written = isQuiz && question?.type === "subjective";
+  const pending = written && !!draft.trim();
+  const accessible = !ended && eligible && round.status === "active" &&
+    (["available", "in_progress"].includes(round.state) || (round.state === "expired" && progress));
 
   const stopCamera = camera.stop;
   useEffect(() => {
@@ -168,16 +175,26 @@ function RoundPanel({ round, application, uid, eligible, details }: {
     return () => window.removeEventListener("storage", syncWarnings);
   }, [isQuiz, warningKey, stopCamera]);
 
+  const checkDeadline = useEffectEvent(() => {
+    const time = Date.now();
+    setNow(time);
+    if (time < expiry || !accessible || !pending || inFlight.current || autoSubmitted.current === id) return;
+    autoSubmitted.current = id;
+    void run(() => submit(true));
+  });
+
   useEffect(() => {
     if (!timed) return;
-    const tick = () => setNow(Date.now());
+    const tick = () => checkDeadline();
+    const deadline = setTimeout(tick, Math.max(0, expiry - Date.now()));
     const interval = setInterval(tick, 500);
     document.addEventListener("visibilitychange", tick);
     return () => {
+      clearTimeout(deadline);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [timed]);
+  }, [timed, expiry, id]);
 
   function save(value: Progress) {
     setProgress(value);
@@ -186,12 +203,13 @@ function RoundPanel({ round, application, uid, eligible, details }: {
   }
 
   async function run(action: () => Promise<void>) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError("");
     setBusy(true);
     try { await action(); }
     catch (err) { setError(message(err)); }
-    finally { setBusy(false); }
+    finally { inFlight.current = false; setBusy(false); }
   }
 
   async function start() {
@@ -217,13 +235,13 @@ function RoundPanel({ round, application, uid, eligible, details }: {
     const nextAnswers = answer ? { ...answers, [id]: answer } : answers;
     const nextIndex = progress.index + 1;
     if (nextIndex >= entries.length) camera.stop();
-    save({ ...progress, answers: nextAnswers, index: nextIndex });
+    save({ attempt: progress.attempt, answers: nextAnswers, index: nextIndex });
     setDraft("");
   }
 
   async function submit(final = false) {
     if (isQuiz && !final && (!readyForQuiz() || !camera.live())) return;
-    if (timed && Date.now() >= expiry) throw new PortalError(409, "Time has expired.");
+    if (timed && Date.now() >= expiry && !pending) throw new PortalError(409, "Time has expired.");
     try {
       const saved = await call<{ response: string }>(prefix + "respond", "POST",
         { question_id: id, response: draft.trim() });
@@ -251,15 +269,13 @@ function RoundPanel({ round, application, uid, eligible, details }: {
     }
   }
 
-  const accessible = !ended && eligible && round.status === "active" &&
-    (["available", "in_progress"].includes(round.state) || (round.state === "expired" && progress));
   const editor = progress && question && <>
     <div className={s.progress}>
       Question {progress.index + 1} / {entries.length}
       {timed && <span className={s.clock} data-low={seconds < 30}>{clock}</span>}
     </div>
     <h1 id={"prompt-" + n}>{question.question}</h1>
-    {expired ? <p>Time has expired for this question.</p> :
+    {expired && !pending ? <p>Time has expired for this question.</p> :
       question.type === "mcq" ? <fieldset disabled={busy} aria-labelledby={"prompt-" + n}>
         {Object.entries(question.options ?? {}).map(([option, text]) => (
           <label key={option}>
@@ -268,11 +284,22 @@ function RoundPanel({ round, application, uid, eligible, details }: {
           </label>
         ))}
       </fieldset> :
-      <textarea aria-labelledby={"prompt-" + n} disabled={busy} value={draft} onChange={e => setDraft(e.target.value)} />}
+      <textarea aria-labelledby={"prompt-" + n} disabled={busy} readOnly={expired} value={draft} onChange={e => {
+        if (timed && Date.now() >= expiry) return;
+        const value = e.currentTarget.value;
+        setDraft(value);
+        if (written) save({ ...progress, draft: value });
+      }} />}
+    {written && !expired && <p>Drafts are saved in this tab. {timed && "Your answer submits automatically when time runs out."}</p>}
+    {expired && pending && error && !busy && <p role="alert">Time expired. Your answer was not confirmed. {error}</p>}
     <button className={s.primary} disabled={busy || (!expired && !draft.trim())}
-      onClick={() => expired ? advance() : run(() => submit())}>
-      {busy ? "Saving…" : expired ? "Continue" : "Submit answer"}
+      onClick={() => expired && !pending ? advance() : run(() => submit(expired))}>
+      {busy ? "Saving…" : expired ? pending ? "Retry submission" : "Continue" : "Submit answer"}
     </button>
+    {expired && pending && error && !busy && <button type="button" onClick={() => {
+      setError("");
+      advance();
+    }}>Discard unsent draft and continue</button>}
   </>;
 
   const briefing = isQuiz && accessible && !progress && !round.started_at && round.state !== "in_progress";
@@ -329,6 +356,6 @@ function RoundPanel({ round, application, uid, eligible, details }: {
     </>)}
     {busy && <p role="status">Waiting for the enrollment service…</p>}
     {warning && <p role="status">{warning}</p>}
-    {error && <p role="alert" className="font-bold text-red-800">{error}</p>}
+    {error && !(expired && pending) && <p role="alert" className="font-bold text-red-800">{error}</p>}
   </section>;
 }

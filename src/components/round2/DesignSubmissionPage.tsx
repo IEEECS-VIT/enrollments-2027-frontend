@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
-import { Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { SubmissionReceipt } from "@/components/round2/SubmissionReceipt";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
 import { MiniDiscFallback } from "@/components/round2/models/DeviceFallbacks";
@@ -146,6 +146,10 @@ export function DesignSubmissionPage() {
     }
   };
 
+  if (!session.selectedApp) {
+    return <Round2AccessNotice gate={session.gate} onRetry={session.refreshAll} />;
+  }
+
   return (
     <section
       aria-label="Design Round 2 submission"
@@ -178,7 +182,7 @@ export function DesignSubmissionPage() {
               </svg>
             </h1>
           </div>
-          <MediaNavStrip active="design" />
+          <MediaNavStrip bays={session.bays} active="design" />
         </header>
 
         <ApplicationSwitcher

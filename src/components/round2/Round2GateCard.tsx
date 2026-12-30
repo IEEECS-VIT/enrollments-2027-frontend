@@ -5,6 +5,27 @@ import type { GateReason } from "@/hooks/useRound2Session";
 import type { Result } from "@/lib/portal";
 import styles from "./round2.module.css";
 
+export function Round2AccessNotice({ gate, onRetry, hub }: { gate: GateReason; onRetry: () => void; hub?: boolean }) {
+  return (
+    <div role="status" className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center font-display text-xl font-bold">
+      {gate === "auth_required" ? (
+        <Link className="underline" href="/login">Sign in to see your Round 2 domains</Link>
+      ) : gate === "error" ? (
+        <>
+          <p>We couldn’t load your enrollments.</p>
+          <button className="underline" onClick={onRetry}>Try again</button>
+        </>
+      ) : gate === "no_application" ? (
+        <>
+          <p>No matching enrollment for this cycle.</p>
+          <Link className="underline" href="/enroll">View enrollment</Link>
+          {!hub && <Link className="underline" href="/round-2">Back to Round 2</Link>}
+        </>
+      ) : <p>Checking your enrollments…</p>}
+    </div>
+  );
+}
+
 interface Round2GateCardProps {
   gate: GateReason;
   errorMessage?: string;

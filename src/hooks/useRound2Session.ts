@@ -14,7 +14,7 @@ import {
 } from "@/lib/portal";
 import type { Round2DomainId } from "@/lib/round2Config";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { indexSavedResponses, matchApplicationsForBay } from "@/services/round2Api";
+import { indexSavedResponses, enrolledBays } from "@/services/round2Api";
 
 export type GateReason =
   | null
@@ -60,9 +60,10 @@ export function useRound2Session(bay: Round2DomainId) {
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [appData, setAppData] = useState<AppRound2Data | null>(null);
 
-  const matchingApps = apps.current && config
-    ? matchApplicationsForBay(apps.current.dashboard.applications, bay).filter(app => app.cycle === config.current_cycle)
+  const bays = apps.current && config && !apps.error && !configError
+    ? enrolledBays(apps.current.dashboard.applications, config.current_cycle)
     : [];
+  const matchingApps = bays.find(item => item.domain.id === bay)?.matching ?? [];
 
   const preferredParam = useSyncExternalStore(
     subscribeNoop,
@@ -228,6 +229,7 @@ export function useRound2Session(bay: Round2DomainId) {
     config,
     user: apps.user,
     loading,
+    bays,
     applications: matchingApps,
     selectedApp,
     setSelectedAppId,
