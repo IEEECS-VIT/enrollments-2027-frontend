@@ -172,7 +172,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [discovered, setDiscovered] = useState(false);
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
-  const compact = pathname === "/about" || pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll";
+  const compact = pathname === "/about" || pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll" || pathname === "/round-2";
   const atPageEnd = pathname.startsWith("/round-2") || pathname === "/contact" || pathname === "/login";
   const docked = atPageEnd || pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events";
   const [screen, setScreen] = useState<Screen>("now");

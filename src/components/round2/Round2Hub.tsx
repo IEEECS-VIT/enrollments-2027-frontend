@@ -62,9 +62,9 @@ export function Round2Hub() {
   return (
     <section
       aria-label="Round 2 domain bays"
-      className={`${styles.stage} min-h-[calc(100dvh-var(--navbar-height))] px-4 py-8 sm:px-8 lg:px-12 lg:py-14`}
+      className={`${styles.stage} ${styles.hub} min-h-[calc(100dvh-var(--navbar-height))] overflow-x-clip px-4 pt-8 sm:px-8 lg:px-12`}
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
+      <div className="mx-auto flex w-full max-w-[124rem] flex-col gap-8 lg:[@media(max-height:820px)]:gap-4">
         <header>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
@@ -129,10 +129,10 @@ export function Round2Hub() {
                   {domain.id === "design" && <MiniDiscFallback open={false} />}
                   {domain.id === "management" && <UsbDriveFallback open={false} />}
                 </div>
-                <h2 className="font-display text-[clamp(1.75rem,3.35vw,3rem)] font-extrabold uppercase leading-none tracking-tight">
+                <h2 className="font-display text-[clamp(1.875rem,3.5vw,4rem)] font-extrabold uppercase leading-none tracking-tight">
                   {domain.name}
                 </h2>
-                <p className="mt-3 max-w-[32ch] text-base font-bold leading-snug">{bay.requirement}</p>
+                <p className="mt-3 max-w-[26ch] text-base font-bold leading-snug xl:text-lg">{bay.requirement}</p>
                 <span className={styles.bayAction}>{bay.cta}</span>
               </Link>
             );
