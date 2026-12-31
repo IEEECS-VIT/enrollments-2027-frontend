@@ -299,12 +299,22 @@ export function TaskDevicePanel({
                   {assignedTask || activeTrack.tasks ? "Your assigned task" : `${activeTrack.label} overview`}
                 </p>
                 <h3
-                  className="mt-1 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.025em] text-[#111111]"
+                  className={`mt-1 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-extrabold leading-[0.95] tracking-[-0.025em] text-[#111111] ${
+                    assignedTask || activeTrack.tasks ? "" : "uppercase"
+                  }`}
                   style={{ fontVariationSettings: '"wdth" 80' }}
                 >
                   {activeTrack.title}
                 </h3>
                 {assignedTask}
+                {activeTrack.generalInstructions && (
+                  <section className="mt-4 text-sm leading-relaxed text-[#111111]">
+                    <h4 className="font-display text-base font-bold">General Instructions</h4>
+                    <ul className="mt-2 max-w-[65ch] list-disc space-y-1 pl-5">
+                      {activeTrack.generalInstructions.map((instruction) => <li key={instruction}>{instruction}</li>)}
+                    </ul>
+                  </section>
+                )}
                 {activeTrack.summary && (
                   <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-[#111111]/90">
                     {activeTrack.summary}
@@ -312,18 +322,20 @@ export function TaskDevicePanel({
                 )}
 
                 {activeTrack.tasks && (
-                  <ol className="mt-6 space-y-7">
-                    {activeTrack.tasks.map(({ title, description, focus, references }, index) => (
+                  <ol role="list" className="mt-6 space-y-7">
+                    {activeTrack.tasks.map(({ title, description, focus, references }) => (
                       <li key={title} className="border-t-2 border-dashed border-[#111111]/35 pt-5">
                         <h4 className="font-display text-lg font-bold text-[#111111]">
-                          {index + 1}. {title}
+                          {title}
                         </h4>
                         <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#111111]">{description}</p>
                         <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#111111]">{focus}</p>
                         {references && (
                           <figure className="mt-4">
                             <figcaption className="mb-2 text-sm font-semibold" style={{ color: config.inkDark }}>
-                              References only. Explore your own direction and avoid directly copying these examples.
+                              The attached images are provided for reference only. Feel free to explore your own
+                              creative direction and bring your unique interpretation to the task. Direct replication
+                              of the references should be avoided.
                             </figcaption>
                             <div
                               className={`grid max-w-4xl items-start gap-3 ${

@@ -12,6 +12,7 @@ export interface Round2TrackBrief {
   summary: string;
   highlights: readonly string[];
   resources: readonly { label: string; href: string; kind: "PDF" | "DRIVE" | "DOCS" | "LINK" }[];
+  generalInstructions?: readonly string[];
   tasks?: readonly {
     title: string;
     description: string;
@@ -86,7 +87,7 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "aiml",
         label: "AI / ML",
-        title: "Explainable Bias Detection and Neutral Text Generation",
+        title: "Q)Explainable Bias Detection and Neutral Text Generation",
         summary: "",
         highlights: [],
         resources: [],
@@ -144,29 +145,32 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "uiux",
         label: "UI / UX",
-        title: "UI / UX Design",
-        summary:
-          "You can attempt as many tasks as you like. Submit one polished piece or show your range across multiple tasks.",
+        title: "Tasks- UI/UX",
+        summary: "",
+        generalInstructions: [
+          "You are free to attempt as many tasks as you wish.",
+          "Showcase your skills through a single well-executed submission or demonstrate your versatility across multiple tasks.",
+        ],
         highlights: [],
         tasks: [
           {
-            title: "Thrift Shop to Homepage",
-            description: "Design a landing page for an online thrift store. Create a distinct visual identity that captures the spirit of thrifting and invites visitors to explore the collection.",
-            focus: "Focus on visual hierarchy, intuitive navigation, product presentation, and effective calls to action.",
+            title: "Task 01- Thrift Shop to Homepage",
+            description: "Design a landing page for an online thrift store creating a distinct visual identity that captures the essence of thrifting while encouraging users to explore the collection.",
+            focus: "Focus on visual hierarchy, intuitive navigation, product presentation and effective calls to action.",
           },
           {
-            title: "Once Upon a Disney Landing Page",
-            description: "Design a Disney-inspired landing page that brings the magic of Disney to a digital experience. Draw inspiration from a movie, character, fictional universe, or Disney as a whole.",
-            focus: "Experiment with typography, colour, illustration, and interactive elements to make the page immersive and easy to use.",
+            title: "Task 02- Once Upon a Disney Landing Page",
+            description: "Design a Disney-inspired landing page that brings the magic of Disney to a digital experience. You may draw inspiration from a particular movie, character, fictional universe or Disney as a whole.",
+            focus: "Experiment with typography, colours, illustrations and interactive elements to create an immersive yet user-friendly experience.",
             references: [
               { file: "moana.jpeg", alt: "Moana landing page with illustrated waves and a sailing canoe", width: 927, height: 521 },
               { file: "frozen.jpeg", alt: "Frozen musical landing page with an aurora above an icy landscape", width: 929, height: 523 },
             ],
           },
           {
-            title: "Cinema Reimagined",
-            description: "Design an original promotional poster for a movie of your choice. Reimagine its visual identity while capturing the film’s central theme, genre, and atmosphere.",
-            focus: "Focus on composition, typography, colour grading, and visual storytelling. Avoid directly replicating an existing movie poster.",
+            title: "Task 03- Cinema Reimagined",
+            description: "Design an original promotional poster for a movie of your choice. Reimagine its visual identity through your own creative interpretation while capturing the film’s central theme, genre and atmosphere.",
+            focus: "Focus on composition, typography, colour grading and visual storytelling. Avoid directly replicating an existing movie poster.",
             references: [
               { file: "pursuit-of-happyness.jpeg", alt: "The Pursuit of Happyness poster showing a father and son", width: 482, height: 682 },
               { file: "perks-of-being-a-wallflower.jpeg", alt: "The Perks of Being a Wallflower poster with the line We Are Infinite", width: 484, height: 684 },
@@ -180,19 +184,19 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "video",
         label: "Video Editing",
-        title: "Video Editing",
+        title: "Tasks- Video Editing",
         summary: "",
         highlights: [],
         tasks: [
           {
-            title: "Recut the Reel: A Movie or Sitcom Edit",
-            description: "Create an engaging edit using footage from a movie or sitcom of your choice. Explore a character’s journey, highlight memorable moments, recreate a mood, or build a new narrative from existing footage.",
-            focus: "Use pacing, transitions, audio synchronisation, colour grading, and storytelling to make the edit feel cohesive.",
+            title: "Task 01- Recut the Reel: A Movie or Sitcom Edit",
+            description: "Create an engaging video edit using footage from a movie or sitcom of your choice. You may explore a character’s journey, highlight memorable moments, recreate a particular mood or develop an entirely new narrative using existing footage.",
+            focus: "Focus on pacing, transitions, audio synchronisation, colour grading and storytelling to deliver a cohesive viewing experience.",
           },
           {
-            title: "Pitch It in Pixels",
-            description: "Create a promotional video for a product of your choice. Develop a concept that catches the viewer’s attention, highlights the product’s unique features, and communicates its value to the intended audience.",
-            focus: "Experiment with motion graphics, sound design, typography, transitions, and creative editing techniques.",
+            title: "Task 02- Pitch It in Pixels",
+            description: "Create a promotional video for a product of your choice. Develop a creative concept that captures the viewer’s attention, highlights the product’s unique features and communicates its value to the intended audience.",
+            focus: "Experiment with motion graphics, sound design, typography, transitions and creative editing techniques to produce a compelling advertisement.",
           },
         ],
         resources: [],
