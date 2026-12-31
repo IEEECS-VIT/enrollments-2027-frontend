@@ -48,6 +48,7 @@ export const PLAYLIST: readonly Track[] = [
     title: "Shape of You",
     artist: "Ed Sheeran",
     src: "/music/full/shape-of-you.mp3",
+    cover: "/music/shape-of-you.jpg",
   },
   {
     title: "ALL CAPS",
