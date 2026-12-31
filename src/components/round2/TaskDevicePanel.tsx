@@ -24,6 +24,7 @@ interface TaskDevicePanelProps {
   attemptQuestions?: [string, Attempt["questions"][string]][];
   attemptLoading?: boolean;
   attemptStartedAt?: string | null;
+  assignedTask?: ReactNode;
   children: ReactNode;
 }
 
@@ -45,6 +46,7 @@ export function TaskDevicePanel({
   attemptQuestions = [],
   attemptLoading = false,
   attemptStartedAt = null,
+  assignedTask,
   children,
 }: TaskDevicePanelProps) {
   const [pdfExpanded, setPdfExpanded] = useState(false);
@@ -55,7 +57,7 @@ export function TaskDevicePanel({
   );
   const activeTrack = config.tracks[trackIndex] ?? config.tracks[0];
 
-  const promptLinks = attemptQuestions.flatMap(([, q]) => extractUrlsFromText(q.question));
+  const promptLinks = assignedTask ? [] : attemptQuestions.flatMap(([, q]) => extractUrlsFromText(q.question));
   const hasResources =
     Boolean(config.taskPdfUrl) ||
     Boolean(config.taskExternalUrl) ||
@@ -199,7 +201,7 @@ export function TaskDevicePanel({
         {/* Unfolded Task Brief */}
         {open && (
           <div className={`${styles.briefSlide} border-t-2 border-[#111111] bg-[#FAF6F3]`}>
-            {(attemptLoading || attemptQuestions.length > 0) && (
+            {!assignedTask && (attemptLoading || attemptQuestions.length > 0) && (
               <div
                 className="border-b-2 border-[#111111] px-5 py-4 md:px-8"
                 style={{ backgroundColor: config.inkSoft }}
@@ -294,7 +296,7 @@ export function TaskDevicePanel({
             >
               <div>
                 <p className="font-marker text-base" style={{ color: config.inkDark }}>
-                  {activeTrack.tasks ? "Your assigned task" : `${activeTrack.label} overview`}
+                  {assignedTask || activeTrack.tasks ? "Your assigned task" : `${activeTrack.label} overview`}
                 </p>
                 <h3
                   className="mt-1 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.025em] text-[#111111]"
@@ -302,6 +304,7 @@ export function TaskDevicePanel({
                 >
                   {activeTrack.title}
                 </h3>
+                {assignedTask}
                 {activeTrack.summary && (
                   <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-[#111111]/90">
                     {activeTrack.summary}

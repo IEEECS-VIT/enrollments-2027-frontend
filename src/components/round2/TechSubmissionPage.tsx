@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { AimlTaskBrief } from "@/components/round2/AimlTaskBrief";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
@@ -202,6 +203,7 @@ export function TechSubmissionPage() {
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
+          assignedTask={trackId === "aiml" ? <AimlTaskBrief /> : undefined}
           onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
           verified={repoValid || Boolean(saved)}
           actionLabelClosed={isCcContest ? "OPEN DRIVE & VIEW CONTEST BRIEF" : "OPEN DRIVE & VIEW TASK"}

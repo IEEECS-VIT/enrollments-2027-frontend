@@ -86,14 +86,9 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "aiml",
         label: "AI / ML",
-        title: "AI & Machine Learning",
-        summary:
-          "Submit reproducible scripts or notebooks covering data prep, modeling, evaluation metrics, and key observations. Place any dataset or Colab links inside Other Links.",
-        highlights: [
-          "Public GitHub repository with reproducible code or notebooks",
-          "Dataset or Colab links placed inside Other Links",
-          "Clear summary of evaluation metrics and limitations",
-        ],
+        title: "Explainable Bias Detection and Neutral Text Generation",
+        summary: "",
+        highlights: [],
         resources: [],
       },
       {
