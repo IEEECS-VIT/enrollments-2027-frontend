@@ -4,7 +4,7 @@ export interface Track {
   artist: string;
   src: string;
   cover?: string;
-  retroTv?: boolean;
+  effect?: "retro-tv" | "comic-glitch";
 }
 
 export const PLAYLIST: readonly Track[] = [
@@ -18,12 +18,14 @@ export const PLAYLIST: readonly Track[] = [
     title: "Am I Dreaming",
     artist: "Metro Boomin, A$AP Rocky & Roisee",
     src: "/music/full/am-i-dreaming.mp3",
+    effect: "comic-glitch",
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c9/ca/6b/c9ca6b51-87a9-4a13-d37f-24535687023d/23UMGIM63882.rgb.jpg/100x100bb.jpg",
   },
   {
     title: "Sunflower",
     artist: "Post Malone & Swae Lee",
     src: "/music/full/sunflower.mp3",
+    effect: "comic-glitch",
     cover: "/music/sunflower.jpg",
   },
   {
@@ -55,6 +57,6 @@ export const PLAYLIST: readonly Track[] = [
     artist: "Madvillain",
     src: "/music/full/all-caps.mp3",
     cover: "/music/all-caps.png",
-    retroTv: true,
+    effect: "retro-tv",
   },
 ];
