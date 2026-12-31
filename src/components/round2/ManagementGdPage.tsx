@@ -166,9 +166,6 @@ export function ManagementGdPage() {
             <div className="grid gap-8 p-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:p-8">
               <div className="space-y-5">
                 <div>
-                  <p className="font-marker text-base text-[#B83507]">
-                    for both PnM and Events applicants
-                  </p>
                   <h2
                     className="mt-1 font-display text-[clamp(2rem,3.6vw,3rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.03em] text-[#111111]"
                     style={{ fontVariationSettings: '"wdth" 75' }}
