@@ -1,5 +1,6 @@
 // Round 2 domain configuration (no placeholder dates, rooms, or dummy links).
 // Real task links, deadlines, and prompts come from the backend (/config, /dashboard, /rounds/2/attempt).
+export const CC_CONTEST_URL = "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2";
 // Set NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL in deployment env to activate the Calendly booking button.
 
 export type Round2DomainId = "tech" | "design" | "management";
@@ -94,11 +95,11 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
         label: "CC",
         title: "Competitive Coding",
         summary:
-          "Organize your accepted solutions clearly by problem name or code in a public GitHub repository, along with brief complexity notes or editorials.",
+          "Solve competitive programming problems on HackerRank. Aim for accepted verdicts using efficient solutions.",
         highlights: [
-          "Public GitHub repo with one source file per problem",
-          "Short README or editorial covering time and space complexity",
-          "Optional contest profile links inside Other Links",
+          "Read the contest rules and scoring before starting",
+          "Check each problem’s constraints before choosing an approach",
+          "Submit your solutions and check verdicts on HackerRank",
         ],
         resources: [],
       },

@@ -4,7 +4,7 @@ import { SITE_META } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
   title: `Round 2 Tech | ${SITE_META.TITLE}`,
-  description: "Open the hard drive for the Tech Round 2 brief and submit your GitHub repository.",
+  description: "Open the hard drive for your Tech Round 2 brief and see how to complete your assigned track.",
 };
 
 export default function Round2TechPage() {

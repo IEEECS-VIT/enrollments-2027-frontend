@@ -14,7 +14,7 @@ import {
 } from "@/lib/portal";
 import type { Round2DomainId } from "@/lib/round2Config";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { indexSavedResponses, enrolledBays } from "@/services/round2Api";
+import { indexSavedResponses, enrolledBays, subdomainCodeToTrackId } from "@/services/round2Api";
 
 export type GateReason =
   | null
@@ -125,6 +125,7 @@ export function useRound2Session(bay: Round2DomainId) {
     let active = true;
     const key = requestKey;
     const currentRound = round2;
+    const isCcContest = bay === "tech" && subdomainCodeToTrackId(selectedApp.subdomain_code) === "cc";
     const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
 
     async function load() {
@@ -142,7 +143,7 @@ export function useRound2Session(bay: Round2DomainId) {
         }
       }
       if (!active) return data;
-      if (currentRound.started_at && bay !== "management") {
+      if (currentRound.started_at && bay !== "management" && !isCcContest) {
         try {
           data.savedByQuestion = indexSavedResponses(await call<SavedResponse[]>(prefix + "responses"));
         } catch (err) {
@@ -154,7 +155,7 @@ export function useRound2Session(bay: Round2DomainId) {
       if (!active || !open || data.checkedResult) return data;
       const status = await request<{ status: string }>("rounds/2/status");
       if (status.status !== "active") data.attemptGate = "round_not_active";
-      else if (active) {
+      else if (active && !isCcContest) {
         try {
           data.attempt = await call<Attempt>(prefix + "attempt", "POST");
           if (bay !== "management" && !Object.keys(data.attempt.questions).length)
