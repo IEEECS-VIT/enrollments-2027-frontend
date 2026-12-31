@@ -207,7 +207,7 @@ export function TaskDevicePanel({
                 style={{ backgroundColor: config.inkSoft }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]">
+                  <p className="font-display text-xl font-bold leading-tight tracking-wide text-[#111111] sm:text-2xl">
                     YOUR ASSIGNED TASK
                   </p>
                   {attemptStartedAt && Number.isFinite(Date.parse(attemptStartedAt)) && (
@@ -295,7 +295,10 @@ export function TaskDevicePanel({
               } ${styles.ruledCard}`}
             >
               <div>
-                <p className="font-marker text-base" style={{ color: config.inkDark }}>
+                <p
+                  className={`font-marker leading-tight ${assignedTask || activeTrack.tasks ? "text-xl sm:text-2xl" : "text-base"}`}
+                  style={{ color: config.inkDark }}
+                >
                   {assignedTask || activeTrack.tasks ? "Your assigned task" : `${activeTrack.label} overview`}
                 </p>
                 <h3
