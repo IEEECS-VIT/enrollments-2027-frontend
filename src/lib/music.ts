@@ -42,6 +42,7 @@ export const PLAYLIST: readonly Track[] = [
     title: "24K Magic",
     artist: "Bruno Mars",
     src: "/music/full/24k-magic.mp3",
+    cover: "/music/24k-magic.jpg",
   },
   {
     title: "Shape of You",
