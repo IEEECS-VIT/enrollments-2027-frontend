@@ -30,6 +30,7 @@ export const PLAYLIST: readonly Track[] = [
     title: "Nice to Meet Ya",
     artist: "Niall Horan",
     src: "/music/full/nice-to-meet-ya.mp3",
+    cover: "/music/nice-to-meet-ya.jpg",
   },
   {
     title: "Now or Never",
