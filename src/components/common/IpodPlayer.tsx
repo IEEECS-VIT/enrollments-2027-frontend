@@ -175,8 +175,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
   const compact = pathname === "/about" || pathname === "/" || pathname === "/login" || pathname === "/events" || pathname === "/enroll" || pathname === "/round-2";
-  const atPageEnd = pathname.startsWith("/round-2") || pathname === "/contact" || pathname === "/login";
-  const docked = atPageEnd || pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events";
+  const sideHint = pathname.startsWith("/round-2") || pathname === "/contact" || pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events" || pathname === "/login";
   const [screen, setScreen] = useState<Screen>("now");
   const [index, setIndex] = useState(0);
   const [queue, setQueue] = useState(() => PLAYLIST.map((_, trackIndex) => trackIndex));
@@ -384,7 +383,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       seek,
     }}>
       {children}
-    <div ref={player} data-music-player className={`${open ? "fixed" : atPageEnd ? "absolute" : docked ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] right-5 sm:right-7 select-none`} style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px)" : "max(26px, env(safe-area-inset-bottom))" }}>
+    <div ref={player} data-music-player className="fixed z-[5000] right-5 sm:right-7 select-none" style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px, env(safe-area-inset-bottom))" : "max(26px, env(safe-area-inset-bottom))" }}>
       <style>{`
         /* Pulled up out of a pocket: rises from below the screen edge with a
            slight tilt, overshoots a touch, then settles. */
@@ -393,14 +392,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           65% { transform: translateY(-5%) rotate(-1.5deg) scale(1.01); }
           82% { transform: translateY(1.5%) rotate(0.5deg); }
           100% { transform: none; }
-        }
-        main:has([data-not-found], [data-about-cards]) + [data-music-player]:has([aria-label="Open music player"]) {
-          position: absolute;
-        }
-        @media (max-width: 767px) {
-          main:has([data-domain-open="true"]) + [data-music-player]:has([aria-label="Open music player"]) {
-            visibility: hidden;
-          }
         }
         .ipod-pull {
           transform-origin: bottom right;
@@ -607,7 +598,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             </span>
             {!discovered && (!compact || pathname === "/") && (
               <span aria-hidden="true" className={`pointer-events-none absolute w-max -rotate-6 whitespace-nowrap bg-[#e4f24a] px-1 py-0.5 font-marker text-xs leading-tight sm:text-[13px] ${
-                docked ? "right-full top-1/2 mr-2 -translate-y-1/2" : "bottom-full right-0 mb-1"
+                sideHint ? "right-full top-1/2 mr-2 -translate-y-1/2" : "bottom-full right-0 mb-1"
               }`}>
                 Tap for a surprise!
               </span>
