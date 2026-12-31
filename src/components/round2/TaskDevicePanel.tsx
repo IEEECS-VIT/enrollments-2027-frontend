@@ -228,7 +228,7 @@ export function TaskDevicePanel({
                       const extracted = extractUrlsFromText(q.question);
                       return (
                         <div key={qId} className="border-2 border-[#111111] bg-[#FAF6F3] p-3.5">
-                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#111111]">
+                          <p className="whitespace-pre-wrap text-base leading-relaxed text-[#111111] [overflow-wrap:anywhere] sm:text-lg">
                             {q.question}
                           </p>
                           {extracted.length > 0 && (
@@ -302,7 +302,7 @@ export function TaskDevicePanel({
                   {assignedTask || activeTrack.tasks ? "Your assigned task" : `${activeTrack.label} overview`}
                 </p>
                 <h3
-                  className={`mt-1 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-extrabold leading-[0.95] tracking-[-0.025em] text-[#111111] ${
+                  className={`mt-1 font-display text-[clamp(1.75rem,2.8vw,2.5rem)] font-extrabold leading-tight tracking-[-0.025em] text-[#111111] ${
                     assignedTask || activeTrack.tasks ? "" : "uppercase"
                   }`}
                   style={{ fontVariationSettings: '"wdth" 80' }}
@@ -311,15 +311,15 @@ export function TaskDevicePanel({
                 </h3>
                 {assignedTask}
                 {activeTrack.generalInstructions && (
-                  <section className="mt-4 text-sm leading-relaxed text-[#111111]">
-                    <h4 className="font-display text-base font-bold">General Instructions</h4>
+                  <section className="mt-4 text-base leading-relaxed text-[#111111] sm:text-lg">
+                    <h4 className="font-display text-lg font-bold sm:text-xl">General Instructions</h4>
                     <ul className="mt-2 max-w-[65ch] list-disc space-y-1 pl-5">
                       {activeTrack.generalInstructions.map((instruction) => <li key={instruction}>{instruction}</li>)}
                     </ul>
                   </section>
                 )}
                 {activeTrack.summary && (
-                  <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-[#111111]/90">
+                  <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-[#111111]/90 sm:text-lg">
                     {activeTrack.summary}
                   </p>
                 )}
@@ -328,14 +328,14 @@ export function TaskDevicePanel({
                   <ol role="list" className="mt-6 space-y-7">
                     {activeTrack.tasks.map(({ title, description, focus, references }) => (
                       <li key={title} className="border-t-2 border-dashed border-[#111111]/35 pt-5">
-                        <h4 className="font-display text-lg font-bold text-[#111111]">
+                        <h4 className="font-display text-xl font-bold text-[#111111] sm:text-2xl">
                           {title}
                         </h4>
-                        <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#111111]">{description}</p>
-                        <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#111111]">{focus}</p>
+                        <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-[#111111] sm:text-lg">{description}</p>
+                        <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-[#111111] sm:text-lg">{focus}</p>
                         {references && (
                           <figure className="mt-4">
-                            <figcaption className="mb-2 text-sm font-semibold" style={{ color: config.inkDark }}>
+                            <figcaption className="mb-2 max-w-[65ch] text-base font-semibold sm:text-lg" style={{ color: config.inkDark }}>
                               The attached images are provided for reference only. Feel free to explore your own
                               creative direction and bring your unique interpretation to the task. Direct replication
                               of the references should be avoided.
@@ -366,12 +366,12 @@ export function TaskDevicePanel({
 
                 {activeTrack.highlights.length > 0 && (
                   <>
-                    <h4 className="mt-6 font-display text-xs font-bold tracking-wide text-[#111111]/70">
+                    <h4 className="mt-6 font-display text-base font-bold tracking-wide text-[#111111]/70 sm:text-lg">
                       WHAT TO EXPECT
                     </h4>
                     <ul className="mt-3 space-y-2.5">
                       {activeTrack.highlights.map((item) => (
-                        <li key={item} className="flex items-start gap-3 text-sm leading-snug text-[#111111]">
+                        <li key={item} className="flex items-start gap-3 text-base leading-relaxed text-[#111111] sm:text-lg">
                           <span
                             aria-hidden="true"
                             className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center border-2 border-[#111111] text-[10px] font-bold text-[#FAF6F3]"

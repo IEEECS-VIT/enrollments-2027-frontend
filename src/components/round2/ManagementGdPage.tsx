@@ -172,7 +172,7 @@ export function ManagementGdPage() {
                   >
                     Group Discussion Round
                   </h2>
-                  <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-[#111111]/85 sm:text-base">
+                  <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                     Management Round 2 for <strong>PnM</strong> and <strong>Events</strong> is a live group
                     discussion. There is no file upload or link form to submit here: simply pick your
                     preferred time slot on Calendly and check your invite for the confirmed details.
@@ -182,13 +182,13 @@ export function ManagementGdPage() {
                 <ul className="grid gap-3 sm:grid-cols-2">
                   <li className="border-2 border-[#111111] bg-[#FAF6F3] p-4">
                     <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">PNM</p>
-                    <p className="mt-1.5 text-sm leading-snug text-[#111111]/85">
+                    <p className="mt-1.5 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                       Outreach strategy, publicity campaigns, social media instincts, and content ideas.
                     </p>
                   </li>
                   <li className="border-2 border-[#111111] bg-[#FAF6F3] p-4">
                     <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">EVENTS</p>
-                    <p className="mt-1.5 text-sm leading-snug text-[#111111]/85">
+                    <p className="mt-1.5 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                       Event planning, logistics, on-spot problem solving, and hosting workshops or hackathons.
                     </p>
                   </li>
@@ -215,10 +215,10 @@ export function ManagementGdPage() {
 
               <aside className="flex flex-col justify-between gap-5 border-t-2 border-dashed border-[#111111]/35 pt-6 md:border-l-2 md:border-t-0 md:pl-7 md:pt-0">
                 <div>
-                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
+                  <p className="font-display text-base font-bold tracking-wide text-[#111111]/70 sm:text-lg">
                     BEFORE YOU BOOK
                   </p>
-                  <ul className="mt-3 space-y-2.5 text-sm leading-snug text-[#111111]/85">
+                  <ul className="mt-3 space-y-2.5 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>
                       {mappedTrackId === "pnm" ? (
@@ -239,10 +239,10 @@ export function ManagementGdPage() {
                 </div>
 
                 <div className="border-2 border-[#111111] bg-[#FFEBE3] p-4">
-                  <p className="font-display text-xs font-bold tracking-wide text-[#B83507]">
+                  <p className="font-display text-base font-bold tracking-wide text-[#B83507] sm:text-lg">
                     BOTH SUBDOMAINS
                   </p>
-                  <p className="mt-1.5 text-sm leading-snug text-[#111111]">
+                  <p className="mt-1.5 text-base leading-relaxed text-[#111111] sm:text-lg">
                     Applied to both PnM and Events? Switch applications at the top to check each Round 2 status.
                   </p>
                 </div>

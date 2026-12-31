@@ -194,7 +194,7 @@ export function AppTaskBrief() {
   );
 
   return (
-    <div ref={pageStart} className="mt-8 max-w-[70ch] scroll-mt-[calc(var(--navbar-height)_+_1rem)] space-y-10 text-sm leading-relaxed text-[#111111] sm:space-y-12">
+    <div ref={pageStart} className="mt-8 max-w-[70ch] scroll-mt-[calc(var(--navbar-height)_+_1rem)] space-y-10 text-base leading-relaxed text-[#111111] sm:space-y-12 sm:text-lg">
       {pagination}
       <section className="border-t-2 border-solid border-[#38229E] pt-6 sm:pt-8">
         <h4

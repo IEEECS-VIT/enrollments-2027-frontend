@@ -266,7 +266,7 @@ export function TechSubmissionPage() {
                   style={{ fontVariationSettings: '"wdth" 75' }}>
                   Competitive Programming Round
                 </h2>
-                <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-[#111111]/85 sm:text-base">
+                <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                   Round 2 for Competitive Coding takes place on HackerRank. Aim for accepted verdicts on as many problems as you can using efficient solutions. Submit your code directly in the contest.
                 </p>
                 <a href={CC_CONTEST_URL} target="_blank" rel="noreferrer"
@@ -275,8 +275,8 @@ export function TechSubmissionPage() {
                 </a>
               </div>
               <aside className="border-t-2 border-dashed border-[#111111]/35 pt-5 md:border-l-2 md:border-t-0 md:pl-7 md:pt-0">
-                <h3 className="font-display text-sm font-bold uppercase tracking-wide text-[#38229E]">Before you start</h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#111111]/85 marker:text-[#5B3DF5]">
+                <h3 className="font-display text-base font-bold uppercase tracking-wide text-[#38229E] sm:text-lg">Before you start</h3>
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-[#111111]/85 marker:text-[#5B3DF5] sm:text-lg">
                   <li>Sign in to HackerRank and check the contest schedule on the contest page.</li>
                   <li>Read the rules and scoring before you start solving.</li>
                   <li>Read each problem’s constraints and check the verdicts on your submissions.</li>

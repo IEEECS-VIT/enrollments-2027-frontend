@@ -10,7 +10,7 @@ const requirements = [
 
 export function AimlTaskBrief() {
   return (
-    <div className="mt-4 max-w-[70ch] space-y-5 text-sm leading-relaxed text-[#111111]">
+    <div className="mt-4 max-w-[70ch] space-y-5 text-base leading-relaxed text-[#111111] sm:text-lg">
       <p>
         With the increasing consumption of digital content, people are frequently exposed to biased information
         through news articles, social media posts, and AI-generated responses. Existing NLP systems can classify
@@ -22,7 +22,7 @@ export function AimlTaskBrief() {
       </p>
 
       <section>
-        <h4 className="font-display text-base font-bold">Requirements</h4>
+        <h4 className="font-display text-lg font-bold sm:text-xl">Requirements</h4>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           {requirements.map((requirement) => <li key={requirement}>{requirement}</li>)}
         </ol>
@@ -38,7 +38,7 @@ export function AimlTaskBrief() {
       </p>
 
       <section>
-        <h4 className="font-display text-base font-bold">Suggested Datasets:</h4>
+        <h4 className="font-display text-lg font-bold sm:text-xl">Suggested Datasets:</h4>
         <ul className="mt-2 list-disc pl-5">
           <li>
             <a
@@ -49,12 +49,12 @@ export function AimlTaskBrief() {
             </a>
           </li>
         </ul>
-        <h4 className="mt-4 font-display text-base font-bold">Load the dataset</h4>
+        <h4 className="mt-4 font-display text-lg font-bold sm:text-xl">Load the dataset</h4>
         <p className="mt-2">
           Use Python’s standard library to download the HateXplain dataset from GitHub, save it as <code>dataset.json</code>,
           and load it into Python.
         </p>
-        <pre className="mt-2 max-w-full whitespace-pre-wrap border-2 border-[#111111] bg-[#18181B] p-3 text-xs leading-relaxed text-[#FAF6F3] [overflow-wrap:anywhere]">
+        <pre className="mt-2 max-w-full whitespace-pre-wrap border-2 border-[#111111] bg-[#18181B] p-3 text-sm leading-relaxed text-[#FAF6F3] [overflow-wrap:anywhere] sm:text-base">
           <code>{`import urllib.request
 import json
 
