@@ -87,7 +87,7 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "aiml",
         label: "AI / ML",
-        title: "Q)Explainable Bias Detection and Neutral Text Generation",
+        title: "Explainable Bias Detection and Neutral Text Generation",
         summary: "",
         highlights: [],
         resources: [],
