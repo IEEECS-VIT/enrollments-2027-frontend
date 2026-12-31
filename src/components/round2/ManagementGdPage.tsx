@@ -59,11 +59,8 @@ export function ManagementGdPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">
-              IEEE-CS VIT · BAY 03 · PNM &amp; EVENTS
-            </p>
             <h1
-              className="relative mt-2 w-fit font-display text-[clamp(1.75rem,8vw,2.6rem)] lg:text-[clamp(2.6rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
+              className="relative w-fit font-display text-[clamp(1.75rem,8vw,2.6rem)] lg:text-[clamp(2.6rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
               style={{ fontVariationSettings: '"wdth" 75' }}
             >
               Management R2

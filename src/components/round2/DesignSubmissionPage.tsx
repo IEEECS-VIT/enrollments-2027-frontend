@@ -158,11 +158,8 @@ export function DesignSubmissionPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-display text-xs font-bold tracking-wide text-[#F0388F]">
-              IEEE-CS VIT · BAY 02
-            </p>
             <h1
-              className="relative mt-2 w-fit whitespace-nowrap font-display text-[clamp(2.4rem,4.6vw,4.4rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
+              className="relative w-fit whitespace-nowrap font-display text-[clamp(2.4rem,4.6vw,4.4rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
               style={{ fontVariationSettings: '"wdth" 75' }}
             >
               Design Round 2
