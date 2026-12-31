@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 import type { Attempt } from "@/lib/portal";
@@ -293,7 +294,7 @@ export function TaskDevicePanel({
             >
               <div>
                 <p className="font-marker text-base" style={{ color: config.inkDark }}>
-                  {activeTrack.label} overview
+                  {activeTrack.tasks ? "Your assigned task" : `${activeTrack.label} overview`}
                 </p>
                 <h3
                   className="mt-1 font-display text-[clamp(1.6rem,2.6vw,2.3rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.025em] text-[#111111]"
@@ -301,27 +302,71 @@ export function TaskDevicePanel({
                 >
                   {activeTrack.title}
                 </h3>
-                <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-[#111111]/90">
-                  {activeTrack.summary}
-                </p>
+                {activeTrack.summary && (
+                  <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-[#111111]/90">
+                    {activeTrack.summary}
+                  </p>
+                )}
 
-                <h4 className="mt-6 font-display text-xs font-bold tracking-wide text-[#111111]/70">
-                  WHAT TO EXPECT
-                </h4>
-                <ul className="mt-3 space-y-2.5">
-                  {activeTrack.highlights.map((item) => (
-                    <li key={item} className="flex items-start gap-3 text-sm leading-snug text-[#111111]">
-                      <span
-                        aria-hidden="true"
-                        className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center border-2 border-[#111111] text-[10px] font-bold text-[#FAF6F3]"
-                        style={{ backgroundColor: config.ink }}
-                      >
-                        +
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                {activeTrack.tasks && (
+                  <ol className="mt-6 space-y-7">
+                    {activeTrack.tasks.map(({ title, description, focus, references }, index) => (
+                      <li key={title} className="border-t-2 border-dashed border-[#111111]/35 pt-5">
+                        <h4 className="font-display text-lg font-bold text-[#111111]">
+                          {index + 1}. {title}
+                        </h4>
+                        <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#111111]">{description}</p>
+                        <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#111111]">{focus}</p>
+                        {references && (
+                          <figure className="mt-4">
+                            <figcaption className="mb-2 text-sm font-semibold" style={{ color: config.inkDark }}>
+                              References only. Explore your own direction and avoid directly copying these examples.
+                            </figcaption>
+                            <div
+                              className={`grid max-w-4xl items-start gap-3 ${
+                                references.length > 2 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-1 sm:grid-cols-2"
+                              }`}
+                            >
+                              {references.map(({ file, alt, width, height }) => (
+                                <Image
+                                  key={file}
+                                  src={`/round-2/design/${file}`}
+                                  alt={alt}
+                                  width={width}
+                                  height={height}
+                                  sizes={references.length > 2 ? "(min-width: 640px) 220px, 42vw" : "(min-width: 960px) 440px, (min-width: 640px) 45vw, 85vw"}
+                                  className="h-auto w-full border-2 border-[#111111]"
+                                />
+                              ))}
+                            </div>
+                          </figure>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                {activeTrack.highlights.length > 0 && (
+                  <>
+                    <h4 className="mt-6 font-display text-xs font-bold tracking-wide text-[#111111]/70">
+                      WHAT TO EXPECT
+                    </h4>
+                    <ul className="mt-3 space-y-2.5">
+                      {activeTrack.highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-3 text-sm leading-snug text-[#111111]">
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center border-2 border-[#111111] text-[10px] font-bold text-[#FAF6F3]"
+                            style={{ backgroundColor: config.ink }}
+                          >
+                            +
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
 
               {hasResources && (

@@ -203,9 +203,6 @@ export function DesignSubmissionPage() {
           actionLabelOpen="CLOSE SHUTTER"
           markerPrompt="slide open the minidisc for your brief"
           deadlineIso={session.round2?.expires_at ?? null}
-          attemptQuestions={session.attemptQuestions}
-          attemptLoading={session.attemptLoading}
-          attemptStartedAt={session.attempt?.started_at ?? session.round2?.started_at ?? null}
         >
           <StorageCanvas
             ariaLabel={deviceOpen ? "Close Design Round 2 MiniDisc" : "Open Design Round 2 MiniDisc"}

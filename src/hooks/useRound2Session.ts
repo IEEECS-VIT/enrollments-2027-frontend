@@ -213,7 +213,10 @@ export function useRound2Session(bay: Round2DomainId) {
 
   const attemptQuestions = attempt ? Object.entries(attempt.questions) : [];
   const savedKeys = Object.keys(savedByQuestion);
-  const primaryQuestionId = attemptQuestions[0]?.[0] ?? savedKeys[0] ?? null;
+  const primaryQuestion = bay === "design"
+    ? attemptQuestions.find(([, question]) => question.type === "subjective")
+    : attemptQuestions[0];
+  const primaryQuestionId = primaryQuestion?.[0] ?? (bay === "design" && attempt ? null : savedKeys[0]) ?? null;
   const savedPrimary = primaryQuestionId ? savedByQuestion[primaryQuestionId] ?? null : null;
   const result = round2?.result ?? checkedResult;
   const loading = configLoading || apps.busy || (Boolean(apps.user) && !apps.current && !apps.error) ||

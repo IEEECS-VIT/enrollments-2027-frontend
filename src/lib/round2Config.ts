@@ -1,5 +1,5 @@
 // Round 2 domain configuration (no placeholder dates, rooms, or dummy links).
-// Real task links, deadlines, and prompts come from the backend (/config, /dashboard, /rounds/2/attempt).
+// The backend supplies deadlines and attempt data. Design briefs are published here.
 export const CC_CONTEST_URL = "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2";
 // Set NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL in deployment env to activate the Calendly booking button.
 
@@ -12,6 +12,12 @@ export interface Round2TrackBrief {
   summary: string;
   highlights: readonly string[];
   resources: readonly { label: string; href: string; kind: "PDF" | "DRIVE" | "DOCS" | "LINK" }[];
+  tasks?: readonly {
+    title: string;
+    description: string;
+    focus: string;
+    references?: readonly { file: string; alt: string; width: number; height: number }[];
+  }[];
 }
 
 export interface Round2DomainConfig {
@@ -134,8 +140,8 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
     deviceCode: "DESIGN_R2_BRIEF.MD",
     deviceSpec: "UI/UX · VIDEO EDITING",
     headline: "Design Round 2",
-    subtitle: "Slide open the optical cartridge for your assigned task, then submit your Figma link below.",
-    taskFileLabel: "DESIGN_R2_PROMPT",
+    subtitle: "Slide open the optical cartridge for the tasks for your track, then submit your work below.",
+    taskFileLabel: "DESIGN_R2_BRIEF",
     taskPdfUrl: null,
     taskExternalUrl: null,
     externalCalendlyUrl: null,
@@ -145,11 +151,34 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
         label: "UI / UX",
         title: "UI / UX Design",
         summary:
-          "Share your public Figma file showing your process, design decisions, visual system, and clickable prototype. Make sure link access is set to anyone with the link can view.",
-        highlights: [
-          "Public Figma link set to view access",
-          "Explorations, flows, or wireframes alongside the final screens",
-          "Interactive prototype covering the core user journey",
+          "You can attempt as many tasks as you like. Submit one polished piece or show your range across multiple tasks.",
+        highlights: [],
+        tasks: [
+          {
+            title: "Thrift Shop to Homepage",
+            description: "Design a landing page for an online thrift store. Create a distinct visual identity that captures the spirit of thrifting and invites visitors to explore the collection.",
+            focus: "Focus on visual hierarchy, intuitive navigation, product presentation, and effective calls to action.",
+          },
+          {
+            title: "Once Upon a Disney Landing Page",
+            description: "Design a Disney-inspired landing page that brings the magic of Disney to a digital experience. Draw inspiration from a movie, character, fictional universe, or Disney as a whole.",
+            focus: "Experiment with typography, colour, illustration, and interactive elements to make the page immersive and easy to use.",
+            references: [
+              { file: "moana.jpeg", alt: "Moana landing page with illustrated waves and a sailing canoe", width: 927, height: 521 },
+              { file: "frozen.jpeg", alt: "Frozen musical landing page with an aurora above an icy landscape", width: 929, height: 523 },
+            ],
+          },
+          {
+            title: "Cinema Reimagined",
+            description: "Design an original promotional poster for a movie of your choice. Reimagine its visual identity while capturing the film’s central theme, genre, and atmosphere.",
+            focus: "Focus on composition, typography, colour grading, and visual storytelling. Avoid directly replicating an existing movie poster.",
+            references: [
+              { file: "pursuit-of-happyness.jpeg", alt: "The Pursuit of Happyness poster showing a father and son", width: 482, height: 682 },
+              { file: "perks-of-being-a-wallflower.jpeg", alt: "The Perks of Being a Wallflower poster with the line We Are Infinite", width: 484, height: 684 },
+              { file: "pretty-woman.jpeg", alt: "Pretty Woman poster with a sepia photo collage and vertical title", width: 736, height: 952 },
+              { file: "kill-bill.jpeg", alt: "Kill Bill poster with a yellow and red film collage", width: 493, height: 701 },
+            ],
+          },
         ],
         resources: [],
       },
@@ -157,12 +186,19 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
         id: "video",
         label: "Video Editing",
         title: "Video Editing",
-        summary:
-          "Include your Figma storyboard or title-card board in the primary Figma link field, and attach your final video export (Google Drive, YouTube, or Vimeo) under Other Links.",
-        highlights: [
-          "Figma storyboard, moodboard, or title-card file linked above",
-          "Final video link (Drive, YouTube, or Vimeo) under Other Links",
-          "Optional project timeline notes in the rationale field below",
+        summary: "",
+        highlights: [],
+        tasks: [
+          {
+            title: "Recut the Reel: A Movie or Sitcom Edit",
+            description: "Create an engaging edit using footage from a movie or sitcom of your choice. Explore a character’s journey, highlight memorable moments, recreate a mood, or build a new narrative from existing footage.",
+            focus: "Use pacing, transitions, audio synchronisation, colour grading, and storytelling to make the edit feel cohesive.",
+          },
+          {
+            title: "Pitch It in Pixels",
+            description: "Create a promotional video for a product of your choice. Develop a concept that catches the viewer’s attention, highlights the product’s unique features, and communicates its value to the intended audience.",
+            focus: "Experiment with motion graphics, sound design, typography, transitions, and creative editing techniques.",
+          },
         ],
         resources: [],
       },
