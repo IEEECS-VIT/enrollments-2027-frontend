@@ -312,7 +312,15 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     turn(event.deltaY > 0 ? 1 : -1);
   };
 
-  const progress = duration > 0 ? time / duration : 0;
+  const canSeek = !failed && duration > 0;
+  const progress = canSeek ? time / duration : 0;
+
+  function seek(seconds: number) {
+    const audio = audioRef.current;
+    if (!audio || !canSeek || !Number.isFinite(seconds)) return;
+    audio.currentTime = Math.max(0, Math.min(seconds, duration));
+    setTime(audio.currentTime);
+  }
 
   return (
     <MusicContext.Provider value={{
@@ -320,7 +328,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       pause: () => audioRef.current?.pause(),
       toggleRepeat: () => setRepeat(value => !value),
       openPlaylist: () => { setCursor(index); setScreen("list"); setOpen(true); setDiscovered(true); },
-      seek: seconds => { if (audioRef.current) audioRef.current.currentTime = seconds; },
+      seek,
     }}>
       {children}
     <div ref={player} data-music-player className={`${open ? "fixed" : atPageEnd ? "absolute" : docked ? "absolute min-[1001px]:fixed" : "fixed"} z-[5000] right-5 sm:right-7 select-none`} style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px)" : "max(26px, env(safe-area-inset-bottom))" }}>
@@ -344,6 +352,46 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         .ipod-pull {
           transform-origin: bottom right;
           scale: clamp(.5, calc((100dvh - 52px) / 380px), 1);
+        }
+        /* Extend the range by half a thumb so its center follows the fill. */
+        .ipod-seek {
+          position: absolute;
+          top: 50%;
+          left: -5px;
+          width: calc(100% + 10px);
+          height: 32px;
+          transform: translateY(-50%);
+          appearance: none;
+          background: transparent;
+          cursor: pointer;
+          touch-action: none;
+        }
+        .ipod-seek::-webkit-slider-thumb {
+          appearance: none;
+          width: 10px;
+          height: 10px;
+          border: 1px solid #164880;
+          border-radius: 50%;
+          background: white;
+        }
+        .ipod-seek::-moz-range-thumb {
+          box-sizing: border-box;
+          width: 10px;
+          height: 10px;
+          border: 1px solid #164880;
+          border-radius: 50%;
+          background: white;
+        }
+        .ipod-seek:focus-visible {
+          outline: none;
+        }
+        .ipod-seek:focus-visible::-webkit-slider-thumb {
+          outline: 2px solid #164880;
+          outline-offset: 1px;
+        }
+        .ipod-seek:focus-visible::-moz-range-thumb {
+          outline: 2px solid #164880;
+          outline-offset: 1px;
         }
         @media (prefers-reduced-motion: reduce) {
           [data-music-player] * { animation: none !important; }
@@ -411,7 +459,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           tvCue.current = null;
           if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setTvActive(true);
         }}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onDurationChange={({ currentTarget: audio }) => {
+          setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+        }}
         onEnded={() => skip(1)}
         onError={() => { setPlaying(false); setFailed(true); }}
       />
@@ -549,7 +599,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
               )}
 
               {!empty && screen === "now" && (
-                <div className="absolute inset-x-2 bottom-2 text-[9px]">
+                <div aria-live="off" className="absolute inset-x-2 bottom-2 text-[9px]">
                   {showVolume ? (
                     <div className="flex items-center gap-1">
                       <span>🔈</span>
@@ -560,9 +610,21 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
                     </div>
                   ) : (
                     <>
-                      <span className="block h-[6px] rounded-sm border border-[#789] bg-white">
-                        <span className="block h-full bg-gradient-to-b from-[#7fb0f5] to-[#2f6fd6]" style={{ width: `${progress * 100}%` }} />
-                      </span>
+                      <div className="relative h-[6px] rounded-sm border border-[#789] bg-white">
+                        <div className="h-full rounded-sm bg-gradient-to-b from-[#7fb0f5] to-[#2f6fd6]" style={{ width: `${progress * 100}%` }} />
+                        <input
+                          type="range"
+                          aria-label="Seek in song"
+                          aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
+                          min={0}
+                          max={canSeek ? duration : 1}
+                          step={1}
+                          disabled={!canSeek}
+                          value={canSeek ? time : 0}
+                          onChange={(event) => seek(event.currentTarget.valueAsNumber)}
+                          className="ipod-seek disabled:invisible"
+                        />
+                      </div>
                       <span className="mt-0.5 flex justify-between tabular-nums">
                         <span>{formatTime(time)}</span>
                         <span>-{formatTime(duration - time)}</span>
