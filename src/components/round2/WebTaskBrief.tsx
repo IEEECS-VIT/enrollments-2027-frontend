@@ -149,11 +149,101 @@ const backend = {
   ),
 };
 
+const frontend = {
+  label: "Frontend",
+  title: "Interactive Brand / Artist Tribute — Web Task",
+  content: (
+    <div className={briefStyles}>
+      <h5>Goal</h5>
+      <p>
+        Build a responsive, interactive tribute site for a favorite brand, artist, or celebrity using 3D or SVG
+        motion. Keep it focused (1 single-page experience, 3–4 sections max).
+      </p>
+      <h5>Difficulty Tiers</h5>
+      <h6>Level 1 — Core Pass (Minimum Required)</h6>
+      <ul>
+        <li>
+          <strong>Real Asset Integration:</strong> Bring in 1 external .glb/.gltf model (from Sketchfab, re-textured
+          or tweaked in Blender) OR 3 custom SVG path-drawing animations you exported and animated yourself. No pure
+          code-generated primitives (BoxGeometry, SphereGeometry, etc.) as the hero.
+        </li>
+        <li>
+          <strong>Scroll Scrubbing:</strong> Build 1 scroll-pinned section (GSAP ScrollTrigger or Framer Motion
+          useScroll) where scrolling directly rotates/moves the 3D model or scrubs a 3-step SVG timeline.
+        </li>
+        <li>
+          <strong>State Sync (2 of 3):</strong> Add 1 toggle/selector (era, album, or colorway) that simultaneously
+          updates at least 2 of: the 3D scene (light/color), CSS theme/typography, or displayed content.
+        </li>
+        <li>
+          <strong>Mobile Ready:</strong> Must scroll smoothly at 375px width with a static fallback image if WebGL
+          is slow or unavailable.
+        </li>
+      </ul>
+      <h6>Level 2 — Target Standard (Recommended)</h6>
+      <ul>
+        <li>
+          <strong>Optimized Asset:</strong> Compress your .glb (Draco or Meshopt) and apply a visible custom
+          material/logo tweak.
+        </li>
+        <li>
+          <strong>Choreographed Pin:</strong> Scrub both the 3D model/camera and synced text milestones inside the
+          pinned section. Respect <code>prefers-reduced-motion</code>.
+        </li>
+        <li>
+          <strong>Full State Sync (3 of 3):</strong> One UI control smoothly switches 3D lighting/material/camera,
+          CSS variables + fonts, and content data together.
+        </li>
+        <li>
+          <strong>Mobile Polish:</strong> Cap DPR (max 2), avoid scroll-jacking (<code>touch-action: pan-y</code>),
+          and verify zero console errors on mobile.
+        </li>
+      </ul>
+      <h6>Level 3 — Bonus (Optional)</h6>
+      <ul>
+        <li>Smoothly damped scroll interpolation (lerp/damp) on the camera or model.</li>
+        <li>Lazy-load the 3D scene and pause the render loop when the tab is hidden or the canvas is offscreen.</li>
+        <li>Shareable URL state (e.g., <code>?era=2020</code> loads that exact theme and camera angle).</li>
+      </ul>
+      <h5>Evaluation &amp; Code Comprehension</h5>
+      <p>
+        Evaluation will prioritize how well you understand your code over mere feature completion. Expect a brief
+        walkthrough or viva where you explain your scroll-pinning math, state-sync flow, asset edits, and
+        trade-offs. A smaller, well-understood build will score higher than an unexplainable AI-generated dump.
+      </p>
+      <h5>Submission Checklist</h5>
+      <ul>
+        <li>Live deployed URL</li>
+        <li>GitHub repo with 8–10+ spaced commits</li>
+        <li>README.md with live link, tech stack, asset source/license, and 1 modification screenshot</li>
+        <li>Custom asset (.glb/.gltf or 3 custom SVGs) — not just primitive shapes</li>
+        <li>1 scroll-pinned section + 1 synced era/colorway control + mobile fallback</li>
+      </ul>
+      <h5>Recommended Tech Stack &amp; Resources</h5>
+      <h6>Tech Stack</h6>
+      <ul>
+        <li><strong>Core:</strong> Vite + React (or vanilla HTML/JS + TypeScript)</li>
+        <li><strong>3D:</strong> Three.js (GLTFLoader, DRACOLoader) or React Three Fiber</li>
+        <li><strong>Motion:</strong> GSAP (ScrollTrigger) or Framer Motion (useScroll)</li>
+        <li><strong>Styling:</strong> CSS Custom Properties (easiest for theme/era switching) + Google Fonts</li>
+        <li><strong>Hosting:</strong> Vercel, Netlify, or GitHub Pages</li>
+      </ul>
+      <h6>Resources</h6>
+      <ul>
+        <li><strong>3D Models:</strong> Sketchfab (filter Downloadable, check CC license)</li>
+        <li><strong>Model Editing &amp; Compression:</strong> Blender (re-texture/re-export), gltf-transform / Draco</li>
+        <li><strong>SVG Animations:</strong> Figma (export clean paths) + CSS stroke-dasharray / stroke-dashoffset</li>
+        <li><strong>Docs:</strong> Three.js GLTFLoader Docs, GSAP ScrollTrigger Docs, Framer Motion useScroll Docs</li>
+      </ul>
+    </div>
+  ),
+};
+
 export function WebTaskBrief() {
   return (
     <TaskBriefPager
       navigationLabel="Web task pages"
-      tasks={[fullStack, backend]}
+      tasks={[fullStack, backend, frontend]}
       intro={
         <p className="border-2 border-[#38229E] bg-[#EAE6FF] px-4 py-3">
           <strong>Complete at least one of the three tasks.</strong> You can focus on one well-executed submission or
