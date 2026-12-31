@@ -205,7 +205,7 @@ export function TaskDevicePanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-display text-xs font-bold tracking-wide text-[#111111]">
-                    YOUR ASSIGNED PROMPT
+                    YOUR ASSIGNED TASK
                   </p>
                   {attemptStartedAt && Number.isFinite(Date.parse(attemptStartedAt)) && (
                     <span className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
