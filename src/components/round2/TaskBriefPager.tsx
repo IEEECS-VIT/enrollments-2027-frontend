@@ -9,10 +9,12 @@ export function TaskBriefPager({
   tasks,
   navigationLabel,
   intro,
+  showStepButtons = true,
 }: {
   tasks: readonly { title: string; label?: string; content: ReactNode }[];
   navigationLabel: string;
   intro?: ReactNode;
+  showStepButtons?: boolean;
 }) {
   const [selectedPage, setSelectedPage] = useState<number | null>(null);
   const page = selectedPage ?? 0;
@@ -28,9 +30,11 @@ export function TaskBriefPager({
 
   const pagination = (
     <nav aria-label={navigationLabel} className="flex flex-wrap items-center gap-2">
-      <button type="button" className={pageButton} disabled={page === 0} onClick={() => setSelectedPage(page - 1)}>
-        Previous
-      </button>
+      {showStepButtons && (
+        <button type="button" className={pageButton} disabled={page === 0} onClick={() => setSelectedPage(page - 1)}>
+          Previous
+        </button>
+      )}
       {tasks.map(({ title, label }, index) => (
         <button
           key={title}
@@ -43,9 +47,11 @@ export function TaskBriefPager({
           {label ?? index + 1}
         </button>
       ))}
-      <button type="button" className={pageButton} disabled={page === tasks.length - 1} onClick={() => setSelectedPage(page + 1)}>
-        Next
-      </button>
+      {showStepButtons && (
+        <button type="button" className={pageButton} disabled={page === tasks.length - 1} onClick={() => setSelectedPage(page + 1)}>
+          Next
+        </button>
+      )}
     </nav>
   );
 

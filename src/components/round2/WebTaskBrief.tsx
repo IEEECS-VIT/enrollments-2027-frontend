@@ -243,6 +243,7 @@ export function WebTaskBrief() {
   return (
     <TaskBriefPager
       navigationLabel="Web task pages"
+      showStepButtons={false}
       tasks={[fullStack, backend, frontend]}
       intro={
         <p className="border-2 border-[#38229E] bg-[#EAE6FF] px-4 py-3">
