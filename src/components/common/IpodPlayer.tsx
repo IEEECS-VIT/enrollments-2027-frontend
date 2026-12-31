@@ -179,11 +179,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const docked = atPageEnd || pathname === "/profile" || pathname === "/rounds" || pathname === "/enroll" || pathname === "/events";
   const [screen, setScreen] = useState<Screen>("now");
   const [index, setIndex] = useState(0);
+  const [queue, setQueue] = useState(() => PLAYLIST.map((_, trackIndex) => trackIndex));
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const { spectrum, player, connect } = useMusicPulse(playing);
-  const tvCue = useRef<number | null>(null);
-  const [tvActive, setTvActive] = useState(false);
+  const effectCue = useRef<number | null>(null);
+  const [effectActive, setEffectActive] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -197,22 +198,28 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const empty = PLAYLIST.length === 0;
   const track = PLAYLIST[index];
+  const queuePosition = queue.indexOf(index);
 
   useEffect(() => {
     listRef.current?.children[cursor]?.scrollIntoView({ block: "nearest" });
   }, [cursor, screen, open]);
 
-  function scheduleTvCue(enabled: boolean, repeat = false) {
-    tvCue.current = enabled ? (repeat ? 8 : 3) + Math.random() * (repeat ? 22 : 5) : null;
-    setTvActive(false);
+  function resetEffect(song: (typeof PLAYLIST)[number]) {
+    effectCue.current = song.effect ? 3 + Math.random() * 5 : null;
+    setEffectActive(false);
   }
 
-  function finishTvEffect() {
-    setTvActive(false);
-    scheduleTvCue(!!track?.retroTv && Math.random() < 0.1, true);
+  function finishEffect() {
+    setEffectActive(false);
+    const audio = audioRef.current;
+    const chance = track.effect === "comic-glitch" ? 0.08 : 0.1;
+    if (audio && Math.random() < chance) {
+      const start = track.effect === "comic-glitch" ? audio.currentTime : 0;
+      effectCue.current = start + 8 + Math.random() * 22;
+    }
   }
 
-  const play = (next = index) => {
+  const play = (next = index, restart = false) => {
     const audio = audioRef.current;
     if (!audio || empty) return;
     scrubPosition.current = null;
@@ -223,8 +230,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       // Keep native playback available if the browser blocks Web Audio.
     }
     setFailed(false);
-    if (next !== index || !audio.src || audio.error) {
-      scheduleTvCue(!!PLAYLIST[next].retroTv);
+    if (next !== index || restart || !audio.src || audio.error) {
+      resetEffect(PLAYLIST[next]);
       setIndex(next);
       setTime(0);
       setDuration(0);
@@ -257,11 +264,32 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const audio = audioRef.current;
     // Like the real thing: "back" restarts the song if it's a few seconds in.
     if (step < 0 && audio && audio.currentTime > 3) {
+      resetEffect(track);
       seek(0);
       return;
     }
-    play((index + step + PLAYLIST.length) % PLAYLIST.length);
+    const nextPosition = ((queuePosition + step) % queue.length + queue.length) % queue.length;
+    play(queue[nextPosition]);
   };
+
+  function shuffle() {
+    if (empty) return;
+    const shuffled = [...queue];
+    for (let position = shuffled.length - 1; position > 0; position--) {
+      const swap = Math.floor(Math.random() * (position + 1));
+      [shuffled[position], shuffled[swap]] = [shuffled[swap], shuffled[position]];
+    }
+    if (shuffled.length > 1 && audioRef.current?.src && shuffled[0] === index) {
+      const swap = 1 + Math.floor(Math.random() * (shuffled.length - 1));
+      [shuffled[0], shuffled[swap]] = [shuffled[swap], shuffled[0]];
+    }
+    setQueue(shuffled);
+    setRepeat(false);
+    setShowVolume(false);
+    setCursor(0);
+    setScreen("now");
+    play(shuffled[0], true);
+  }
 
   const turn = (steps: number) => {
     if (screen === "list") {
@@ -279,7 +307,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const select = () => {
     if (screen === "list") {
-      if (!empty) play(cursor);
+      if (!empty) play(queue[cursor]);
       setScreen("now");
     } else toggle();
   };
@@ -287,7 +315,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const menu = () => {
     finishScrub();
     if (screen === "now") {
-      setCursor(index);
+      setCursor(queuePosition);
       setScreen("list");
     } else setScreen("now");
   };
@@ -352,7 +380,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       spectrum, playing, volume, setVolume, toggle, skip, index, time, duration, failed, repeat,
       pause,
       toggleRepeat: () => setRepeat(value => !value),
-      openPlaylist: () => { finishScrub(); setCursor(index); setScreen("list"); setOpen(true); setDiscovered(true); },
+      openPlaylist: () => { finishScrub(); setCursor(queuePosition); setScreen("list"); setOpen(true); setDiscovered(true); },
       seek,
     }}>
       {children}
@@ -422,11 +450,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           [data-music-player] * { animation: none !important; }
         }
         @media (prefers-reduced-motion: no-preference) {
-          .ipod-retro-tv {
+          .ipod-retro-tv, .ipod-comic-glitch {
             position: fixed;
             inset: 0;
             z-index: 2147483647;
             pointer-events: none;
+          }
+          .ipod-retro-tv {
             backdrop-filter: grayscale(1) contrast(1.08);
             background:
               radial-gradient(ellipse at center, transparent 52%, rgb(0 0 0 / 24%)),
@@ -436,6 +466,43 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           @keyframes ipod-tv-signal {
             0%, 100% { opacity: 0; }
             10%, 82% { opacity: 1; }
+          }
+          .ipod-comic-glitch {
+            overflow: hidden;
+            backdrop-filter: saturate(1.6) contrast(1.15);
+            backdrop-filter: url(#ipod-color-split) saturate(1.6) contrast(1.15);
+            animation: ipod-glitch 1.4s linear both;
+          }
+          .ipod-comic-glitch::before, .ipod-comic-glitch::after {
+            content: "";
+            position: absolute;
+            inset: -5%;
+          }
+          .ipod-comic-glitch::before {
+            background: radial-gradient(circle, #230c5044 1px, transparent 1.2px) 0 0 / 5px 5px;
+            mask-image: linear-gradient(115deg, black, #0008 50%, black);
+          }
+          .ipod-comic-glitch::after {
+            backdrop-filter: contrast(1.5) hue-rotate(-35deg);
+            background: repeating-linear-gradient(115deg, #fe187566 0 2px, transparent 2px 7px),
+              linear-gradient(90deg, #00ebff80, transparent 38%, #ff176550);
+            clip-path: polygon(0 13%, 100% 9%, 100% 12%, 0 16%,
+              0 34%, 100% 27%, 100% 39%, 0 43%,
+              0 45%, 100% 41%, 100% 42%, 0 46%,
+              0 67%, 100% 61%, 100% 65%, 0 73%,
+              0 84%, 100% 80%, 100% 88%, 0 88%);
+            animation: ipod-tear .55s steps(1) infinite alternate;
+          }
+          @keyframes ipod-glitch {
+            0%, 100% { opacity: 0; }
+            8%, 70% { opacity: 1; }
+            86% { opacity: .45; }
+          }
+          @keyframes ipod-tear {
+            0% { transform: translateX(-1.4%); }
+            25% { transform: translate(2%, 4%) scaleY(1.2); }
+            55% { transform: translate(-3%, -4%) scaleY(-1); }
+            85%, 100% { transform: translateX(1%); }
           }
         }
         @keyframes ipod-spin { to { transform: rotate(360deg); } }
@@ -473,18 +540,18 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         loop={repeat}
         preload="none"
         onPlaying={() => setPlaying(true)}
-        onPause={() => { setPlaying(false); setTvActive(false); }}
+        onPause={() => { setPlaying(false); setEffectActive(false); }}
         onSeeked={({ currentTarget: audio }) => {
           // Native repeat seeks back to the beginning without firing ended.
-          if (track?.retroTv && audio.currentTime < 1) scheduleTvCue(true);
+          if (audio.loop && !audio.paused && audio.currentTime < 1) resetEffect(track);
           resumeSeekPlayback(audio);
         }}
         onTimeUpdate={({ currentTarget: audio }) => {
           if (scrubPosition.current !== null) return;
           setTime(audio.currentTime);
-          if (tvCue.current === null || audio.paused || document.hidden || audio.currentTime < tvCue.current) return;
-          tvCue.current = null;
-          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setTvActive(true);
+          if (effectCue.current === null || audio.paused || document.hidden || audio.currentTime < effectCue.current) return;
+          effectCue.current = null;
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setEffectActive(true);
         }}
         onDurationChange={({ currentTarget: audio }) => {
           setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
@@ -596,17 +663,17 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
                 </div>
               ) : screen === "list" ? (
                 <ul ref={listRef} className="max-h-[122px] overflow-y-auto text-[11px]">
-                  {PLAYLIST.map((t, i) => (
-                    <li key={t.src}>
+                  {queue.map((trackIndex, position) => (
+                    <li key={PLAYLIST[trackIndex].src}>
                       <button type="button"
-                        onClick={() => { play(i); setScreen("now"); }}
-                        onFocus={() => setCursor(i)}
+                        onClick={() => { play(trackIndex); setScreen("now"); }}
+                        onFocus={() => setCursor(position)}
                         className={`flex h-[30px] w-full cursor-pointer items-center justify-between px-2 ${
-                          i === cursor ? "bg-[#2a64c8] text-white" : ""
+                          position === cursor ? "bg-[#2a64c8] text-white" : ""
                         }`}
                       >
-                        <span className="truncate">{t.title}</span>
-                        {i === index && playing && <span className="pl-1">♪</span>}
+                        <span className="truncate">{PLAYLIST[trackIndex].title}</span>
+                        {trackIndex === index && playing && <span className="pl-1">♪</span>}
                       </button>
                     </li>
                   ))}
@@ -625,7 +692,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
                     <p className="line-clamp-2 font-bold">{track.title}</p>
                     <p className="line-clamp-2 opacity-70">{track.artist}</p>
                     {failed ? <p role="alert" className="text-red-800">Can&apos;t play. Retry or skip.</p> :
-                      <p className="mt-1">{index + 1} of {PLAYLIST.length}</p>}
+                      <p className="mt-1">{queuePosition + 1} of {queue.length}</p>}
                   </div>
                 </div>
               )}
@@ -709,8 +776,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             <button type="button" onClick={() => skip(1)} aria-label="Next track" className="absolute top-1/2 right-2.5 -translate-y-1/2 px-1 text-[12px] text-[#111]">
               ⏭
             </button>
-            <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2 text-[11px] text-[#111]">
-              ▶❚❚
+            <button type="button" onClick={shuffle} disabled={empty} aria-label="Shuffle and play" className="absolute bottom-1.5 left-1/2 grid h-6 w-9 -translate-x-1/2 place-items-center rounded-full text-[#111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#164880]">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h2c5 0 7 12 12 12h4m-4-4 4 4-4 4M3 18h2c1.5 0 2.8-1.1 4-2.8m5-6.4C15.2 7.1 16.5 6 18 6h3m-4-4 4 4-4 4" />
+              </svg>
             </button>
             <button
               type="button"
@@ -729,8 +798,19 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         </div>
       )}
     </div>
-      {playing && track?.retroTv && tvActive && (
-        <div aria-hidden="true" className="ipod-retro-tv" onAnimationEnd={finishTvEffect} />
+      {playing && track?.effect && effectActive && (
+        <div aria-hidden="true" className={`ipod-${track.effect}`} onAnimationEnd={finishEffect}>
+          {track.effect === "comic-glitch" && (
+            <svg width="0" height="0">
+              <filter id="ipod-color-split" colorInterpolationFilters="sRGB">
+                <feOffset in="SourceGraphic" dx="6" dy="-2" result="shifted" />
+                <feColorMatrix in="shifted" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
+                <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cyan" />
+                <feBlend in="red" in2="cyan" mode="screen" />
+              </filter>
+            </svg>
+          )}
+        </div>
       )}
     </MusicContext.Provider>
   );
