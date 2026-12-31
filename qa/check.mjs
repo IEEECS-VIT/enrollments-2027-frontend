@@ -7,7 +7,7 @@ const b = await chromium.launch({
   args: ["--use-fake-device-for-media-stream"],
 });
 try {
-  for (const suite of ["routes", "links", "login", "rounds"]) {
+  for (const suite of ["routes", "links", "login", "rounds", "management-gd"]) {
     console.log("Checking", suite);
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const url = "http://127.0.0.1:3210";
@@ -40,7 +40,14 @@ try {
     const tapeButton = (title) => p.getByRole("button", {
       name: new RegExp("^(Play the " + title + " documentary|Open " + title + ",)", "i"),
     }).and(p.locator(":enabled")).first();
-    if (suite === "routes") {
+    if (suite === "management-gd") {
+      await go("/");
+      for (const mode of ["PnM GD", "Events GD"]) {
+        await scenario(mode);
+        await p.getByRole("heading", { name: "Group Discussion Round", exact: true }).waitFor();
+        assert.equal(await p.getByText("for both PnM and Events applicants", { exact: true }).count(), 0);
+      }
+    } else if (suite === "routes") {
       for (const width of [1440, 390]) {
         await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         for (const path of [
