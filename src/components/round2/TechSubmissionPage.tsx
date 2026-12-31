@@ -9,6 +9,7 @@ import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherL
 import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { SubmissionReceipt } from "@/components/round2/SubmissionReceipt";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
+import { WebTaskBrief } from "@/components/round2/WebTaskBrief";
 import { HddFallback } from "@/components/round2/models/DeviceFallbacks";
 import { HddModel } from "@/components/round2/models/HddModel";
 import { StorageCanvas } from "@/components/round2/models/StorageCanvas";
@@ -57,7 +58,10 @@ export function TechSubmissionPage() {
       ? mappedTrackId
       : CONFIG.tracks[0].id;
   const trackId = manualTrack?.appId === selectedAppId ? manualTrack.trackId : defaultTrackId;
-  const assignedTask = trackId === "app" ? <AppTaskBrief /> : trackId === "aiml" ? <AimlTaskBrief /> : undefined;
+  const assignedTask = trackId === "web" ? <WebTaskBrief />
+    : trackId === "app" ? <AppTaskBrief />
+    : trackId === "aiml" ? <AimlTaskBrief />
+    : undefined;
 
   const activeDraft = draftState?.appId === selectedAppId ? draftState : null;
   const repoUrl = activeDraft?.repoUrl ?? "";

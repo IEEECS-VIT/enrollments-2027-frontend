@@ -75,13 +75,8 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
         id: "web",
         label: "Web",
         title: "Web Development",
-        summary:
-          "Ship a working, responsive web implementation for your assigned Round 2 task. Share a clean public GitHub repository with setup instructions and a live deployment link if you have one.",
-        highlights: [
-          "Public GitHub repository with a clear README and setup steps",
-          "Optional live deployment URL (Vercel, Netlify, or Render) in Other Links",
-          "Clean layout across mobile and desktop viewports",
-        ],
+        summary: "",
+        highlights: [],
         resources: [],
       },
       {
