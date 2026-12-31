@@ -5,6 +5,7 @@ export interface Track {
   src: string;
   cover?: string;
   effect?: "retro-tv" | "comic-glitch";
+  effectRepeatChance?: number;
 }
 
 export const PLAYLIST: readonly Track[] = [
@@ -26,6 +27,7 @@ export const PLAYLIST: readonly Track[] = [
     artist: "Post Malone & Swae Lee",
     src: "/music/full/sunflower.mp3",
     effect: "comic-glitch",
+    effectRepeatChance: 0.25,
     cover: "/music/sunflower.jpg",
   },
   {

@@ -211,7 +211,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   function finishEffect() {
     setEffectActive(false);
     const audio = audioRef.current;
-    const chance = track.effect === "comic-glitch" ? 0.08 : 0.1;
+    const chance = track.effectRepeatChance ?? (track.effect === "comic-glitch" ? 0.08 : 0.1);
     if (audio && Math.random() < chance) {
       const start = track.effect === "comic-glitch" ? audio.currentTime : 0;
       effectCue.current = start + 8 + Math.random() * 22;
