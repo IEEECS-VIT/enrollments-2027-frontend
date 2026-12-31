@@ -39,22 +39,34 @@ export function AimlTaskBrief() {
 
       <section>
         <h4 className="font-display text-base font-bold">Suggested Datasets:</h4>
-        <a
-          href="https://huggingface.co/datasets/Hate-speech-CNERG/hatexplain"
-          className="mt-2 inline-block font-semibold text-[#38229E] underline underline-offset-2"
-        >
-          HateXplain Dataset
-        </a>
+        <ul className="mt-2 list-disc pl-5">
+          <li>
+            <a
+              href="https://huggingface.co/datasets/Hate-speech-CNERG/hatexplain"
+              className="font-semibold text-[#38229E] underline underline-offset-2"
+            >
+              HateXplain Dataset
+            </a>
+          </li>
+        </ul>
         <h4 className="mt-4 font-display text-base font-bold">Load the dataset</h4>
         <p className="mt-2">
-          Use the Hugging Face <code>datasets</code> library to download and load the HateXplain dataset into your Python environment.
+          Use Python’s standard library to download the HateXplain dataset from GitHub, save it as <code>dataset.json</code>,
+          and load it into Python.
         </p>
-        <pre className="mt-2 max-w-full whitespace-pre-wrap break-words border-2 border-[#111111] bg-[#EAE6FF] p-3 text-xs leading-relaxed">
-          <code>{`from datasets import load_dataset
+        <pre className="mt-2 max-w-full whitespace-pre-wrap border-2 border-[#111111] bg-[#18181B] p-3 text-xs leading-relaxed text-[#FAF6F3] [overflow-wrap:anywhere]">
+          <code>{`import urllib.request
+import json
 
-# Download and load the HateXplain dataset
+# Official HateXplain dataset URL
+url = "https://raw.githubusercontent.com/hate-alert/HateXplain/master/Data/dataset.json"
 
-dataset = load_dataset("Hate-speech-CNERG/hatexplain")`}</code>
+# Download and save the dataset locally
+urllib.request.urlretrieve(url, "dataset.json")
+
+# Load the downloaded dataset
+with open("dataset.json", "r", encoding="utf-8") as file:
+    dataset = json.load(file)`}</code>
         </pre>
       </section>
     </div>
