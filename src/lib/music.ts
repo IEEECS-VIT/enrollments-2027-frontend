@@ -36,6 +36,7 @@ export const PLAYLIST: readonly Track[] = [
     title: "Now or Never",
     artist: "Kendrick Lamar feat. Mary J. Blige",
     src: "/music/full/now-or-never.mp3",
+    cover: "/music/now-or-never.jpg",
   },
   {
     title: "24K Magic",
