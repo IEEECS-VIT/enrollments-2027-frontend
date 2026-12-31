@@ -203,7 +203,7 @@ export function ManagementGdPage() {
                       onClick={() => getDriveSound().stampPunch()}
                       className="inline-flex cursor-pointer items-center gap-3 border-2 border-[#111111] bg-[#FF5A1F] px-7 py-4 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
                     >
-                      BOOK YOUR SLOT ON CALENDLY ↗
+                      BOOK {activeSubLabel} GD ON CALENDLY <span aria-hidden="true">↗</span>
                     </a>
                   ) : (
                     <div className="border-2 border-dashed border-[#111111] bg-[#FFEBE3] px-5 py-3.5 text-sm font-semibold text-[#111111]">

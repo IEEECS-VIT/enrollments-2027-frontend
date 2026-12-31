@@ -45,6 +45,7 @@ try {
       for (const mode of ["PnM GD", "Events GD"]) {
         await scenario(mode);
         await p.getByRole("heading", { name: "Group Discussion Round", exact: true }).waitFor();
+        await p.getByRole("link", { name: `BOOK ${mode.toUpperCase()} ON CALENDLY`, exact: true }).waitFor();
         assert.equal(await p.getByText("for both PnM and Events applicants", { exact: true }).count(), 0);
       }
     } else if (suite === "routes") {
