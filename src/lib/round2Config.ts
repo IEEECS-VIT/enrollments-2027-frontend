@@ -108,14 +108,9 @@ export const ROUND2_DOMAINS: Record<Round2DomainId, Round2DomainConfig> = {
       {
         id: "app",
         label: "App",
-        title: "App Development",
-        summary:
-          "Push the complete source code to a public GitHub repository with build steps. Attach an APK link or demo recording in Other Links so reviewers can try it quickly.",
-        highlights: [
-          "Public GitHub repository with full source and build instructions",
-          "Optional APK Drive link or screen-recorded demo in Other Links",
-          "Clear handling of loading, empty, and error states",
-        ],
+        title: "App Enrollment Task",
+        summary: "",
+        highlights: [],
         resources: [],
       },
     ],

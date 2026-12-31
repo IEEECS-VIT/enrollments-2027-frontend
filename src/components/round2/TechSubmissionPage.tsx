@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { AimlTaskBrief } from "@/components/round2/AimlTaskBrief";
+import { AppTaskBrief } from "@/components/round2/AppTaskBrief";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
@@ -56,6 +57,7 @@ export function TechSubmissionPage() {
       ? mappedTrackId
       : CONFIG.tracks[0].id;
   const trackId = manualTrack?.appId === selectedAppId ? manualTrack.trackId : defaultTrackId;
+  const assignedTask = trackId === "app" ? <AppTaskBrief /> : trackId === "aiml" ? <AimlTaskBrief /> : undefined;
 
   const activeDraft = draftState?.appId === selectedAppId ? draftState : null;
   const repoUrl = activeDraft?.repoUrl ?? "";
@@ -203,7 +205,7 @@ export function TechSubmissionPage() {
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
-          assignedTask={trackId === "aiml" ? <AimlTaskBrief /> : undefined}
+          assignedTask={assignedTask}
           onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
           verified={repoValid || Boolean(saved)}
           actionLabelClosed={isCcContest ? "OPEN DRIVE & VIEW CONTEST BRIEF" : "OPEN DRIVE & VIEW TASK"}
