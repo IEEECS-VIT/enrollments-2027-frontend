@@ -7,7 +7,7 @@ const b = await chromium.launch({
   args: ["--use-fake-device-for-media-stream"],
 });
 try {
-  for (const suite of ["routes", "links", "login", "rounds"]) {
+  for (const suite of ["routes", "links", "login", "rounds", "management-gd", "tech-cc"]) {
     console.log("Checking", suite);
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const url = "http://127.0.0.1:3210";
@@ -40,7 +40,32 @@ try {
     const tapeButton = (title) => p.getByRole("button", {
       name: new RegExp("^(Play the " + title + " documentary|Open " + title + ",)", "i"),
     }).and(p.locator(":enabled")).first();
-    if (suite === "routes") {
+    if (suite === "management-gd") {
+      await go("/");
+      for (const mode of ["PnM GD", "Events GD"]) {
+        await scenario(mode);
+        await p.getByRole("heading", { name: "Group Discussion Round", exact: true }).waitFor();
+        await p.getByRole("link", { name: `BOOK ${mode.toUpperCase()} ON CALENDLY`, exact: true }).waitFor();
+        assert.equal(await p.getByText("for both PnM and Events applicants", { exact: true }).count(), 0);
+      }
+    } else if (suite === "tech-cc") {
+      await go("/");
+      await scenario("All tracks");
+      await go("/round-2/tech");
+      await p.getByRole("button", { name: /^tech \/ cc$/i }).click();
+      const contest = p.getByRole("link", { name: "OPEN CC CONTEST ON HACKERRANK", exact: true });
+      await contest.waitFor();
+      assert.equal(await contest.getAttribute("href"),
+        "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2");
+      assert.equal(await p.locator("#tech-github-url").count(), 0);
+      await click(/OPEN DRIVE & VIEW CONTEST BRIEF/);
+      await see("Competitive Coding");
+      await p.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+      await p.getByRole("button", { name: /^tech \/ web$/i }).click();
+      await p.locator("#tech-github-url").waitFor();
+      assert.equal(await contest.count(), 0);
+    } else if (suite === "routes") {
       for (const width of [1440, 390]) {
         await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         for (const path of [
