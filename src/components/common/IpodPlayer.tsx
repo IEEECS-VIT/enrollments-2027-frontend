@@ -169,8 +169,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const drag = useRef<{ angle: number; travel: number } | null>(null);
   const scrubPosition = useRef<number | null>(null);
   const resumeAfterSeek = useRef(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closingAnimation = useRef<Animation | null>(null);
+  const restoreLauncherFocus = useRef(false);
 
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [discovered, setDiscovered] = useState(false);
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
@@ -374,12 +378,50 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     seek(position);
   }
 
+  function openPlayer() {
+    const animation = closingAnimation.current;
+    if (animation) {
+      closingAnimation.current = null;
+      restoreLauncherFocus.current = false;
+      animation.updatePlaybackRate(1);
+      animation.play();
+      setClosing(false);
+    }
+    setOpen(true);
+    setDiscovered(true);
+  }
+
+  function closePlayer() {
+    if (closingAnimation.current) return;
+    finishScrub();
+    const panel = panelRef.current;
+    restoreLauncherFocus.current = panel?.contains(document.activeElement) ?? false;
+    const animation = panel?.getAnimations()[0];
+    if (!animation || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpen(false);
+      return;
+    }
+    closingAnimation.current = animation;
+    setClosing(true);
+    animation.reverse();
+    const finishClose = () => {
+      if (closingAnimation.current !== animation) return;
+      closingAnimation.current = null;
+      if (document.activeElement !== document.body && !panel?.contains(document.activeElement)) {
+        restoreLauncherFocus.current = false;
+      }
+      setClosing(false);
+      setOpen(false);
+    };
+    void animation.finished.then(finishClose, finishClose);
+  }
+
   return (
     <MusicContext.Provider value={{
       spectrum, playing, volume, setVolume, toggle, skip, index, time, duration, failed, repeat,
       pause,
       toggleRepeat: () => setRepeat(value => !value),
-      openPlaylist: () => { finishScrub(); setCursor(queuePosition); setScreen("list"); setOpen(true); setDiscovered(true); },
+      openPlaylist: () => { finishScrub(); setCursor(queuePosition); setScreen("list"); openPlayer(); },
       seek,
     }}>
       {children}
@@ -559,11 +601,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       {!open ? (
           // Just the click wheel, with a ring that fills as the song plays.
           <button
-            type="button"
-            onClick={() => {
-              setOpen(true);
-              setDiscovered(true);
+            ref={(launcher) => {
+              if (launcher && restoreLauncherFocus.current) {
+                restoreLauncherFocus.current = false;
+                launcher.focus({ preventScroll: true });
+              }
             }}
+            type="button"
+            onClick={openPlayer}
             aria-label="Open music player"
             className={`relative block rounded-full text-[#111] motion-safe:transition-transform motion-safe:hover:-translate-y-1 motion-safe:hover:rotate-6 ${compact ? "size-14 sm:size-16 lg:size-20" : "size-[76px] min-[1001px]:size-24"}`}
           >
@@ -606,15 +651,17 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           </button>
       ) : (
         <div
+          ref={panelRef}
           role="region"
           aria-label="Music player"
+          inert={closing}
           className="ipod-pull relative -rotate-2 rounded-[30px] p-4"
           style={{ width: 232, ...BODY_STYLE, animation: "ipod-pull 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both" }}
         >
           <span aria-hidden="true" className="absolute -top-3.5 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[6deg] bg-[#F4EBC9]/85" />
           <button
             type="button"
-            onClick={() => { finishScrub(); setOpen(false); }}
+            onClick={closePlayer}
             aria-label="Put the music player away"
             className="absolute -top-3 -left-3 z-10 grid h-8 w-8 -rotate-6 place-items-center rounded-full bg-[#FF4FA3] text-base leading-none font-bold text-[#111]"
             style={{ boxShadow: "0 0 0 2px #111, 2px 3px 0 #111" }}
