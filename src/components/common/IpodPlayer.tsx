@@ -46,6 +46,7 @@ const canAnalyse = PLAYLIST.every(({ src }) =>
 function useMusicPulse(active: boolean) {
   const spectrum = useRef(new Float32Array(20));
   const player = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const meter = useRef<{ context: AudioContext; analyser: AnalyserNode } | null>(null);
 
   function connect(audio: HTMLAudioElement) {
@@ -68,6 +69,7 @@ function useMusicPulse(active: boolean) {
 
   useEffect(() => {
     const node = player.current;
+    const glow = backdrop.current;
     const analyser = meter.current?.analyser;
     if (!active || !node || !analyser) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -104,6 +106,7 @@ function useMusicPulse(active: boolean) {
       }
       node.style.setProperty("--bass", bass.toFixed(3));
       node.style.setProperty("--sound", Math.max(0, Math.min(1, (mid + 60) / 40)).toFixed(3));
+      if (glow) glow.style.opacity = (bass * 0.1).toFixed(3);
       frame = requestAnimationFrame(draw);
     };
     const reset = () => {
@@ -111,6 +114,7 @@ function useMusicPulse(active: boolean) {
       cancelAnimationFrame(frame);
       node.style.removeProperty("--bass");
       node.style.removeProperty("--sound");
+      glow?.style.removeProperty("opacity");
     };
     function sync() {
       reset();
@@ -123,7 +127,7 @@ function useMusicPulse(active: boolean) {
       reset();
     };
   }, [active]);
-  return { player, connect, spectrum };
+  return { player, backdrop, connect, spectrum };
 }
 
 export const formatTime = (seconds: number) => {
@@ -185,7 +189,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState(() => PLAYLIST.map((_, trackIndex) => trackIndex));
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const { spectrum, player, connect } = useMusicPulse(playing);
+  const { spectrum, player, backdrop, connect } = useMusicPulse(playing);
   const effectCue = useRef<number | null>(null);
   const [effectActive, setEffectActive] = useState(false);
   const [repeat, setRepeat] = useState(false);
@@ -425,6 +429,16 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       seek,
     }}>
       {children}
+    <div
+      ref={backdrop}
+      aria-hidden="true"
+      data-music-backdrop
+      className="pointer-events-none fixed inset-0 z-20 opacity-0 motion-reduce:hidden"
+      style={{
+        background:
+          "radial-gradient(ellipse at bottom right, #ffcf65, transparent 62%), radial-gradient(ellipse at top left, #b69af4, transparent 48%)",
+      }}
+    />
     <div ref={player} data-music-player className="fixed z-[5000] right-5 sm:right-7 select-none" style={{ bottom: compact && !open ? "max(12px, 10.2dvh - 48px, env(safe-area-inset-bottom))" : "max(26px, env(safe-area-inset-bottom))" }}>
       <style>{`
         /* Pulled up out of a pocket: rises from below the screen edge with a
