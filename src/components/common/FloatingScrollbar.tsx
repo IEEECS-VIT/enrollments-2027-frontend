@@ -10,6 +10,7 @@ export function FloatingScrollbar() {
   useEffect(() => {
     const el = thumb.current!;
     const root = document.documentElement;
+    const nativeTimeline = CSS.supports("animation-timeline", "scroll(root block)");
     let range = 0;
     let travel = 0;
     let grab = 0;
@@ -17,7 +18,7 @@ export function FloatingScrollbar() {
     function position() {
       if (!range) return;
       const progress = Math.max(0, Math.min(1, window.scrollY / range));
-      el.style.transform = `translateY(${inset + progress * travel}px)`;
+      el.style.transform = `translateY(${progress * travel}px)`;
     }
 
     function measure() {
@@ -30,7 +31,8 @@ export function FloatingScrollbar() {
         node => ["hidden", "clip"].includes(getComputedStyle(node).overflowY),
       );
       el.style.height = height + "px";
-      position();
+      if (nativeTimeline) el.style.setProperty("--thumb-travel", travel + "px");
+      else position();
     }
 
     function start(event: PointerEvent) {
@@ -55,7 +57,7 @@ export function FloatingScrollbar() {
       locks.observe(node, { attributes: true, attributeFilter: ["style", "class"] });
     }
     window.addEventListener("resize", measure);
-    window.addEventListener("scroll", position, { passive: true });
+    if (!nativeTimeline) window.addEventListener("scroll", position, { passive: true });
     el.addEventListener("pointerdown", start);
     el.addEventListener("pointermove", drag);
     return () => {
