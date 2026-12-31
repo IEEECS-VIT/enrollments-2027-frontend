@@ -167,6 +167,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const wheelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const drag = useRef<{ angle: number; travel: number } | null>(null);
+  const scrubPosition = useRef<number | null>(null);
+  const resumeAfterSeek = useRef(false);
 
   const [open, setOpen] = useState(false);
   const [discovered, setDiscovered] = useState(false);
@@ -213,6 +215,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const play = (next = index) => {
     const audio = audioRef.current;
     if (!audio || empty) return;
+    scrubPosition.current = null;
+    resumeAfterSeek.current = false;
     try {
       connect(audio);
     } catch {
@@ -236,11 +240,16 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  function pause() {
+    resumeAfterSeek.current = false;
+    audioRef.current?.pause();
+  }
+
   const toggle = () => {
     const audio = audioRef.current;
     if (!audio || empty) return;
-    if (audio.paused || !audio.src) play();
-    else audio.pause();
+    if (!audio.paused || resumeAfterSeek.current) pause();
+    else play();
   };
 
   const skip = (step: number) => {
@@ -248,7 +257,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const audio = audioRef.current;
     // Like the real thing: "back" restarts the song if it's a few seconds in.
     if (step < 0 && audio && audio.currentTime > 3) {
-      audio.currentTime = 0;
+      seek(0);
       return;
     }
     play((index + step + PLAYLIST.length) % PLAYLIST.length);
@@ -261,6 +270,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       return;
     }
     const next = Math.min(1, Math.max(0, volume + steps * 0.05));
+    finishScrub();
     setVolume(next);
     setShowVolume(true);
     window.clearTimeout(volumeTimer.current);
@@ -275,6 +285,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const menu = () => {
+    finishScrub();
     if (screen === "now") {
       setCursor(index);
       setScreen("list");
@@ -318,16 +329,30 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   function seek(seconds: number) {
     const audio = audioRef.current;
     if (!audio || !canSeek || !Number.isFinite(seconds)) return;
+    resumeAfterSeek.current ||= !audio.paused;
+    audio.pause();
     audio.currentTime = Math.max(0, Math.min(seconds, duration));
     setTime(audio.currentTime);
+    resumeSeekPlayback(audio);
+  }
+
+  function resumeSeekPlayback(audio: HTMLAudioElement) {
+    if (resumeAfterSeek.current && !audio.seeking && scrubPosition.current === null) play();
+  }
+
+  function finishScrub() {
+    const position = scrubPosition.current;
+    if (position === null) return;
+    scrubPosition.current = null;
+    seek(position);
   }
 
   return (
     <MusicContext.Provider value={{
       spectrum, playing, volume, setVolume, toggle, skip, index, time, duration, failed, repeat,
-      pause: () => audioRef.current?.pause(),
+      pause,
       toggleRepeat: () => setRepeat(value => !value),
-      openPlaylist: () => { setCursor(index); setScreen("list"); setOpen(true); setDiscovered(true); },
+      openPlaylist: () => { finishScrub(); setCursor(index); setScreen("list"); setOpen(true); setDiscovered(true); },
       seek,
     }}>
       {children}
@@ -452,8 +477,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         onSeeked={({ currentTarget: audio }) => {
           // Native repeat seeks back to the beginning without firing ended.
           if (track?.retroTv && audio.currentTime < 1) scheduleTvCue(true);
+          resumeSeekPlayback(audio);
         }}
         onTimeUpdate={({ currentTarget: audio }) => {
+          if (scrubPosition.current !== null) return;
           setTime(audio.currentTime);
           if (tvCue.current === null || audio.paused || document.hidden || audio.currentTime < tvCue.current) return;
           tvCue.current = null;
@@ -463,7 +490,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
         }}
         onEnded={() => skip(1)}
-        onError={() => { setPlaying(false); setFailed(true); }}
+        onError={() => {
+          scrubPosition.current = null;
+          resumeAfterSeek.current = false;
+          setPlaying(false);
+          setFailed(true);
+        }}
       />
 
       {!open ? (
@@ -524,7 +556,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           <span aria-hidden="true" className="absolute -top-3.5 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[6deg] bg-[#F4EBC9]/85" />
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={() => { finishScrub(); setOpen(false); }}
             aria-label="Put the music player away"
             className="absolute -top-3 -left-3 z-10 grid h-8 w-8 -rotate-6 place-items-center rounded-full bg-[#FF4FA3] text-base leading-none font-bold text-[#111]"
             style={{ boxShadow: "0 0 0 2px #111, 2px 3px 0 #111" }}
@@ -621,7 +653,23 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
                           step={1}
                           disabled={!canSeek}
                           value={canSeek ? time : 0}
-                          onChange={(event) => seek(event.currentTarget.valueAsNumber)}
+                          onPointerDown={(event) => {
+                            const audio = audioRef.current;
+                            if (!audio || !event.isPrimary || event.button !== 0) return;
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            scrubPosition.current = audio.currentTime;
+                            resumeAfterSeek.current ||= !audio.paused;
+                            audio.pause();
+                          }}
+                          onLostPointerCapture={finishScrub}
+                          onChange={(event) => {
+                            const position = event.currentTarget.valueAsNumber;
+                            if (scrubPosition.current === null) seek(position);
+                            else {
+                              scrubPosition.current = position;
+                              setTime(position);
+                            }
+                          }}
                           className="ipod-seek disabled:invisible"
                         />
                       </div>
