@@ -154,14 +154,14 @@ const tasks: readonly {
 
 export function AppTaskBrief() {
   return (
-    <div className="mt-6 max-w-[70ch] space-y-8 text-sm leading-relaxed text-[#111111]">
+    <div className="mt-8 max-w-[70ch] space-y-10 text-sm leading-relaxed text-[#111111] sm:space-y-12">
       {tasks.map((task) => (
-        <section key={task.title} className="border-t-2 border-dashed border-[#111111]/35 pt-5">
-          <h4 className="font-display text-lg font-bold">{task.title}</h4>
-          <p className="mt-2">{task.description}</p>
+        <section key={task.title} className="border-t-2 border-solid border-[#38229E] pt-6 sm:pt-8">
+          <h4 className="text-balance font-display text-2xl font-extrabold leading-tight sm:text-3xl">{task.title}</h4>
+          <p className="mt-3">{task.description}</p>
           {task.sections.map(({ title, intro, items }) => (
-            <div key={title} className="mt-5">
-              <h5 className="font-display text-base font-bold">{title}</h5>
+            <div key={title} className="mt-6">
+              <h5 className="font-display text-lg font-bold leading-snug sm:text-xl">{title}</h5>
               {intro && <p className="mt-1">{intro}</p>}
               <ul className="mt-1.5 list-disc space-y-1 pl-5">
                 {items.map((item, index) => <li key={index}>{item}</li>)}
