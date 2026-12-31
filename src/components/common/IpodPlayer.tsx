@@ -204,7 +204,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }, [cursor, screen, open]);
 
   function resetEffect(song: (typeof PLAYLIST)[number]) {
-    effectCue.current = song.effect ? 3 + Math.random() * 5 : null;
+    effectCue.current = song.effect === "retro-tv" ? 11 : song.effect ? 3 + Math.random() * 5 : null;
     setEffectActive(false);
   }
 
