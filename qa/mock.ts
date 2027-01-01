@@ -207,7 +207,10 @@ export async function request<T>(
     const practice = timed && sessionStorage.getItem("lab.written");
     const prompts = practice
       ? [{ prompt: "Describe a project you enjoyed working on.", options: undefined, timed: true as const, time_seconds: 15 }]
-      : timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
+      : timed ? bank : [{
+          prompt: app.subdomain_code === "CC" ? "What is your HackerRank username?" : app.subdomain_code + ": " + brief,
+          options: undefined, timed: false as const, time_seconds: null,
+        }];
     // Like the backend: the deadline is the sum of the timed questions' seconds.
     const budget = prompts.reduce((sum, q) => sum + (q.timed ? q.time_seconds : 0), 0) * 1000;
     app.attempts[n] ??= {

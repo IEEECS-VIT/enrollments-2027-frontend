@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { AimlTaskBrief } from "@/components/round2/AimlTaskBrief";
 import { AppTaskBrief } from "@/components/round2/AppTaskBrief";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
+import { HackerRankUsernameForm } from "@/components/round2/HackerRankUsernameForm";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
 import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
@@ -50,9 +51,11 @@ export function TechSubmissionPage() {
   const selectedAppId = session.selectedApp?.id ?? null;
   const selectedSubCode = session.selectedApp?.subdomain_code ?? null;
   const saved = session.savedPrimary;
+  const primaryQuestionId = session.primaryQuestionId;
 
   const mappedTrackId = selectedSubCode ? subdomainCodeToTrackId(selectedSubCode) : null;
   const isCcContest = mappedTrackId === "cc";
+  const canOpenContest = Boolean(saved?.response.trim());
   const defaultTrackId =
     mappedTrackId && CONFIG.tracks.some((t) => t.id === mappedTrackId)
       ? mappedTrackId
@@ -270,10 +273,26 @@ export function TechSubmissionPage() {
                 <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                   Round 2 for Competitive Coding takes place on HackerRank. Aim for accepted verdicts on as many problems as you can using efficient solutions. Submit your code directly in the contest.
                 </p>
-                <a href={CC_CONTEST_URL} target="_blank" rel="noreferrer"
-                  className="mt-6 inline-flex items-center gap-3 border-2 border-[#111111] bg-[#5B3DF5] px-5 py-3.5 font-display text-sm font-bold text-white shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]">
+                <a
+                  href={canOpenContest ? CC_CONTEST_URL : undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  role={canOpenContest ? undefined : "link"}
+                  aria-disabled={canOpenContest ? undefined : true}
+                  aria-describedby={canOpenContest ? undefined : "cc-contest-locked"}
+                  className={`mt-6 inline-flex items-center gap-3 border-2 px-5 py-3.5 font-display text-sm font-bold ${
+                    canOpenContest
+                      ? "border-[#111111] bg-[#5B3DF5] text-white shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]"
+                      : "cursor-not-allowed border-[#111111]/35 bg-[#EEE6D8] text-[#111111]/75"
+                  }`}
+                >
                   OPEN CC CONTEST ON HACKERRANK <span aria-hidden="true">↗</span>
                 </a>
+                {!canOpenContest && (
+                  <p id="cc-contest-locked" className="mt-2 text-sm text-[#111111]/75">
+                    Save your HackerRank username below to unlock the contest link.
+                  </p>
+                )}
               </div>
               <aside className="border-t-2 border-dashed border-[#111111]/35 pt-5 md:border-l-2 md:border-t-0 md:pl-7 md:pt-0">
                 <h3 className="font-display text-base font-bold uppercase tracking-wide text-[#38229E] sm:text-lg">Before you start</h3>
@@ -283,6 +302,17 @@ export function TechSubmissionPage() {
                   <li>Read each problem’s constraints and check the verdicts on your submissions.</li>
                 </ul>
               </aside>
+            </div>
+            <div className="border-t-2 border-dashed border-[#111111]/35 p-5 md:px-8 md:py-6">
+              {session.canWrite && primaryQuestionId ? (
+                <HackerRankUsernameForm
+                  key={selectedAppId}
+                  savedUsername={saved?.response ?? ""}
+                  onSave={(username) => session.submitResponse(primaryQuestionId, username)}
+                />
+              ) : (
+                <p className="text-sm text-[#111111]/75">HackerRank username submission is unavailable right now.</p>
+              )}
             </div>
           </section>
         )}

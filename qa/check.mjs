@@ -73,9 +73,39 @@ try {
       await p.getByRole("button", { name: /^tech \/ cc$/i }).click();
       const contest = p.getByRole("link", { name: "OPEN CC CONTEST ON HACKERRANK", exact: true });
       await contest.waitFor();
+      assert(await contest.isDisabled());
+      assert.equal(await contest.getAttribute("href"), null);
+      assert.equal(await p.locator("#tech-github-url").count(), 0);
+      const username = p.getByRole("textbox", { name: "HackerRank username (user ID)" });
+      const saveUsername = btn("Save HackerRank username");
+      await username.fill("https://www.hackerrank.com/sample");
+      await saveUsername.click();
+      await see(/Use up to 100 letters/);
+      await username.fill("  Sample_CC  ");
+      assert(await contest.isDisabled());
+      await click("Local QA");
+      await p.getByLabel(/Fail the next portal save/).check();
+      await click("Close lab");
+      await saveUsername.click();
+      await see(/Simulated save failure/);
+      assert.equal(await username.inputValue(), "  Sample_CC  ");
+      assert(await contest.isDisabled());
+      await saveUsername.click();
+      await see("Username saved");
+      assert.equal(await username.inputValue(), "Sample_CC");
+      assert(await contest.isEnabled());
       assert.equal(await contest.getAttribute("href"),
         "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2");
-      assert.equal(await p.locator("#tech-github-url").count(), 0);
+      await username.fill("Sample_CC_2");
+      await saveUsername.click();
+      await see("Username saved");
+      const ccId = await p.evaluate(() =>
+        JSON.parse(sessionStorage.getItem("lab.apps")).find(app => app.subdomain_code === "CC").id,
+      );
+      await go("/round-2/tech?applicationId=" + ccId);
+      await see("Username saved");
+      assert.equal(await username.inputValue(), "Sample_CC_2");
+      assert(await contest.isEnabled());
       await click(/OPEN DRIVE & VIEW CONTEST BRIEF/);
       await see("Competitive Coding");
       await p.setViewportSize({ width: 390, height: 844 });
@@ -83,6 +113,7 @@ try {
       await p.getByRole("button", { name: /^tech \/ web$/i }).click();
       await p.locator("#tech-github-url").waitFor();
       assert.equal(await contest.count(), 0);
+      assert.equal(await username.count(), 0);
     } else if (suite === "routes") {
       for (const width of [1440, 390]) {
         await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });

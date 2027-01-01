@@ -77,6 +77,7 @@ export function useRound2Session(bay: Round2DomainId) {
     null;
 
   const round2 = getRound2(selectedApp?.rounds);
+  const isCcContest = bay === "tech" && Boolean(selectedApp && subdomainCodeToTrackId(selectedApp.subdomain_code) === "cc");
   const open = config?.active_round?.number === 2 && config.active_round.status === "active" &&
     selectedApp?.cycle === config.current_cycle && selectedApp?.status === "in_progress" &&
     round2?.status === "active" && !round2.result &&
@@ -125,7 +126,6 @@ export function useRound2Session(bay: Round2DomainId) {
     let active = true;
     const key = requestKey;
     const currentRound = round2;
-    const isCcContest = bay === "tech" && subdomainCodeToTrackId(selectedApp.subdomain_code) === "cc";
     const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
 
     async function load() {
@@ -143,7 +143,7 @@ export function useRound2Session(bay: Round2DomainId) {
         }
       }
       if (!active) return data;
-      if (currentRound.started_at && bay !== "management" && !isCcContest) {
+      if (currentRound.started_at && bay !== "management") {
         try {
           data.savedByQuestion = indexSavedResponses(await call<SavedResponse[]>(prefix + "responses"));
         } catch (err) {
@@ -155,10 +155,10 @@ export function useRound2Session(bay: Round2DomainId) {
       if (!active || !open || data.checkedResult) return data;
       const status = await request<{ status: string }>("rounds/2/status");
       if (status.status !== "active") data.attemptGate = "round_not_active";
-      else if (active && !isCcContest) {
+      else if (active) {
         try {
           data.attempt = await call<Attempt>(prefix + "attempt", "POST");
-          if (bay !== "management" && !Object.keys(data.attempt.questions).length)
+          if (bay !== "management" && !isCcContest && !Object.keys(data.attempt.questions).length)
             data.syncError = "The task has not been published yet.";
         } catch (err) {
           if (!(err instanceof PortalError)) throw err;
@@ -167,7 +167,7 @@ export function useRound2Session(bay: Round2DomainId) {
           else if (reason.includes("round not active")) data.attemptGate = "round_not_active";
           else if (reason.includes("attempt expired")) data.attemptGate = "expired";
           else if (err.status === 401) data.attemptGate = "auth_required";
-          else if (bay !== "management" || !reason.includes("no questions available")) throw err;
+          else if (!(bay === "management" || isCcContest) || !reason.includes("no questions available")) throw err;
         }
       }
       return data;
@@ -182,7 +182,7 @@ export function useRound2Session(bay: Round2DomainId) {
       });
     });
     return () => { active = false; };
-  }, [requestKey, call, selectedApp, round2, open, bay]);
+  }, [requestKey, call, selectedApp, round2, open, bay, isCcContest]);
 
   const submitResponse = useCallback(
     async (questionId: string, responseText: string): Promise<SavedResponse> => {
@@ -213,10 +213,13 @@ export function useRound2Session(bay: Round2DomainId) {
 
   const attemptQuestions = attempt ? Object.entries(attempt.questions) : [];
   const savedKeys = Object.keys(savedByQuestion);
-  const primaryQuestion = bay === "design"
+  const primaryQuestion = isCcContest
+    ? attemptQuestions.find(([, question]) => question.type === "subjective" && !question.timed &&
+        /^what is your hackerrank username\??$/i.test(question.question.trim()))
+    : bay === "design"
     ? attemptQuestions.find(([, question]) => question.type === "subjective")
     : attemptQuestions[0];
-  const primaryQuestionId = primaryQuestion?.[0] ?? (bay === "design" && attempt ? null : savedKeys[0]) ?? null;
+  const primaryQuestionId = primaryQuestion?.[0] ?? (isCcContest || (bay === "design" && attempt) ? null : savedKeys[0]) ?? null;
   const savedPrimary = primaryQuestionId ? savedByQuestion[primaryQuestionId] ?? null : null;
   const result = round2?.result ?? checkedResult;
   const loading = configLoading || apps.busy || (Boolean(apps.user) && !apps.current && !apps.error) ||
