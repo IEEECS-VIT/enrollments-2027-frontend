@@ -14,7 +14,7 @@ import {
 } from "@/lib/portal";
 import type { Round2DomainId } from "@/lib/round2Config";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { indexSavedResponses, matchApplicationsForBay } from "@/services/round2Api";
+import { indexSavedResponses, enrolledBays, subdomainCodeToTrackId } from "@/services/round2Api";
 
 export type GateReason =
   | null
@@ -60,9 +60,10 @@ export function useRound2Session(bay: Round2DomainId) {
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [appData, setAppData] = useState<AppRound2Data | null>(null);
 
-  const matchingApps = apps.current && config
-    ? matchApplicationsForBay(apps.current.dashboard.applications, bay).filter(app => app.cycle === config.current_cycle)
+  const bays = apps.current && config && !apps.error && !configError
+    ? enrolledBays(apps.current.dashboard.applications, config.current_cycle)
     : [];
+  const matchingApps = bays.find(item => item.domain.id === bay)?.matching ?? [];
 
   const preferredParam = useSyncExternalStore(
     subscribeNoop,
@@ -124,6 +125,7 @@ export function useRound2Session(bay: Round2DomainId) {
     let active = true;
     const key = requestKey;
     const currentRound = round2;
+    const isCcContest = bay === "tech" && subdomainCodeToTrackId(selectedApp.subdomain_code) === "cc";
     const prefix = `applications/${encodeURIComponent(selectedApp.id)}/rounds/2/`;
 
     async function load() {
@@ -141,7 +143,7 @@ export function useRound2Session(bay: Round2DomainId) {
         }
       }
       if (!active) return data;
-      if (currentRound.started_at && bay !== "management") {
+      if (currentRound.started_at && bay !== "management" && !isCcContest) {
         try {
           data.savedByQuestion = indexSavedResponses(await call<SavedResponse[]>(prefix + "responses"));
         } catch (err) {
@@ -153,7 +155,7 @@ export function useRound2Session(bay: Round2DomainId) {
       if (!active || !open || data.checkedResult) return data;
       const status = await request<{ status: string }>("rounds/2/status");
       if (status.status !== "active") data.attemptGate = "round_not_active";
-      else if (active) {
+      else if (active && !isCcContest) {
         try {
           data.attempt = await call<Attempt>(prefix + "attempt", "POST");
           if (bay !== "management" && !Object.keys(data.attempt.questions).length)
@@ -211,7 +213,10 @@ export function useRound2Session(bay: Round2DomainId) {
 
   const attemptQuestions = attempt ? Object.entries(attempt.questions) : [];
   const savedKeys = Object.keys(savedByQuestion);
-  const primaryQuestionId = attemptQuestions[0]?.[0] ?? savedKeys[0] ?? null;
+  const primaryQuestion = bay === "design"
+    ? attemptQuestions.find(([, question]) => question.type === "subjective")
+    : attemptQuestions[0];
+  const primaryQuestionId = primaryQuestion?.[0] ?? (bay === "design" && attempt ? null : savedKeys[0]) ?? null;
   const savedPrimary = primaryQuestionId ? savedByQuestion[primaryQuestionId] ?? null : null;
   const result = round2?.result ?? checkedResult;
   const loading = configLoading || apps.busy || (Boolean(apps.user) && !apps.current && !apps.error) ||
@@ -228,6 +233,7 @@ export function useRound2Session(bay: Round2DomainId) {
     config,
     user: apps.user,
     loading,
+    bays,
     applications: matchingApps,
     selectedApp,
     setSelectedAppId,

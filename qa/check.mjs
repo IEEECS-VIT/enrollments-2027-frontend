@@ -7,7 +7,7 @@ const b = await chromium.launch({
   args: ["--use-fake-device-for-media-stream"],
 });
 try {
-  for (const suite of ["routes", "links", "login", "rounds"]) {
+  for (const suite of ["routes", "links", "login", "rounds", "management-gd", "tech-cc", "design-video"]) {
     console.log("Checking", suite);
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const url = "http://127.0.0.1:3210";
@@ -36,7 +36,54 @@ try {
         .getByText(t, { exact: typeof t === "string" })
         .first()
         .waitFor();
-    if (suite === "routes") {
+    // On machines without WebGL the events page serves its accessible archive.
+    const tapeButton = (title) => p.getByRole("button", {
+      name: new RegExp("^(Play the " + title + " documentary|Open " + title + ",)", "i"),
+    }).and(p.locator(":enabled")).first();
+    if (suite === "management-gd") {
+      await go("/");
+      for (const [mode, href] of [
+        ["PnM GD", "https://calendly.com/aniketbhayana/ieee-cs-pnm-r2-clone"],
+        ["Events GD", "https://calendly.com/kapoorsoumil/ieee-cs-enrollments-round-2"],
+      ]) {
+        await scenario(mode);
+        await p.getByRole("heading", { name: "Group Discussion Round", exact: true }).waitFor();
+        const booking = p.getByRole("link", { name: `BOOK ${mode.toUpperCase()} ON CALENDLY`, exact: true });
+        await booking.waitFor();
+        assert.equal(await booking.getAttribute("href"), href);
+        assert.equal(await p.getByText("for both PnM and Events applicants", { exact: true }).count(), 0);
+      }
+    } else if (suite === "design-video") {
+      await go("/");
+      await scenario("All tracks");
+      await p.locator('main a[href="/round-2/design"]').first().waitFor();
+      const videoId = await p.evaluate(() =>
+        JSON.parse(sessionStorage.getItem("lab.apps")).find(app => app.subdomain_code === "VID").id,
+      );
+      await go("/rounds?application=" + videoId);
+      const round2 = p.getByRole("link", { name: /View Round 2.*Video Editing/ });
+      assert.equal(await round2.getAttribute("href"), "/round-2/design?applicationId=" + videoId);
+      await round2.click();
+      await click("SLIDE SHUTTER & VIEW BRIEF");
+      await see("Tasks- Video Editing");
+    } else if (suite === "tech-cc") {
+      await go("/");
+      await scenario("All tracks");
+      await go("/round-2/tech");
+      await p.getByRole("button", { name: /^tech \/ cc$/i }).click();
+      const contest = p.getByRole("link", { name: "OPEN CC CONTEST ON HACKERRANK", exact: true });
+      await contest.waitFor();
+      assert.equal(await contest.getAttribute("href"),
+        "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2");
+      assert.equal(await p.locator("#tech-github-url").count(), 0);
+      await click(/OPEN DRIVE & VIEW CONTEST BRIEF/);
+      await see("Competitive Coding");
+      await p.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+      await p.getByRole("button", { name: /^tech \/ web$/i }).click();
+      await p.locator("#tech-github-url").waitFor();
+      assert.equal(await contest.count(), 0);
+    } else if (suite === "routes") {
       for (const width of [1440, 390]) {
         await p.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         for (const path of [
@@ -56,11 +103,7 @@ try {
             .first()
             .waitFor({ state: "attached" });
           if (path === "/events")
-            await p.waitForFunction(
-              () => !document.querySelector('ul[aria-label="Event tapes"] button')?.disabled,
-              null,
-              { timeout: 30000 },
-            );
+            await tapeButton("hackbattle").waitFor({ state: "attached", timeout: 30000 });
           if (path === "/about")
             await p.waitForFunction(
               () =>
@@ -77,7 +120,7 @@ try {
             await p.locator('main a[href="/enroll"]:not([aria-hidden=true])').waitFor({ timeout: 7000 });
           }
           if (path === "/events") {
-            const tape = p.locator('ul[aria-label="Event tapes"] button').first();
+            const tape = tapeButton("hackbattle");
             await tape.press("Enter");
             await btn("EJECT").waitFor();
             await click("EJECT");
@@ -96,13 +139,25 @@ try {
       await btn("Pause").waitFor();
       await click("Next track");
       await see(/Am I Dreaming/i);
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+      await click("Menu");
+      await click("ALL CAPS");
+      const tv = p.locator(".ipod-retro-tv");
+      await tv.waitFor();
+      await tv.waitFor({ state: "detached" });
+      await click("Previous track");
+      await tv.waitFor();
+      await click("Next track");
+      await tv.waitFor({ state: "detached", timeout: 1500 });
+      await p.emulateMedia({ reducedMotion: "reduce" });
       await click("Pause");
       await click("Put the music player away");
       console.log("Home and music passed");
       await go("/events");
-      await p.locator('ul[aria-label="Event tapes"] button:enabled').first().waitFor({ state: "attached" });
+      const cicada = tapeButton("cicada 2067");
+      await cicada.waitFor({ state: "attached", timeout: 30000 });
       assert.equal(await btn(/Tape list/i).count(), 0);
-      await btn(/Play the cicada 2067 documentary/i).press("Enter");
+      await cicada.press("Enter");
       await click("EJECT");
       console.log("Events player passed");
       await go("/domains");
@@ -210,7 +265,17 @@ try {
       await see(/5 of 5/);
       console.log("Round 1 reload and completion passed");
       await scenario("Round 2");
+      const domainLinks = p.locator('main a[href^="/round-2/"]');
+      const domains = () => domainLinks.evaluateAll(links => links.map(link => link.pathname));
+      await domainLinks.first().waitFor();
+      assert.deepEqual(await domains(), ["/round-2/tech", "/round-2/management"]);
+      await go("/round-2/design");
+      await see("No matching enrollment for this cycle.");
+      assert.equal(await p.locator("#design-figma-url").count(), 0);
+      await p.getByRole("link", { name: "Back to Round 2", exact: true }).click();
       await p.locator('main a[href="/round-2/tech"]').first().click();
+      await domainLinks.first().waitFor();
+      assert.deepEqual(await domains(), ["/round-2/tech", "/round-2/management"]);
       const repo = p.locator("#tech-github-url");
       await repo.fill("https://github.com/sample/project");
       await click(/SUBMIT TECH ROUND 2/);
@@ -251,6 +316,23 @@ try {
       );
       await see(/Time has expired/);
       console.log("Results, reset, expiry and untimed questions passed");
+      await scenario("Reset test data");
+
+      await toggleLab(/Practice without camera/);
+      await toggleLab(/Timed writing practice/);
+      await scenario("Round 1");
+      await click("Start round 1");
+      const written = p.locator("textarea");
+      await written.fill("First draft");
+      await p.reload({ waitUntil: "domcontentloaded" });
+      assert.equal(await written.inputValue(), "First draft");
+      await written.fill("Latest unfinished answer");
+      await see(/1 of 1 answers confirmed/);
+      assert.equal(
+        await p.evaluate(() => JSON.parse(sessionStorage.getItem("lab.apps"))[0].answers[1].q0),
+        "Latest unfinished answer",
+      );
+      console.log("Timed written draft recovery and automatic submission passed");
       await scenario("Reset test data");
 
       await scenario("Round 1");

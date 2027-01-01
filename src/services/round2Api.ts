@@ -1,9 +1,10 @@
 // Shared Round 2 domain matching & response serialization helpers over src/lib/portal.ts.
 // All HTTP calls go through /api/portal/* using the real Firebase session from usePortal().
 
-import type { Round2DomainId } from "@/lib/round2Config";
+import { ROUND2_DOMAIN_LIST } from "@/lib/round2Config";
 import { classifyOtherLink, type OtherLinkKind } from "@/lib/round2Validators";
 import type { Dashboard, SavedResponse } from "@/lib/portal";
+import { domainCodeToId } from "@/lib/subdomains";
 
 export type DashboardApplication = Dashboard["applications"][number];
 
@@ -21,16 +22,14 @@ export interface LinkSubmissionPayload {
 }
 
 /** Matches backend applications for each Round 2 bay (Management covers BOTH PnM and Events). */
-export function matchApplicationsForBay(
-  applications: readonly DashboardApplication[],
-  bay: Round2DomainId,
-): DashboardApplication[] {
-  return applications.filter((app) => {
-    const dom = app.domain_code.toUpperCase();
-    if (bay === "tech") return dom === "TECH";
-    if (bay === "design") return dom === "DESIGN";
-    return dom === "MANAGEMENT";
-  });
+export function enrolledBays(applications: readonly DashboardApplication[], cycle: number | null) {
+  return ROUND2_DOMAIN_LIST.map((domain) => ({
+    domain,
+    matching: applications.filter(app =>
+      app.cycle === cycle && domainCodeToId(app.domain_code) === domain.id &&
+      app.status.toLowerCase() !== "withdrawn"
+    ),
+  })).filter(bay => bay.matching.length > 0);
 }
 
 export { subdomainCodeToTrackId } from "@/lib/subdomains";

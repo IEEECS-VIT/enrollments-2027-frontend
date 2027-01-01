@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ROUND2_DOMAIN_LIST, type Round2DomainId } from "@/lib/round2Config";
+import type { Round2DomainConfig, Round2DomainId } from "@/lib/round2Config";
 
 const DEVICE_SHORT: Record<Round2DomainId, string> = {
   tech: "HDD-01",
@@ -10,11 +10,12 @@ const DEVICE_SHORT: Record<Round2DomainId, string> = {
 };
 
 interface MediaNavStripProps {
+  bays: readonly { domain: Round2DomainConfig }[];
   active: Round2DomainId | "hub";
 }
 
-/** Drive-bay navigation strip to switch between all Round 2 domain pages. */
-export function MediaNavStrip({ active }: MediaNavStripProps) {
+/** Drive-bay navigation strip to switch between enrolled Round 2 domain pages. */
+export function MediaNavStrip({ active, bays }: MediaNavStripProps) {
   return (
     <nav aria-label="Round 2 domain bays" className="grid grid-cols-2 items-center gap-1.5 min-[380px]:flex min-[380px]:flex-wrap max-[380px]:[&>a]:justify-center">
       <Link
@@ -29,7 +30,7 @@ export function MediaNavStrip({ active }: MediaNavStripProps) {
         ALL BAYS
       </Link>
 
-      {ROUND2_DOMAIN_LIST.map((domain) => {
+      {bays.map(({ domain }) => {
         const isCurrent = active === domain.id;
         return (
           <Link

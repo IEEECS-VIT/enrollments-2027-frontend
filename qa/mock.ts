@@ -1,4 +1,4 @@
-import { CHIPS, MAX_DOMAINS } from "@/lib/subdomains";
+import { CHIPS, MAX_DOMAINS, domainCodeToId, subdomainCodeToTrackId } from "@/lib/subdomains";
 import { questions } from "@/app/rounds/questions";
 import { PortalError, type Application, type Attempt, type Config } from "@/lib/portal";
 
@@ -7,6 +7,9 @@ type Entry = Application & {
   timestamps?: Record<string, { created_at: string; last_modified_at: string }>;
   answers: Record<string, Record<string, string>>;
 };
+
+const domainCodes = { tech: "TECH", design: "DSGN", management: "MGMT" };
+const trackCodes = { web: "WEB", aiml: "AIML", cc: "CC", app: "APP", pnm: "PNM", events: "EVNT", uiux: "UIUX", video: "VID" };
 const profile = { username: "sample_student", name: "Sample Student" };
 export const getProfile = () => getSession() ? profile : null;
 const student = { email: "student@example.com", uid: "lab-student", getIdToken: async () => "local" };
@@ -79,12 +82,28 @@ export function choose(mode: string) {
     return;
   }
   session(false);
-  sessionStorage.setItem("lab.mode", mode);
+  const isGd = mode === "events" || mode === "pnm";
+  sessionStorage.setItem("lab.mode", isGd || mode === "allTracks" ? "r2" : mode);
   const apps = read();
+  if (isGd) {
+    const code = trackCodes[mode];
+    let application = apps.find(app => app.subdomain_code === code);
+    if (!application) {
+      application = entry(domainCodes.management, code);
+      write([...apps, application]);
+    }
+    startScenario("/round-2/management?applicationId=" + application.id);
+    return;
+  }
   if (mode === "r2") {
+    startScenario("/round-2");
+    return;
+  }
+  if (mode === "allTracks") {
     for (const domain of CHIPS) {
       for (const sub of domain.subs) {
-        if (!apps.some(app => app.subdomain_code === sub.id)) apps.push(entry(domain.id, sub.id));
+        const code = trackCodes[sub.id];
+        if (!apps.some(app => app.subdomain_code === code)) apps.push(entry(domainCodes[domain.id], code));
       }
     }
     write(apps);
@@ -92,7 +111,7 @@ export function choose(mode: string) {
     return;
   }
   if (["r1", "pending", "passed", "failed"].includes(mode)) {
-    if (!apps.length) apps.push(entry("tech", "web"));
+    if (!apps.length) apps.push(entry(domainCodes.tech, trackCodes.web));
     write(apps);
     startScenario("/rounds?application=" + apps[0].id);
   } else startScenario("/enroll");
@@ -116,10 +135,10 @@ export async function request<T>(
       mode === "preview"
         ? []
         : CHIPS.map((d) => ({
-            code: d.id,
+            code: domainCodes[d.id],
             name: d.name,
             desc: d.name,
-            subdomains: d.subs.map((s) => ({ code: s.id, name: s.name, desc: s.about })),
+            subdomains: d.subs.map((s) => ({ code: trackCodes[s.id], name: s.name, desc: s.about })),
           })),
     active_round: active ? { number: active, status: "active" } : null,
   };
@@ -179,12 +198,16 @@ export async function request<T>(
   if (!active || Number(n) !== active) throw new PortalError(409, "Round closed.");
   if (action === "attempt") {
     if (app.attempts[n] && active === 1) throw new PortalError(409, "Attempt already started.");
-    const bank = questions[app.subdomain_code as keyof typeof questions];
+    const bank = questions[subdomainCodeToTrackId(app.subdomain_code) as keyof typeof questions];
     const timed = active === 1;
-    const brief = app.domain_code === "tech" ? "Submit your GitHub repository with setup instructions."
-      : app.domain_code === "design" ? "Submit a public Figma link to your work."
-      : "Prepare for a group discussion. Sample booking only.";
-    const prompts = timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
+    const domain = domainCodeToId(app.domain_code);
+    const brief = domain === "tech" ? "Submit your GitHub repository with setup instructions."
+      : domain === "design" ? "Submit a public Figma link to your work."
+      : "Prepare for a group discussion. Calendly is live. Stop before confirming a booking during QA.";
+    const practice = timed && sessionStorage.getItem("lab.written");
+    const prompts = practice
+      ? [{ prompt: "Describe a project you enjoyed working on.", options: undefined, timed: true as const, time_seconds: 15 }]
+      : timed ? bank : [{ prompt: app.subdomain_code.toUpperCase() + ": " + brief, options: undefined, timed: false as const, time_seconds: null }];
     // Like the backend: the deadline is the sum of the timed questions' seconds.
     const budget = prompts.reduce((sum, q) => sum + (q.timed ? q.time_seconds : 0), 0) * 1000;
     app.attempts[n] ??= {
@@ -211,8 +234,8 @@ export async function request<T>(
   if (action === "respond" && app.attempts[n]) {
     const { question_id, response } = data as { question_id: string; response: string };
     const end = app.attempts[n].expires_at;
-    // Like the backend, the deadline applies to timed questions only.
-    if (end && app.attempts[n].questions[question_id]?.timed && Date.now() >= Date.parse(end))
+    // Match the student API's default network grace period for timed submissions.
+    if (end && app.attempts[n].questions[question_id]?.timed && Date.now() > Date.parse(end) + 15_000)
       throw new PortalError(409, "Time expired.");
     if (answers[question_id] && (active === 1 || method !== "PUT"))
       throw new PortalError(409, "Already answered.");

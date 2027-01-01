@@ -7,9 +7,10 @@ import {
   MiniDiscFallback,
   UsbDriveFallback,
 } from "@/components/round2/models/DeviceFallbacks";
-import { ROUND2_DOMAIN_LIST, type Round2DomainId } from "@/lib/round2Config";
+import { Round2AccessNotice } from "./Round2GateCard";
+import type { Round2DomainId } from "@/lib/round2Config";
 import { useConfig } from "@/lib/usePortal";
-import { matchApplicationsForBay } from "@/services/round2Api";
+import { enrolledBays, type DashboardApplication } from "@/services/round2Api";
 import styles from "./round2.module.css";
 
 const BAY_COPY: Record<Round2DomainId, { requirement: string; cta: string; tilt: string }> = {
@@ -31,7 +32,7 @@ const BAY_COPY: Record<Round2DomainId, { requirement: string; cta: string; tilt:
 };
 
 export function Round2Hub() {
-  const { config, error: configError } = useConfig();
+  const { config, error: configError, loading, refresh } = useConfig();
   const apps = useApplications();
 
   const cycleBadge = configError
@@ -42,12 +43,11 @@ export function Round2Hub() {
         ? `ROUND ${config.active_round.number} ${config.active_round.status.toUpperCase()}`
         : "NO ACTIVE ROUND";
 
-  function badgeForBay(domainId: Round2DomainId): string {
-    if (apps.error || configError) return "UNAVAILABLE";
-    if (!apps.current) return apps.user ? "CHECKING" : "SIGN IN";
-    const matching = matchApplicationsForBay(apps.current.dashboard.applications, domainId)
-      .filter(app => app.cycle === config?.current_cycle);
-    if (!matching.length) return "NOT ENROLLED";
+  const bays = apps.current && config && !apps.error && !configError
+    ? enrolledBays(apps.current.dashboard.applications, config.current_cycle)
+    : [];
+
+  function badgeForBay(matching: DashboardApplication[]): string {
     const states = matching
       .map((app) => app.rounds.find((r) => r.number === 2)?.state)
       .filter((s): s is string => Boolean(s));
@@ -62,10 +62,10 @@ export function Round2Hub() {
   return (
     <section
       aria-label="Round 2 domain bays"
-      className={`${styles.stage} min-h-[calc(100dvh-var(--navbar-height))] px-4 py-8 sm:px-8 lg:px-12 lg:py-14`}
+      className={`${styles.stage} ${styles.hub} min-h-[calc(100dvh-var(--navbar-height))] overflow-x-clip px-4 pt-8 sm:px-8 lg:px-12`}
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
-        <header className="border-b-2 border-[#111111] pb-6">
+      <div className="mx-auto flex w-full max-w-[124rem] flex-col gap-8 lg:[@media(max-height:820px)]:gap-4">
+        <header>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
               IEEE-CS VIT · STORAGE ARCHIVE
@@ -102,67 +102,46 @@ export function Round2Hub() {
                 />
               </svg>
             </h1>
-            <p className="max-w-[38ch] bg-[#eee6d8]/90 px-2 font-marker text-lg text-[#111111]/85">
-              pick your domain bay. crack open the device to read the brief, then continue.
-            </p>
+            {bays.length > 0 && (
+              <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
+                {bays.length > 1 && "Pick your domain. "}Open the device to read your brief.
+              </p>
+            )}
           </div>
         </header>
 
-        <div className="grid gap-8 md:grid-cols-3">
-          {ROUND2_DOMAIN_LIST.map((domain, index) => {
+        {bays.length === 0 && (
+          <Round2AccessNotice
+            hub
+            gate={configError || apps.error ? "error" : loading ? null : !apps.user ? "auth_required" : apps.current ? "no_application" : null}
+            onRetry={() => { refresh(); if (apps.user) apps.refresh(); }}
+          />
+        )}
+        <div className={`grid gap-x-6 gap-y-14 ${bays.length === 3 ? "md:grid-cols-3" : bays.length === 2 ? "md:grid-cols-2" : ""}`}>
+          {bays.map(({ domain, matching }) => {
             const bay = BAY_COPY[domain.id];
-            const statusStamp = badgeForBay(domain.id);
+            const statusStamp = badgeForBay(matching);
 
             return (
               <Link
                 key={domain.id}
                 href={domain.route}
-                className="group relative flex flex-col border-2 border-[#111111] bg-[#F7F3EA] shadow-[8px_10px_0_#111111] transition-transform duration-200 hover:-translate-y-1.5 hover:rotate-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
-                style={{ transform: `rotate(${bay.tilt})` }}
+                className={styles.bay}
+                style={{ "--accent": domain.ink, "--tilt": bay.tilt } as React.CSSProperties}
               >
-                <span
-                  aria-hidden="true"
-                  className={`${styles.maskingTape} -top-3.5 left-1/2 -translate-x-1/2 ${
-                    index === 1 ? "rotate-2" : "-rotate-2"
-                  }`}
-                />
-
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111111] px-4 py-2.5 text-[#FAF6F3]"
-                  style={{ backgroundColor: domain.ink }}
-                >
-                  <span className="font-display text-xs font-bold tracking-wide">
-                    BAY 0{index + 1} · {domain.shortLabel}
-                  </span>
-                  <span className="border border-[#111111] bg-[#F7DE55] px-2 py-0.5 font-display text-xs font-bold tracking-wide text-[#111111]">
-                    {statusStamp}
-                  </span>
+                <div className="flex items-center justify-center font-display text-xs font-bold tracking-wide xl:text-sm">
+                  <span className={styles.status}>{statusStamp}</span>
                 </div>
-
-                <div className="flex h-[210px] items-center justify-center border-b-2 border-dashed border-[#111111]/35 bg-[#EEE6D8]/70 p-3 transition-transform duration-200 group-hover:scale-[1.03]">
+                <div className={styles.device} data-device={domain.id}>
                   {domain.id === "tech" && <HddFallback open={false} />}
                   {domain.id === "design" && <MiniDiscFallback open={false} />}
                   {domain.id === "management" && <UsbDriveFallback open={false} />}
                 </div>
-
-                <div className="flex flex-1 flex-col p-5">
-                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
-                    {domain.deviceName}
-                  </p>
-                  <h2
-                    className="mt-1 font-display text-3xl font-extrabold uppercase leading-none text-[#111111]"
-                    style={{ fontVariationSettings: '"wdth" 75' }}
-                  >
-                    {domain.name}
-                  </h2>
-                  <p className="mt-2.5 text-sm leading-snug text-[#111111]/80">
-                    {bay.requirement}
-                  </p>
-
-                  <span className="mt-auto w-fit pt-5 font-marker text-base text-[#111111] underline decoration-2 underline-offset-4 group-hover:decoration-[#F7DE55]">
-                    {bay.cta}
-                  </span>
-                </div>
+                <h2 className="font-display text-[clamp(1.875rem,3.5vw,4rem)] font-extrabold uppercase leading-none tracking-tight">
+                  {domain.name}
+                </h2>
+                <p className="mt-3 max-w-[26ch] text-base font-bold leading-snug xl:text-lg">{bay.requirement}</p>
+                <span className={styles.bayAction}>{bay.cta}</span>
               </Link>
             );
           })}

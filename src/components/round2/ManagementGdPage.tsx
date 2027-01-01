@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
-import { Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
 import { UsbDriveFallback } from "@/components/round2/models/DeviceFallbacks";
 import { UsbDriveModel } from "@/components/round2/models/UsbDriveModel";
@@ -36,11 +36,20 @@ export function ManagementGdPage() {
     setDeviceOpen(next);
   };
 
-  const calendlyUrl = session.attemptQuestions
-    .flatMap(([, task]) => extractUrlsFromText(task.question))
-    .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
-  const activeSubLabel = selectedSubCode ? selectedSubCode.toUpperCase() : "PNM & EVENTS";
+  const calendlyUrl =
+    mappedTrackId === "events"
+      ? "https://calendly.com/kapoorsoumil/ieee-cs-enrollments-round-2"
+      : mappedTrackId === "pnm"
+        ? "https://calendly.com/aniketbhayana/ieee-cs-pnm-r2-clone"
+        : session.attemptQuestions
+            .flatMap(([, task]) => extractUrlsFromText(task.question))
+            .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
+  const activeSubLabel = mappedTrackId?.toUpperCase() ?? "PNM & EVENTS";
   const showBookingCard = !session.loading && session.gate === null && !session.result;
+
+  if (!session.selectedApp) {
+    return <Round2AccessNotice gate={session.gate} onRetry={session.refreshAll} />;
+  }
 
   return (
     <section
@@ -50,11 +59,8 @@ export function ManagementGdPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">
-              IEEE-CS VIT · BAY 03 · PNM &amp; EVENTS
-            </p>
             <h1
-              className="relative mt-2 w-fit whitespace-nowrap font-display text-[clamp(2.2rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
+              className="relative w-fit font-display text-[clamp(1.75rem,8vw,2.6rem)] lg:text-[clamp(2.6rem,4.4vw,4.2rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
               style={{ fontVariationSettings: '"wdth" 75' }}
             >
               Management R2
@@ -74,7 +80,7 @@ export function ManagementGdPage() {
               </svg>
             </h1>
           </div>
-          <MediaNavStrip active="management" />
+          <MediaNavStrip bays={session.bays} active="management" />
         </header>
 
         <ApplicationSwitcher
@@ -83,6 +89,12 @@ export function ManagementGdPage() {
           onSelect={session.setSelectedAppId}
           accentInk={CONFIG.ink}
         />
+
+        {mappedTrackId === "pnm" && (
+          <p className="text-lg font-extrabold leading-tight text-[#111111] sm:text-xl">
+            <span className="text-[#B83507]">PnM GD</span> &mdash; Log in to Calendly with your personal email address only.
+          </p>
+        )}
 
         <TaskDevicePanel
           config={CONFIG}
@@ -151,16 +163,13 @@ export function ManagementGdPage() {
             <div className="grid gap-8 p-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:p-8">
               <div className="space-y-5">
                 <div>
-                  <p className="font-marker text-base text-[#B83507]">
-                    for both PnM and Events applicants
-                  </p>
                   <h2
                     className="mt-1 font-display text-[clamp(2rem,3.6vw,3rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.03em] text-[#111111]"
                     style={{ fontVariationSettings: '"wdth" 75' }}
                   >
                     Group Discussion Round
                   </h2>
-                  <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-[#111111]/85 sm:text-base">
+                  <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                     Management Round 2 for <strong>PnM</strong> and <strong>Events</strong> is a live group
                     discussion. There is no file upload or link form to submit here: simply pick your
                     preferred time slot on Calendly and check your invite for the confirmed details.
@@ -170,13 +179,13 @@ export function ManagementGdPage() {
                 <ul className="grid gap-3 sm:grid-cols-2">
                   <li className="border-2 border-[#111111] bg-[#FAF6F3] p-4">
                     <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">PNM</p>
-                    <p className="mt-1.5 text-sm leading-snug text-[#111111]/85">
+                    <p className="mt-1.5 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                       Outreach strategy, publicity campaigns, social media instincts, and content ideas.
                     </p>
                   </li>
                   <li className="border-2 border-[#111111] bg-[#FAF6F3] p-4">
                     <p className="font-display text-xs font-bold tracking-wide text-[#FF5A1F]">EVENTS</p>
-                    <p className="mt-1.5 text-sm leading-snug text-[#111111]/85">
+                    <p className="mt-1.5 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                       Event planning, logistics, on-spot problem solving, and hosting workshops or hackathons.
                     </p>
                   </li>
@@ -191,7 +200,7 @@ export function ManagementGdPage() {
                       onClick={() => getDriveSound().stampPunch()}
                       className="inline-flex cursor-pointer items-center gap-3 border-2 border-[#111111] bg-[#FF5A1F] px-7 py-4 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
                     >
-                      BOOK YOUR SLOT ON CALENDLY ↗
+                      BOOK {activeSubLabel} GD ON CALENDLY <span aria-hidden="true">↗</span>
                     </a>
                   ) : (
                     <div className="border-2 border-dashed border-[#111111] bg-[#FFEBE3] px-5 py-3.5 text-sm font-semibold text-[#111111]">
@@ -203,13 +212,17 @@ export function ManagementGdPage() {
 
               <aside className="flex flex-col justify-between gap-5 border-t-2 border-dashed border-[#111111]/35 pt-6 md:border-l-2 md:border-t-0 md:pl-7 md:pt-0">
                 <div>
-                  <p className="font-display text-xs font-bold tracking-wide text-[#111111]/70">
+                  <p className="font-display text-base font-bold tracking-wide text-[#111111]/70 sm:text-lg">
                     BEFORE YOU BOOK
                   </p>
-                  <ul className="mt-3 space-y-2.5 text-sm leading-snug text-[#111111]/85">
+                  <ul className="mt-3 space-y-2.5 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>
-                      <span>Book using the same name and @vitstudent.ac.in email from your enrollment.</span>
+                      {mappedTrackId === "pnm" ? (
+                        <strong>Use only your personal email address for Calendly.</strong>
+                      ) : (
+                        <span>Book using the same name and @vitstudent.ac.in email from your enrollment.</span>
+                      )}
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="font-bold text-[#FF5A1F]">+</span>
@@ -223,10 +236,10 @@ export function ManagementGdPage() {
                 </div>
 
                 <div className="border-2 border-[#111111] bg-[#FFEBE3] p-4">
-                  <p className="font-display text-xs font-bold tracking-wide text-[#B83507]">
+                  <p className="font-display text-base font-bold tracking-wide text-[#B83507] sm:text-lg">
                     BOTH SUBDOMAINS
                   </p>
-                  <p className="mt-1.5 text-sm leading-snug text-[#111111]">
+                  <p className="mt-1.5 text-base leading-relaxed text-[#111111] sm:text-lg">
                     Applied to both PnM and Events? Switch applications at the top to check each Round 2 status.
                   </p>
                 </div>

@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { AimlTaskBrief } from "@/components/round2/AimlTaskBrief";
+import { AppTaskBrief } from "@/components/round2/AppTaskBrief";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
-import { Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { SubmissionReceipt } from "@/components/round2/SubmissionReceipt";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
+import { WebTaskBrief } from "@/components/round2/WebTaskBrief";
 import { HddFallback } from "@/components/round2/models/DeviceFallbacks";
 import { HddModel } from "@/components/round2/models/HddModel";
 import { StorageCanvas } from "@/components/round2/models/StorageCanvas";
 import { useRound2Session } from "@/hooks/useRound2Session";
 import { message } from "@/lib/portal";
-import { ROUND2_DOMAINS } from "@/lib/round2Config";
+import { CC_CONTEST_URL, ROUND2_DOMAINS } from "@/lib/round2Config";
 import { validateGithubRepo, validateOtherLink } from "@/lib/round2Validators";
 import {
   parseLinkSubmission,
@@ -24,6 +27,10 @@ import { getDriveSound } from "@/utils/driveSound";
 import styles from "./round2.module.css";
 
 const CONFIG = ROUND2_DOMAINS.tech;
+const CC_CONFIG = {
+  ...CONFIG,
+  subtitle: "Open the hard drive for the CC brief, then solve and submit your solutions on HackerRank.",
+};
 
 export function TechSubmissionPage() {
   const session = useRound2Session("tech");
@@ -45,11 +52,16 @@ export function TechSubmissionPage() {
   const saved = session.savedPrimary;
 
   const mappedTrackId = selectedSubCode ? subdomainCodeToTrackId(selectedSubCode) : null;
+  const isCcContest = mappedTrackId === "cc";
   const defaultTrackId =
     mappedTrackId && CONFIG.tracks.some((t) => t.id === mappedTrackId)
       ? mappedTrackId
       : CONFIG.tracks[0].id;
   const trackId = manualTrack?.appId === selectedAppId ? manualTrack.trackId : defaultTrackId;
+  const assignedTask = trackId === "web" ? <WebTaskBrief />
+    : trackId === "app" ? <AppTaskBrief />
+    : trackId === "aiml" ? <AimlTaskBrief />
+    : undefined;
 
   const activeDraft = draftState?.appId === selectedAppId ? draftState : null;
   const repoUrl = activeDraft?.repoUrl ?? "";
@@ -146,19 +158,20 @@ export function TechSubmissionPage() {
     }
   };
 
+  if (!session.selectedApp) {
+    return <Round2AccessNotice gate={session.gate} onRetry={session.refreshAll} />;
+  }
+
   return (
     <section
-      aria-label="Tech Round 2 submission"
+      aria-label={isCcContest ? "Tech Round 2 CC contest" : "Tech Round 2 submission"}
       className={`${styles.stage} min-h-[calc(100dvh-var(--navbar-height))] px-4 pb-24 pt-8 sm:px-8 lg:px-12 lg:pt-10`}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-5 border-b-2 border-[#111111] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-display text-xs font-bold tracking-wide text-[#5B3DF5]">
-              IEEE-CS VIT · BAY 01
-            </p>
             <h1
-              className="relative mt-2 w-fit whitespace-nowrap font-display text-[clamp(2.4rem,4.6vw,4.4rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
+              className="relative w-fit whitespace-nowrap font-display text-[clamp(2.4rem,4.6vw,4.4rem)] font-extrabold uppercase leading-[0.86] tracking-[-0.03em] text-[#111111]"
               style={{ fontVariationSettings: '"wdth" 75' }}
             >
               Tech Round 2
@@ -178,7 +191,7 @@ export function TechSubmissionPage() {
               </svg>
             </h1>
           </div>
-          <MediaNavStrip active="tech" />
+          <MediaNavStrip bays={session.bays} active="tech" />
         </header>
 
         <ApplicationSwitcher
@@ -189,15 +202,16 @@ export function TechSubmissionPage() {
         />
 
         <TaskDevicePanel
-          config={CONFIG}
+          config={isCcContest ? CC_CONFIG : CONFIG}
           open={deviceOpen}
           onToggle={handleToggleDevice}
           activeTrackId={trackId}
+          assignedTask={assignedTask}
           onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
           verified={repoValid || Boolean(saved)}
-          actionLabelClosed="OPEN DRIVE & VIEW TASK"
+          actionLabelClosed={isCcContest ? "OPEN DRIVE & VIEW CONTEST BRIEF" : "OPEN DRIVE & VIEW TASK"}
           actionLabelOpen="CLOSE DRIVE LID"
-          markerPrompt="click the hard drive to inspect the task"
+          markerPrompt={isCcContest ? "click the hard drive to inspect the contest brief" : "click the hard drive to inspect the task"}
           deadlineIso={session.round2?.expires_at ?? null}
           attemptQuestions={session.attemptQuestions}
           attemptLoading={session.attemptLoading}
@@ -238,7 +252,42 @@ export function TechSubmissionPage() {
           />
         )}
 
-        {!session.loading && showReceipt && saved && (
+        {!session.loading && isCcContest && session.gate === null && !session.result && (
+          <section aria-labelledby="cc-contest-title" className="border-2 border-[#111111] bg-[#F7F3EA] shadow-[8px_10px_0_#111111]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#111111] bg-[#181A1F] px-5 py-3.5 font-display text-sm font-bold tracking-wide text-[#FAF6F3]">
+              <span className="flex items-center gap-3">
+                <span aria-hidden="true" className="size-3 shrink-0 border border-[#FAF6F3] bg-[#5B3DF5]" />
+                COMPETITIVE CODING · CC
+              </span>
+              <span className="text-[#F7DE55]">HACKERRANK CONTEST</span>
+            </div>
+            <div className="grid gap-8 p-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:p-8">
+              <div>
+                <h2 id="cc-contest-title" className="font-display text-[clamp(2rem,3.6vw,3rem)] font-extrabold uppercase leading-none tracking-[-0.03em] text-[#111111]"
+                  style={{ fontVariationSettings: '"wdth" 75' }}>
+                  Competitive Programming Round
+                </h2>
+                <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-[#111111]/85 sm:text-lg">
+                  Round 2 for Competitive Coding takes place on HackerRank. Aim for accepted verdicts on as many problems as you can using efficient solutions. Submit your code directly in the contest.
+                </p>
+                <a href={CC_CONTEST_URL} target="_blank" rel="noreferrer"
+                  className="mt-6 inline-flex items-center gap-3 border-2 border-[#111111] bg-[#5B3DF5] px-5 py-3.5 font-display text-sm font-bold text-white shadow-[5px_5px_0_#111111] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B3DF5]">
+                  OPEN CC CONTEST ON HACKERRANK <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+              <aside className="border-t-2 border-dashed border-[#111111]/35 pt-5 md:border-l-2 md:border-t-0 md:pl-7 md:pt-0">
+                <h3 className="font-display text-base font-bold uppercase tracking-wide text-[#38229E] sm:text-lg">Before you start</h3>
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-[#111111]/85 marker:text-[#5B3DF5] sm:text-lg">
+                  <li>Sign in to HackerRank and check the contest schedule on the contest page.</li>
+                  <li>Read the rules and scoring before you start solving.</li>
+                  <li>Read each problem’s constraints and check the verdicts on your submissions.</li>
+                </ul>
+              </aside>
+            </div>
+          </section>
+        )}
+
+        {!isCcContest && !session.loading && showReceipt && saved && (
           <SubmissionReceipt
             config={CONFIG}
             saved={saved}
@@ -260,7 +309,7 @@ export function TechSubmissionPage() {
           />
         )}
 
-        {!session.loading && session.canWrite && !showReceipt && (
+        {!isCcContest && !session.loading && session.canWrite && !showReceipt && (
           <form
             onSubmit={handleSubmit}
             noValidate

@@ -17,7 +17,7 @@
     place-items: center;
     position: fixed;
     z-index: 100;
-    top: 0;
+    top: 8px;
     right: 0;
     width: 24px;
     cursor: grab;
@@ -39,6 +39,13 @@
 
   .floating-scroll:active::before { background-color: #ffbd34; }
 
+  @supports (animation-timeline: scroll(root block)) {
+    .floating-scroll:not([hidden]) {
+      animation: floating-scroll-position auto linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+
   /* Keep independent panels scrollable with matching native controls. */
   :root { scrollbar-color: #111 transparent; }
   @supports selector(::-webkit-scrollbar) {
@@ -50,6 +57,11 @@
       background: #f6d354;
     }
   }
+}
+
+@keyframes floating-scroll-position {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--thumb-travel)); }
 }
 
 /* Type pairing: National Park for body and UI text, Bricolage Grotesque

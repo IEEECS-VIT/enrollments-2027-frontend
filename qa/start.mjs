@@ -12,7 +12,7 @@ for (const file of ["src", "public", "tsconfig.json", "postcss.config.mjs", "pac
     filter: (path) => resolve(path) !== resolve("src/app/api"),
   });
 }
-for (const file of ["Lab.tsx", "mock.ts", "Practice.tsx"]) {
+for (const file of ["Lab.tsx", "mock.ts", "Practice.tsx", "staging.json"]) {
   cpSync("qa/" + file, resolve(dir, "src/" + file));
 }
 function transform(file, marker, edit) {
