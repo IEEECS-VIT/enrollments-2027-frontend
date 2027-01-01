@@ -4,6 +4,8 @@
 
 Set PORTAL_API_URL in .env.local to https://enrollments-2027-backend.onrender.com and supply the Firebase web configuration. Run `npm run qa:backend` to open [the staging-backed app](http://localhost:3211/). Use a staging test account. Changes reach the shared backend. Run `npm run qa:staging` to verify that the proxy config matches staging. The Local QA panel opens this app in a separate tab.
 
+To enable the HackerRank username field, add an untimed subjective question with the text **What is your HackerRank username?** to Round 2 for subdomain `CC` in the active cycle's admin question catalog. Staff can find the username in the applicant's Round 2 responses. Use the same question entry throughout the round so saved answers remain editable.
+
 ## Local scenarios
 
 Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the project. Select **Local QA** in the lower left. You start as a registered sample student with enrollment open. Use made-up details only.
@@ -16,6 +18,7 @@ Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the p
 | Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
 | Timed writing | Reset, enable **Practice without camera or fullscreen** and **Timed writing practice**, then choose **Round 1**. Start, type and wait 15 seconds without submitting. Expect 1 of 1 answers confirmed. |
 | Round 2 | Choose **Round 2** to see only enrolled domains. Choose **All tracks** to seed all eight tracks. Open Tech or Design, submit a sample GitHub or Figma URL, edit and reload. Use **Reset test data** before testing normal enrollment limits. |
+| CC HackerRank username | Choose **All tracks**, open Tech, then select **Tech / CC**. Save a sample username, change it and reload. The saved username should still appear on the same application. |
 | Management GD | Open [PnM GD](http://127.0.0.1:3210/round-2/management?qa=pnm) or [Events GD](http://127.0.0.1:3210/round-2/management?qa=events). The student is simulated, but the booking button opens live Calendly. |
 | Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |
 | Quiz recovery | Only Round 1 requires a camera and checks fullscreen where supported. Start the camera, start the round, exit fullscreen and resume twice. The third exit ends the attempt. For unrestricted testing, select **Practice without camera or fullscreen** before opening a round. Reset returns to checked mode. |
