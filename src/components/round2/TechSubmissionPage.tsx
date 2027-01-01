@@ -15,6 +15,7 @@ import { HddFallback } from "@/components/round2/models/DeviceFallbacks";
 import { HddModel } from "@/components/round2/models/HddModel";
 import { StorageCanvas } from "@/components/round2/models/StorageCanvas";
 import { useRound2Session } from "@/hooks/useRound2Session";
+import { getProfile } from "@/lib/auth";
 import { message } from "@/lib/portal";
 import { CC_CONTEST_URL, ROUND2_DOMAINS } from "@/lib/round2Config";
 import { validateGithubRepo, validateOtherLink } from "@/lib/round2Validators";
@@ -47,6 +48,7 @@ export function TechSubmissionPage() {
     editing: boolean;
   } | null>(null);
   const [writing, setWriting] = useState(false);
+  const [confirmedCcUsername, setConfirmedCcUsername] = useState<string | null>(null);
 
   const selectedAppId = session.selectedApp?.id ?? null;
   const selectedSubCode = session.selectedApp?.subdomain_code ?? null;
@@ -55,7 +57,7 @@ export function TechSubmissionPage() {
 
   const mappedTrackId = selectedSubCode ? subdomainCodeToTrackId(selectedSubCode) : null;
   const isCcContest = mappedTrackId === "cc";
-  const canOpenContest = Boolean(saved?.response.trim());
+  const canOpenContest = confirmedCcUsername !== null && confirmedCcUsername === getProfile()?.username;
   const defaultTrackId =
     mappedTrackId && CONFIG.tracks.some((t) => t.id === mappedTrackId)
       ? mappedTrackId
@@ -307,8 +309,8 @@ export function TechSubmissionPage() {
               {session.canWrite && primaryQuestionId ? (
                 <HackerRankUsernameForm
                   key={selectedAppId}
-                  savedUsername={saved?.response ?? ""}
-                  onSave={(username) => session.submitResponse(primaryQuestionId, username)}
+                  profileUsername={getProfile()?.username ?? ""}
+                  onConfirm={() => setConfirmedCcUsername(getProfile()?.username ?? "")}
                 />
               ) : (
                 <p className="text-sm text-[#111111]/75">HackerRank username submission is unavailable right now.</p>

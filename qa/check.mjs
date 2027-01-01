@@ -77,34 +77,26 @@ try {
       assert.equal(await contest.getAttribute("href"), null);
       assert.equal(await p.locator("#tech-github-url").count(), 0);
       const username = p.getByRole("textbox", { name: "HackerRank username (user ID)" });
-      const saveUsername = btn("Save HackerRank username");
+      const confirmUsername = btn("Confirm HackerRank username");
+      assert.equal(await username.inputValue(), "sample_student");
       await username.fill("https://www.hackerrank.com/sample");
-      await saveUsername.click();
+      await confirmUsername.click();
       await see(/Use up to 100 letters/);
-      await username.fill("  Sample_CC  ");
+      await username.fill("sample_student");
       assert(await contest.isDisabled());
-      await click("Local QA");
-      await p.getByLabel(/Fail the next portal save/).check();
-      await click("Close lab");
-      await saveUsername.click();
-      await see(/Simulated save failure/);
-      assert.equal(await username.inputValue(), "  Sample_CC  ");
-      assert(await contest.isDisabled());
-      await saveUsername.click();
+      await confirmUsername.click();
       await see("Username saved");
-      assert.equal(await username.inputValue(), "Sample_CC");
+      assert.equal(await username.inputValue(), "sample_student");
       assert(await contest.isEnabled());
       assert.equal(await contest.getAttribute("href"),
         "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2");
-      await username.fill("Sample_CC_2");
-      await saveUsername.click();
-      await see("Username saved");
       const ccId = await p.evaluate(() =>
         JSON.parse(sessionStorage.getItem("lab.apps")).find(app => app.subdomain_code === "CC").id,
       );
       await go("/round-2/tech?applicationId=" + ccId);
-      await see("Username saved");
-      assert.equal(await username.inputValue(), "Sample_CC_2");
+      assert.equal(await username.inputValue(), "sample_student");
+      assert(await contest.isDisabled());
+      await confirmUsername.click();
       assert(await contest.isEnabled());
       await click(/OPEN DRIVE & VIEW CONTEST BRIEF/);
       await see("Competitive Coding");
