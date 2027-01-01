@@ -48,7 +48,7 @@ export function TechSubmissionPage() {
     editing: boolean;
   } | null>(null);
   const [writing, setWriting] = useState(false);
-  const [confirmedCcUsername, setConfirmedCcUsername] = useState<string | null>(null);
+  const [ccDraft, setCcDraft] = useState<{ key: string; username: string | null } | null>(null);
 
   const selectedAppId = session.selectedApp?.id ?? null;
   const selectedSubCode = session.selectedApp?.subdomain_code ?? null;
@@ -57,7 +57,11 @@ export function TechSubmissionPage() {
 
   const mappedTrackId = selectedSubCode ? subdomainCodeToTrackId(selectedSubCode) : null;
   const isCcContest = mappedTrackId === "cc";
-  const canOpenContest = confirmedCcUsername !== null && confirmedCcUsername === getProfile()?.username;
+  const ccKey = `${session.user?.uid}:${selectedAppId}`;
+  const savedUsername = saved?.response.trim() ?? "";
+  const username = (ccDraft?.key === ccKey ? ccDraft.username : null)
+    ?? (savedUsername || getProfile()?.username || "");
+  const canOpenContest = Boolean(savedUsername && username.trim() === savedUsername);
   const defaultTrackId =
     mappedTrackId && CONFIG.tracks.some((t) => t.id === mappedTrackId)
       ? mappedTrackId
@@ -308,9 +312,13 @@ export function TechSubmissionPage() {
             <div className="border-t-2 border-dashed border-[#111111]/35 p-5 md:px-8 md:py-6">
               {session.canWrite && primaryQuestionId ? (
                 <HackerRankUsernameForm
-                  key={selectedAppId}
-                  profileUsername={getProfile()?.username ?? ""}
-                  onConfirm={() => setConfirmedCcUsername(getProfile()?.username ?? "")}
+                  key={ccKey}
+                  username={username}
+                  savedUsername={savedUsername}
+                  onChange={(value) => setCcDraft((previous) =>
+                    value === null && previous?.key !== ccKey ? previous : { key: ccKey, username: value }
+                  )}
+                  onSave={(username) => session.submitResponse(primaryQuestionId, username)}
                 />
               ) : (
                 <p className="text-sm text-[#111111]/75">HackerRank username submission is unavailable right now.</p>
