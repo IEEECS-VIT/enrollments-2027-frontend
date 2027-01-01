@@ -25,6 +25,13 @@ export type DiscInfo = {
   subs: readonly {id: string; name: string; about: string; tools: string; previewOnly?: boolean}[];
 };
 
+export function domainCodeToId(code: string): string {
+  const norm = code.toLowerCase();
+  if (norm === "dsgn") return "design";
+  if (norm === "mgmt") return "management";
+  return norm;
+}
+
 export function subdomainCodeToTrackId(code: string): string {
   const norm = code.toUpperCase();
   if (norm === "WEB") return "web";
@@ -32,9 +39,9 @@ export function subdomainCodeToTrackId(code: string): string {
   if (norm === "CC") return "cc";
   if (norm === "APP") return "app";
   if (norm === "UIUX" || norm === "UI/UX" || norm === "UI_UX") return "uiux";
-  if (norm === "VIDEO" || norm === "VIDEO_EDITING" || norm === "VIDEOEDITING") return "video";
+  if (norm === "VID" || norm === "VIDEO" || norm === "VIDEO_EDITING" || norm === "VIDEOEDITING") return "video";
   if (norm === "PNM") return "pnm";
-  if (norm === "EVENTS") return "events";
+  if (norm === "EVNT" || norm === "EVENTS") return "events";
   return norm.toLowerCase();
 }
 
@@ -45,7 +52,7 @@ export function catalogue(config?: Config): DiscInfo[] {
   const remaining = new Set(domains);
   const discs: DiscInfo[] = [];
   for (const chip of CHIPS) {
-    const domain = domains.find(d => d.code.toLowerCase() === chip.id);
+    const domain = domains.find(d => domainCodeToId(d.code) === chip.id);
     if (!domain) continue;
     remaining.delete(domain);
     const extra = new Set(domain.subdomains);

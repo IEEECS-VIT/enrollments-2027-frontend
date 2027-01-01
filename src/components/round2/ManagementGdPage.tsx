@@ -44,7 +44,7 @@ export function ManagementGdPage() {
         : session.attemptQuestions
             .flatMap(([, task]) => extractUrlsFromText(task.question))
             .find(({ url }) => /^https:\/\/(?:www\.)?calendly\.com\//i.test(url))?.url ?? CONFIG.externalCalendlyUrl;
-  const activeSubLabel = selectedSubCode ? selectedSubCode.toUpperCase() : "PNM & EVENTS";
+  const activeSubLabel = mappedTrackId?.toUpperCase() ?? "PNM & EVENTS";
   const showBookingCard = !session.loading && session.gate === null && !session.result;
 
   if (!session.selectedApp) {

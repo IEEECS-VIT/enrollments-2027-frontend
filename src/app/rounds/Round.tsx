@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useApplications } from "@/components/enroll/useApplications";
-import { catalogue } from "@/lib/subdomains";
+import { catalogue, domainCodeToId } from "@/lib/subdomains";
 import { useConfig, usePortal } from "@/lib/usePortal";
 import { decided, message, PortalError, request, type Attempt, type Result, type RoundInfo } from "@/lib/portal";
 import { CameraPreview, QuizGuard, useQuizCamera, limit, enterFullscreen, readyForQuiz, supportsFullscreen } from "./QuizGuard";
@@ -26,7 +26,7 @@ export function Round({ application, domain }: { application?: string; domain?: 
   const disc = discs.find(d => d.id === current);
   const subName = (code: string) => disc?.subs.find(sub => sub.id === code)?.name ?? display(code);
   const active = config?.active_round;
-  const bay = ROUND2_DOMAIN_LIST.find(item => item.id === selected?.domain_code.toLowerCase());
+  const bay = selected && ROUND2_DOMAIN_LIST.find(item => item.id === domainCodeToId(selected.domain_code));
   return <>
     <article className={s.window}>
       <header className={s.bar}>IEEE-CS / {selected ? subName(selected.subdomain_code) : "Enrollment"} / Rounds

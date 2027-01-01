@@ -7,7 +7,7 @@ const b = await chromium.launch({
   args: ["--use-fake-device-for-media-stream"],
 });
 try {
-  for (const suite of ["routes", "links", "login", "rounds", "management-gd", "tech-cc"]) {
+  for (const suite of ["routes", "links", "login", "rounds", "management-gd", "tech-cc", "design-video"]) {
     console.log("Checking", suite);
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const url = "http://127.0.0.1:3210";
@@ -42,12 +42,30 @@ try {
     }).and(p.locator(":enabled")).first();
     if (suite === "management-gd") {
       await go("/");
-      for (const mode of ["PnM GD", "Events GD"]) {
+      for (const [mode, href] of [
+        ["PnM GD", "https://calendly.com/aniketbhayana/ieee-cs-pnm-r2-clone"],
+        ["Events GD", "https://calendly.com/kapoorsoumil/ieee-cs-enrollments-round-2"],
+      ]) {
         await scenario(mode);
         await p.getByRole("heading", { name: "Group Discussion Round", exact: true }).waitFor();
-        await p.getByRole("link", { name: `BOOK ${mode.toUpperCase()} ON CALENDLY`, exact: true }).waitFor();
+        const booking = p.getByRole("link", { name: `BOOK ${mode.toUpperCase()} ON CALENDLY`, exact: true });
+        await booking.waitFor();
+        assert.equal(await booking.getAttribute("href"), href);
         assert.equal(await p.getByText("for both PnM and Events applicants", { exact: true }).count(), 0);
       }
+    } else if (suite === "design-video") {
+      await go("/");
+      await scenario("All tracks");
+      await p.locator('main a[href="/round-2/design"]').first().waitFor();
+      const videoId = await p.evaluate(() =>
+        JSON.parse(sessionStorage.getItem("lab.apps")).find(app => app.subdomain_code === "VID").id,
+      );
+      await go("/rounds?application=" + videoId);
+      const round2 = p.getByRole("link", { name: /View Round 2.*Video Editing/ });
+      assert.equal(await round2.getAttribute("href"), "/round-2/design?applicationId=" + videoId);
+      await round2.click();
+      await click("SLIDE SHUTTER & VIEW BRIEF");
+      await see("Tasks- Video Editing");
     } else if (suite === "tech-cc") {
       await go("/");
       await scenario("All tracks");

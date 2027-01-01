@@ -4,6 +4,7 @@
 import { ROUND2_DOMAIN_LIST } from "@/lib/round2Config";
 import { classifyOtherLink, type OtherLinkKind } from "@/lib/round2Validators";
 import type { Dashboard, SavedResponse } from "@/lib/portal";
+import { domainCodeToId } from "@/lib/subdomains";
 
 export type DashboardApplication = Dashboard["applications"][number];
 
@@ -25,7 +26,7 @@ export function enrolledBays(applications: readonly DashboardApplication[], cycl
   return ROUND2_DOMAIN_LIST.map((domain) => ({
     domain,
     matching: applications.filter(app =>
-      app.cycle === cycle && app.domain_code.toLowerCase() === domain.id &&
+      app.cycle === cycle && domainCodeToId(app.domain_code) === domain.id &&
       app.status.toLowerCase() !== "withdrawn"
     ),
   })).filter(bay => bay.matching.length > 0);
