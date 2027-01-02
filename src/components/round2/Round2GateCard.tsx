@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { GateReason } from "@/hooks/useRound2Session";
 import type { Result } from "@/lib/portal";
+import { notSelectedInRound1, stillInRound2, subdomainLabel, type DashboardApplication } from "@/services/round2Api";
 import styles from "./round2.module.css";
 
 export function Round2AccessNotice({ gate, onRetry, hub }: { gate: GateReason; onRetry: () => void; hub?: boolean }) {
@@ -141,6 +142,78 @@ export function Round2GateCard({
               REFRESH STATUS
             </button>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface Round2LockedCardProps extends Round2GateCardProps {
+  application: DashboardApplication;
+  /** All of the applicant's current applications, across domains. */
+  applications: readonly DashboardApplication[];
+}
+
+/** Says a kind goodbye once a published Round 1 result rules the application out. Otherwise shows the gate. */
+export function Round2LockedCard({ application, applications, ...gateProps }: Round2LockedCardProps) {
+  if (!notSelectedInRound1(application)) return <Round2GateCard {...gateProps} />;
+  const label = subdomainLabel(application.subdomain_code);
+  const active = applications.filter(stillInRound2).map(app => subdomainLabel(app.subdomain_code));
+  const activeList = new Intl.ListFormat("en", { type: "conjunction" }).format(active);
+
+  return (
+    <div className="relative border-2 border-[#111111] bg-[#FAF6F3] shadow-[8px_10px_0_#111111]">
+      <div aria-hidden="true" className={`${styles.perforatedTop} h-3 w-full`} />
+      <div className="p-6 md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-dashed border-[#111111]/40 pb-5">
+          <div>
+            <p className="font-display text-xs font-bold tracking-wide text-[#111111]/65">
+              ROUND 1 RESULT · {label.toUpperCase()}
+            </p>
+            <h2
+              className="mt-1 font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.03em] text-[#111111]"
+              style={{ fontVariationSettings: '"wdth" 75' }}
+            >
+              Thank you for giving it your best
+            </h2>
+            <div className="mt-3 max-w-[60ch] space-y-3 text-base leading-relaxed text-[#111111]/85 sm:text-lg">
+              <p>
+                We received far more applications than we could take forward, and sadly we couldn&rsquo;t move
+                your <strong>{label}</strong> application to Round 2 this time.
+              </p>
+              <p>
+                This one result doesn&rsquo;t define your skills or how far you can go. Keep learning, keep
+                building and stay positive. We&rsquo;d love to see you at our events, and we hope you&rsquo;ll apply again.
+              </p>
+              {active.length > 0 && (
+                <p>
+                  Your <strong>{activeList}</strong> {active.length > 1 ? "applications are" : "application is"} still
+                  in Round 2. Good luck!
+                </p>
+              )}
+            </div>
+          </div>
+          <span
+            className={`${styles.stampIn} inline-block border-4 border-[#111111] bg-[#F7DE55] px-3.5 py-1.5 font-display text-sm font-bold tracking-wide text-[#111111]`}
+          >
+            KEEP GOING
+          </span>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link
+            href="/events"
+            className="inline-flex border-2 border-[#111111] px-5 py-2.5 font-display text-sm font-bold tracking-wide text-[#FAF6F3] shadow-[4px_4px_0_#111111] transition-transform hover:-translate-y-0.5"
+            style={{ backgroundColor: gateProps.accentInk }}
+          >
+            SEE OUR EVENTS →
+          </Link>
+          <Link
+            href="/rounds"
+            className="inline-flex border-2 border-[#111111] bg-[#FAF6F3] px-5 py-2.5 font-display text-sm font-bold tracking-wide text-[#111111] hover:bg-[#F7DE55]"
+          >
+            BACK TO MY ROUNDS
+          </Link>
         </div>
       </div>
     </div>

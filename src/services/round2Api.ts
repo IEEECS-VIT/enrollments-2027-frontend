@@ -4,7 +4,7 @@
 import { ROUND2_DOMAIN_LIST } from "@/lib/round2Config";
 import { classifyOtherLink, type OtherLinkKind } from "@/lib/round2Validators";
 import type { Dashboard, SavedResponse } from "@/lib/portal";
-import { domainCodeToId } from "@/lib/subdomains";
+import { CHIPS, domainCodeToId, subdomainCodeToTrackId } from "@/lib/subdomains";
 
 export type DashboardApplication = Dashboard["applications"][number];
 
@@ -32,13 +32,32 @@ export function enrolledBays(applications: readonly DashboardApplication[], cycl
   })).filter(bay => bay.matching.length > 0);
 }
 
+function roundState(app: DashboardApplication, number: number): string | undefined {
+  return app.rounds.find(round => round.number === number)?.state;
+}
+
 /**
  * Round 2 briefs are only for applicants who cleared Round 1. Round 2's own state is not enough:
  * once the round closes, the backend reports it as awaiting_result for every applicant.
  */
 export function canViewRound2Task(app: DashboardApplication): boolean {
-  const state = (number: number) => app.rounds.find(round => round.number === number)?.state;
-  return state(1) === "qualified" && (state(2) ?? "locked") !== "locked";
+  return roundState(app, 1) === "qualified" && (roundState(app, 2) ?? "locked") !== "locked";
+}
+
+/** The backend reports this state only once the Round 1 result is published. */
+export function notSelectedInRound1(app: DashboardApplication): boolean {
+  return roundState(app, 1) === "disqualified";
+}
+
+/** Cleared Round 1 and has no Round 2 decision yet. */
+export function stillInRound2(app: DashboardApplication): boolean {
+  return canViewRound2Task(app) &&
+    ["available", "in_progress", "awaiting_result"].includes(roundState(app, 2) ?? "");
+}
+
+export function subdomainLabel(code: string): string {
+  const id = subdomainCodeToTrackId(code);
+  return CHIPS.flatMap(chip => [...chip.subs]).find(sub => sub.id === id)?.name ?? code;
 }
 
 export { subdomainCodeToTrackId } from "@/lib/subdomains";
