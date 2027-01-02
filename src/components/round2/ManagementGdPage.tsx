@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
-import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2LockedCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
 import { UsbDriveFallback } from "@/components/round2/models/DeviceFallbacks";
 import { UsbDriveModel } from "@/components/round2/models/UsbDriveModel";
@@ -139,7 +139,9 @@ export function ManagementGdPage() {
         )}
 
         {!session.loading && !session.result && session.gate && (
-          <Round2GateCard
+          <Round2LockedCard
+            application={session.selectedApp}
+            applications={session.bays.flatMap((bay) => bay.matching)}
             gate={session.gate}
             errorMessage={session.errorMessage || undefined}
             domainName={CONFIG.name}

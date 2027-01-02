@@ -18,7 +18,7 @@ Open [the test site](http://127.0.0.1:3210/enroll) on the computer running the p
 | Round 1 | Choose **Round 1** and start. The lab uses a five-minute attempt. For expiry, reset first and enable the five-second timer before starting. |
 | Timed writing | Reset, enable **Practice without camera or fullscreen** and **Timed writing practice**, then choose **Round 1**. Start, type and wait 15 seconds without submitting. Expect 1 of 1 answers confirmed. |
 | Round 2 | Choose **Round 2** to see only enrolled domains. Choose **All tracks** to seed all eight tracks. Open Tech or Design, submit a sample GitHub or Figma URL, edit and reload. Use **Reset test data** before testing normal enrollment limits. |
-| Round 1 not cleared | Choose **Round 1 not cleared**. Only the App application qualified. Every other Round 2 page should show the locked card without the task, brief or booking details. |
+| Round 1 not cleared | Choose **Round 1 not cleared**. Only the App application qualified. CC shows the locked card because its result is not out yet. Every other application shows the thank-you message. None of them show the task, brief, booking details or score. |
 | CC HackerRank username | Choose **All tracks**, open Tech, then select **Tech / CC**. Save a sample username, change it and reload. The saved username should still appear on the same application. |
 | Management GD | Open [PnM GD](http://127.0.0.1:3210/round-2/management?qa=pnm) or [Events GD](http://127.0.0.1:3210/round-2/management?qa=events). The student is simulated, but the booking button opens live Calendly. |
 | Results | Choose **Pending**, **Passed** or **Failed** and press **Check result**. Scores are examples independent of the answers. |

@@ -13,6 +13,7 @@ import { Briefing } from "./Briefing";
 import s from "./rounds.module.css";
 
 const display = (value: string) => value.replaceAll("_", " ");
+const displayState = (state: string) => state === "disqualified" ? "not selected" : display(state);
 
 export function Round({ application, domain }: { application?: string; domain?: string }) {
   const { config, error } = useConfig();
@@ -63,7 +64,7 @@ export function Round({ application, domain }: { application?: string; domain?: 
                       <span className="ml-3 text-sm">{a.cycle} · {display(a.status)}</span>
                       <span className="mt-1 flex flex-wrap gap-x-4 text-sm">
                         {a.rounds.length ? a.rounds.map(r => (
-                          <span key={r.number}>Round {r.number} · {display(r.state)}</span>
+                          <span key={r.number}>Round {r.number} · {displayState(r.state)}</span>
                         )) : "No rounds published yet"}
                       </span>
                     </span>
@@ -304,8 +305,10 @@ function RoundPanel({ round, application, uid, eligible, details }: {
 
   const briefing = isQuiz && accessible && !progress && !round.started_at && round.state !== "in_progress";
   return <section className={briefing ? s.briefing : "grid gap-4 border-t pt-4"} aria-busy={busy}>
-    {!briefing && <h2 className="font-bold">Round {n}{!question && " \u00b7 " + display(round.state)}</h2>}
-    {result ? <p>Result: {display(result.status)} · Score {result.score}</p> :
+    {!briefing && <h2 className="font-bold">Round {n}{!question && " \u00b7 " + displayState(round.state)}</h2>}
+    {result ? result.status.toLowerCase() === "disqualified" ? (
+      <p><strong>Not selected for Round {n + 1} this time.</strong> Thank you for taking part. We hope you&rsquo;ll keep going and apply again.</p>
+    ) : <p>Result: {display(result.status)} · Score {result.score}</p> :
       round.status === "closed" && <div>
         {result === null && <p>Results have not been published yet.</p>}
         <button className={s.primary} disabled={busy} onClick={() => run(async () => {
@@ -324,7 +327,7 @@ function RoundPanel({ round, application, uid, eligible, details }: {
     {accessible && !progress && (n === 1 && (round.started_at || round.state === "in_progress") ? (
       <p>Round 1 has already started. Continue in the original browser tab. A second attempt is not allowed.</p>
     ) : <>
-      <Briefing title={"Round " + n + " \u00b7 " + display(round.state)} details={details}>
+      <Briefing title={"Round " + n + " \u00b7 " + displayState(round.state)} details={details}>
         <div className={s.rules}>
           <p>One attempt only. Starting locks withdrawal and begins the timer. Keep this tab open. Each submitted answer is final.</p>
           {camera.required && <p>Keep your camera on.</p>}
