@@ -189,32 +189,34 @@ export function DesignSubmissionPage() {
           accentInk={CONFIG.ink}
         />
 
-        <TaskDevicePanel
-          config={CONFIG}
-          open={deviceOpen}
-          onToggle={handleToggleDevice}
-          activeTrackId={trackId}
-          onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
-          verified={figmaValid || Boolean(saved)}
-          actionLabelClosed="SLIDE SHUTTER & VIEW BRIEF"
-          actionLabelOpen="CLOSE SHUTTER"
-          markerPrompt="slide open the minidisc for your brief"
-          deadlineIso={session.round2?.expires_at ?? null}
-        >
-          <StorageCanvas
-            ariaLabel={deviceOpen ? "Close Design Round 2 MiniDisc" : "Open Design Round 2 MiniDisc"}
-            onActivate={() => {
-              getDriveSound().discOpen();
-              handleToggleDevice();
-            }}
-            fallback={<MiniDiscFallback open={deviceOpen} />}
-            cameraPosition={[-0.28, 0.22, 6.0]}
-            fov={34}
-            shadowY={-1.58}
+        {session.taskVisible && (
+          <TaskDevicePanel
+            config={CONFIG}
+            open={deviceOpen}
+            onToggle={handleToggleDevice}
+            activeTrackId={trackId}
+            onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+            verified={figmaValid || Boolean(saved)}
+            actionLabelClosed="SLIDE SHUTTER & VIEW BRIEF"
+            actionLabelOpen="CLOSE SHUTTER"
+            markerPrompt="slide open the minidisc for your brief"
+            deadlineIso={session.round2?.expires_at ?? null}
           >
-            <MiniDiscModel open={deviceOpen} verified={figmaValid || Boolean(saved)} />
-          </StorageCanvas>
-        </TaskDevicePanel>
+            <StorageCanvas
+              ariaLabel={deviceOpen ? "Close Design Round 2 MiniDisc" : "Open Design Round 2 MiniDisc"}
+              onActivate={() => {
+                getDriveSound().discOpen();
+                handleToggleDevice();
+              }}
+              fallback={<MiniDiscFallback open={deviceOpen} />}
+              cameraPosition={[-0.28, 0.22, 6.0]}
+              fov={34}
+              shadowY={-1.58}
+            >
+              <MiniDiscModel open={deviceOpen} verified={figmaValid || Boolean(saved)} />
+            </StorageCanvas>
+          </TaskDevicePanel>
+        )}
 
         {session.loading && (
           <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-display text-sm font-bold tracking-wide text-[#111111]/75 shadow-[6px_7px_0_#111111]">

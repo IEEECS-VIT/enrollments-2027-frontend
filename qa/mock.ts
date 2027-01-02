@@ -55,6 +55,8 @@ function entry(domain: string, subdomain: string): Entry {
     answers: {},
   };
 }
+// "Round 1 not cleared" qualifies only the App application, so one student has both outcomes.
+const isLocked = (app: Entry) => sessionStorage.getItem("lab.mode") === "r2Locked" && app.subdomain_code !== "APP";
 const read = (): Entry[] => JSON.parse(sessionStorage.getItem("lab.apps") ?? "[]");
 const write = (apps: Entry[]) => sessionStorage.setItem("lab.apps", JSON.stringify(apps));
 // Each scenario needs a fresh document so cached layouts and hooks cannot leak across tests.
@@ -99,7 +101,7 @@ export function choose(mode: string) {
     startScenario("/round-2");
     return;
   }
-  if (mode === "allTracks") {
+  if (mode === "allTracks" || mode === "r2Locked") {
     for (const domain of CHIPS) {
       for (const sub of domain.subs) {
         const code = trackCodes[sub.id];
@@ -125,7 +127,7 @@ export async function request<T>(
 ): Promise<T> {
   const mode = sessionStorage.getItem("lab.mode") ?? "open";
   const open = mode === "open";
-  const active = mode === "r1" ? 1 : mode === "r2" ? 2 : 0;
+  const active = mode === "r1" ? 1 : mode === "r2" || mode === "r2Locked" ? 2 : 0;
   const results = ["passed", "failed", "pending"].includes(mode);
   const config: Config = {
     current_cycle: 2027,
@@ -158,7 +160,9 @@ export async function request<T>(
           return {
             number,
             status: live ? "active" : "closed",
-            state: live ? (attempt ? "in_progress" : "available") : "completed",
+            state: active === 2 && isLocked(a) ? (live ? "locked" : "disqualified")
+              : live ? (attempt ? "in_progress" : "available")
+              : active === 2 ? "qualified" : "completed",
             started_at: attempt?.started_at,
             expires_at: attempt?.expires_at,
           };
@@ -196,6 +200,7 @@ export async function request<T>(
   if (action === "responses")
     return Object.entries(answers).map(([question_id, response]) => ({ question_id, response, ...app.timestamps?.[n + question_id] })) as T;
   if (!active || Number(n) !== active) throw new PortalError(409, "Round closed.");
+  if (active === 2 && isLocked(app)) throw new PortalError(403, "previous round not qualified");
   if (action === "attempt") {
     if (app.attempts[n] && active === 1) throw new PortalError(409, "Attempt already started.");
     const bank = questions[subdomainCodeToTrackId(app.subdomain_code) as keyof typeof questions];

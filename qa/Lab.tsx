@@ -7,7 +7,7 @@ import staging from "./staging.json";
 const groups = [
   ["Sign in", ["registered", "Returning"], ["new", "First visit"], ["rejected", "Not listed"]],
   ["Enrollment", ["open", "Open"], ["closed", "Closed"], ["preview", "Preview"]],
-  ["Rounds", ["r1", "Round 1"], ["r2", "Round 2"], ["allTracks", "All tracks"], ["events", "Events GD"], ["pnm", "PnM GD"]],
+  ["Rounds", ["r1", "Round 1"], ["r2", "Round 2"], ["allTracks", "All tracks"], ["r2Locked", "Round 1 not cleared"], ["events", "Events GD"], ["pnm", "PnM GD"]],
   ["Results", ["pending", "Pending"], ["passed", "Passed"], ["failed", "Failed"]],
 ] as const;
 

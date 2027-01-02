@@ -210,36 +210,38 @@ export function TechSubmissionPage() {
           accentInk={CONFIG.ink}
         />
 
-        <TaskDevicePanel
-          config={isCcContest ? CC_CONFIG : CONFIG}
-          open={deviceOpen}
-          onToggle={handleToggleDevice}
-          activeTrackId={trackId}
-          assignedTask={assignedTask}
-          onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
-          verified={repoValid || Boolean(saved)}
-          actionLabelClosed={isCcContest ? "OPEN DRIVE & VIEW CONTEST BRIEF" : "OPEN DRIVE & VIEW TASK"}
-          actionLabelOpen="CLOSE DRIVE LID"
-          markerPrompt={isCcContest ? "click the hard drive to inspect the contest brief" : "click the hard drive to inspect the task"}
-          deadlineIso={session.round2?.expires_at ?? null}
-          attemptQuestions={session.attemptQuestions}
-          attemptLoading={session.attemptLoading}
-          attemptStartedAt={session.attempt?.started_at ?? session.round2?.started_at ?? null}
-        >
-          <StorageCanvas
-            ariaLabel={deviceOpen ? "Close Tech Round 2 task hard drive" : "Open Tech Round 2 task hard drive"}
-            onActivate={() => {
-              getDriveSound().hddOpen();
-              handleToggleDevice();
-            }}
-            fallback={<HddFallback open={deviceOpen} />}
-            cameraPosition={[0.45, 0.2, 6.2]}
-            fov={34}
-            shadowY={-1.65}
+        {session.taskVisible && (
+          <TaskDevicePanel
+            config={isCcContest ? CC_CONFIG : CONFIG}
+            open={deviceOpen}
+            onToggle={handleToggleDevice}
+            activeTrackId={trackId}
+            assignedTask={assignedTask}
+            onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+            verified={repoValid || Boolean(saved)}
+            actionLabelClosed={isCcContest ? "OPEN DRIVE & VIEW CONTEST BRIEF" : "OPEN DRIVE & VIEW TASK"}
+            actionLabelOpen="CLOSE DRIVE LID"
+            markerPrompt={isCcContest ? "click the hard drive to inspect the contest brief" : "click the hard drive to inspect the task"}
+            deadlineIso={session.round2?.expires_at ?? null}
+            attemptQuestions={session.attemptQuestions}
+            attemptLoading={session.attemptLoading}
+            attemptStartedAt={session.attempt?.started_at ?? session.round2?.started_at ?? null}
           >
-            <HddModel open={deviceOpen} verified={repoValid || Boolean(saved)} />
-          </StorageCanvas>
-        </TaskDevicePanel>
+            <StorageCanvas
+              ariaLabel={deviceOpen ? "Close Tech Round 2 task hard drive" : "Open Tech Round 2 task hard drive"}
+              onActivate={() => {
+                getDriveSound().hddOpen();
+                handleToggleDevice();
+              }}
+              fallback={<HddFallback open={deviceOpen} />}
+              cameraPosition={[0.45, 0.2, 6.2]}
+              fov={34}
+              shadowY={-1.65}
+            >
+              <HddModel open={deviceOpen} verified={repoValid || Boolean(saved)} />
+            </StorageCanvas>
+          </TaskDevicePanel>
+        )}
 
         {session.loading && (
           <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-display text-sm font-bold tracking-wide text-[#111111]/75 shadow-[6px_7px_0_#111111]">
