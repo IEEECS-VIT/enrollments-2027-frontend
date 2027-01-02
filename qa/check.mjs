@@ -58,29 +58,44 @@ try {
       await scenario("Round 1 not cleared");
       const brief = p.getByRole("region", { name: /Round 2 task$/ });
       const locked = p.getByRole("heading", { name: "Clear Round 1 To Unlock", exact: true });
-      for (const path of ["design", "management"]) {
-        await go("/round-2/" + path);
-        await locked.waitFor();
+      const thanks = p.getByRole("heading", { name: "Thank you for giving it your best", exact: true });
+      const notSelected = async (label) => {
+        await thanks.waitFor();
+        await see("We received far more applications than we could take forward, and sadly we couldn’t move your " +
+          label + " application to Round 2 this time.");
+        await see("Your App application is still in Round 2. Good luck!");
+        assert.equal(await locked.count(), 0);
         assert.equal(await brief.count(), 0);
-        assert.equal(await p.getByText(/Calendly/).count(), 0);
-      }
+        assert.equal(await p.getByText(/Calendly|disqualified|score/i).count(), 0);
+      };
+      await go("/round-2/design");
+      await notSelected("UI/UX");
+      await go("/round-2/management");
+      await notSelected("PnM");
       // Tech opens on the one application that cleared Round 1.
       await go("/round-2/tech");
       await brief.waitFor();
-      assert.equal(await locked.count(), 0);
-      for (const track of ["WEB", "AIML", "CC"]) {
+      assert.equal(await locked.count() + await thanks.count(), 0);
+      for (const [track, label] of [["WEB", "Web"], ["AIML", "AI/ML"]]) {
         await p.getByRole("button", { name: "TECH / " + track, exact: true }).click();
-        await locked.waitFor();
-        assert.equal(await brief.count(), 0);
-        assert.equal(await p.getByRole("link", { name: /HACKERRANK/ }).count(), 0);
+        await notSelected(label);
       }
+      // No published result yet, so this must not read as a rejection.
+      await p.getByRole("button", { name: "TECH / CC", exact: true }).click();
+      await locked.waitFor();
+      assert.equal(await thanks.count() + await brief.count(), 0);
+      assert.equal(await p.getByRole("link", { name: /HACKERRANK/ }).count(), 0);
       const webId = await p.evaluate(() =>
         JSON.parse(sessionStorage.getItem("lab.apps")).find(app => app.subdomain_code === "WEB").id,
       );
       await go("/round-2/tech?applicationId=" + webId);
-      await locked.waitFor();
-      assert.equal(await brief.count(), 0);
-      await p.getByRole("button", { name: "TECH / APP", exact: true }).click();
+      await notSelected("Web");
+      await p.getByRole("link", { name: "BACK TO MY ROUNDS", exact: true }).click();
+      await see("Round 1 · not selected");
+      await go("/rounds?application=" + webId);
+      await see("Not selected for Round 2 this time.");
+      assert.equal(await p.getByText(/disqualified|score/i).count(), 0);
+      await go("/round-2/tech");
       await click("OPEN DRIVE & VIEW TASK");
       await see("Your assigned task");
     } else if (suite === "design-video") {
@@ -348,7 +363,7 @@ try {
       for (const [mode, expected] of [
         ["Pending", /not been published/],
         ["Passed", /Score 90/],
-        ["Failed", /Score 32/],
+        ["Failed", "Not selected for Round 2 this time."],
       ]) {
         await scenario(mode);
         await click("Check result");

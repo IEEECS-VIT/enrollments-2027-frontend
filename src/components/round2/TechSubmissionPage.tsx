@@ -7,7 +7,7 @@ import { ApplicationSwitcher } from "@/components/round2/ApplicationSwitcher";
 import { HackerRankUsernameForm } from "@/components/round2/HackerRankUsernameForm";
 import { MediaNavStrip } from "@/components/round2/MediaNavStrip";
 import { OtherLinksField, type OtherLinkDraft } from "@/components/round2/OtherLinksField";
-import { Round2AccessNotice, Round2GateCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
+import { Round2AccessNotice, Round2LockedCard, Round2ResultCard } from "@/components/round2/Round2GateCard";
 import { SubmissionReceipt } from "@/components/round2/SubmissionReceipt";
 import { TaskDevicePanel } from "@/components/round2/TaskDevicePanel";
 import { WebTaskBrief } from "@/components/round2/WebTaskBrief";
@@ -254,7 +254,9 @@ export function TechSubmissionPage() {
         )}
 
         {!session.loading && !session.result && session.gate && (
-          <Round2GateCard
+          <Round2LockedCard
+            application={session.selectedApp}
+            applications={session.bays.flatMap((bay) => bay.matching)}
             gate={session.gate}
             errorMessage={session.errorMessage || undefined}
             domainName={CONFIG.name}

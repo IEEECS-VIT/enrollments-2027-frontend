@@ -56,6 +56,7 @@ function entry(domain: string, subdomain: string): Entry {
   };
 }
 // "Round 1 not cleared" qualifies only the App application, so one student has both outcomes.
+// Its CC result is not out yet. The others were not selected.
 const isLocked = (app: Entry) => sessionStorage.getItem("lab.mode") === "r2Locked" && app.subdomain_code !== "APP";
 const read = (): Entry[] => JSON.parse(sessionStorage.getItem("lab.apps") ?? "[]");
 const write = (apps: Entry[]) => sessionStorage.setItem("lab.apps", JSON.stringify(apps));
@@ -160,9 +161,11 @@ export async function request<T>(
           return {
             number,
             status: live ? "active" : "closed",
-            state: active === 2 && isLocked(a) ? (live ? "locked" : "disqualified")
+            state: active === 2 && isLocked(a) ? (live ? "locked" : a.subdomain_code === "CC" ? "awaiting_result" : "disqualified")
               : live ? (attempt ? "in_progress" : "available")
               : active === 2 ? "qualified" : "completed",
+            result: !live && active === 2 && isLocked(a) && a.subdomain_code !== "CC"
+              ? { status: "disqualified", score: 4 } : null,
             started_at: attempt?.started_at,
             expires_at: attempt?.expires_at,
           };
