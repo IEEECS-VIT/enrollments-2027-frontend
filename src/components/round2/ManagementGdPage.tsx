@@ -90,41 +90,43 @@ export function ManagementGdPage() {
           accentInk={CONFIG.ink}
         />
 
-        {mappedTrackId === "pnm" && (
+        {session.taskVisible && mappedTrackId === "pnm" && (
           <p className="text-lg font-extrabold leading-tight text-[#111111] sm:text-xl">
             <span className="text-[#B83507]">PnM GD</span> &mdash; Log in to Calendly with your personal email address only.
           </p>
         )}
 
-        <TaskDevicePanel
-          config={CONFIG}
-          open={deviceOpen}
-          onToggle={handleToggleDevice}
-          activeTrackId={trackId}
-          onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
-          verified={Boolean(session.result)}
-          actionLabelClosed="SWIVEL USB & READ GD BRIEF"
-          actionLabelOpen="CLOSE USB CAP"
-          markerPrompt="flip the drive for group discussion details"
-          deadlineIso={session.round2?.expires_at ?? null}
-          attemptQuestions={session.attemptQuestions}
-          attemptLoading={session.attemptLoading}
-          attemptStartedAt={session.attempt?.started_at ?? session.round2?.started_at ?? null}
-        >
-          <StorageCanvas
-            ariaLabel={deviceOpen ? "Close Management Round 2 USB drive" : "Open Management Round 2 USB drive"}
-            onActivate={() => {
-              getDriveSound().usbFlip();
-              handleToggleDevice();
-            }}
-            fallback={<UsbDriveFallback open={deviceOpen} />}
-            cameraPosition={[0.15, 0.6, 6.8]}
-            fov={34}
-            shadowY={-1.15}
+        {session.taskVisible && (
+          <TaskDevicePanel
+            config={CONFIG}
+            open={deviceOpen}
+            onToggle={handleToggleDevice}
+            activeTrackId={trackId}
+            onTrackChange={selectedAppId ? undefined : (next) => setManualTrack({ appId: selectedAppId, trackId: next })}
+            verified={Boolean(session.result)}
+            actionLabelClosed="SWIVEL USB & READ GD BRIEF"
+            actionLabelOpen="CLOSE USB CAP"
+            markerPrompt="flip the drive for group discussion details"
+            deadlineIso={session.round2?.expires_at ?? null}
+            attemptQuestions={session.attemptQuestions}
+            attemptLoading={session.attemptLoading}
+            attemptStartedAt={session.attempt?.started_at ?? session.round2?.started_at ?? null}
           >
-            <UsbDriveModel open={deviceOpen} booked={Boolean(session.result)} />
-          </StorageCanvas>
-        </TaskDevicePanel>
+            <StorageCanvas
+              ariaLabel={deviceOpen ? "Close Management Round 2 USB drive" : "Open Management Round 2 USB drive"}
+              onActivate={() => {
+                getDriveSound().usbFlip();
+                handleToggleDevice();
+              }}
+              fallback={<UsbDriveFallback open={deviceOpen} />}
+              cameraPosition={[0.15, 0.6, 6.8]}
+              fov={34}
+              shadowY={-1.15}
+            >
+              <UsbDriveModel open={deviceOpen} booked={Boolean(session.result)} />
+            </StorageCanvas>
+          </TaskDevicePanel>
+        )}
 
         {session.loading && (
           <div role="status" className="border-2 border-[#111111] bg-[#FAF6F3] px-6 py-5 font-display text-sm font-bold tracking-wide text-[#111111]/75 shadow-[6px_7px_0_#111111]">

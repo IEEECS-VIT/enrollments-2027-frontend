@@ -14,7 +14,7 @@ import {
 } from "@/lib/portal";
 import type { Round2DomainId } from "@/lib/round2Config";
 import { useConfig, usePortal } from "@/lib/usePortal";
-import { indexSavedResponses, enrolledBays, subdomainCodeToTrackId } from "@/services/round2Api";
+import { canViewRound2Task, indexSavedResponses, enrolledBays, subdomainCodeToTrackId } from "@/services/round2Api";
 
 export type GateReason =
   | null
@@ -73,6 +73,7 @@ export function useRound2Session(bay: Round2DomainId) {
   const selectedApp =
     matchingApps.find((a) => a.id === selectedAppId) ??
     matchingApps.find((a) => a.id === preferredParam) ??
+    matchingApps.find(canViewRound2Task) ??
     matchingApps[0] ??
     null;
 
@@ -118,6 +119,8 @@ export function useRound2Session(bay: Round2DomainId) {
   } else if (attemptGate) {
     gate = attemptGate;
   }
+
+  const taskVisible = Boolean(selectedApp && canViewRound2Task(selectedApp)) && gate !== "locked";
 
   // Load Round 2 attempt prompt, server-saved responses, and published result for the selected app.
   useEffect(() => {
@@ -249,6 +252,7 @@ export function useRound2Session(bay: Round2DomainId) {
     savedByQuestion,
     result,
     gate,
+    taskVisible,
     errorMessage,
     canWrite,
     refreshAll,
