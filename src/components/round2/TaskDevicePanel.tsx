@@ -181,7 +181,7 @@ export function TaskDevicePanel({
               )}
               <div className="col-span-2 border-t border-dashed border-[#111111]/25 pt-2.5">
                 <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
-                  LAST DATE OF SUBMISSION
+                  {config.id === "management" ? "BOOK YOUR SLOT BY" : "LAST DATE OF SUBMISSION"}
                 </dt>
                 <dd className="mt-1 inline-flex items-center border-2 border-[#111111] bg-[#F7DE55] px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-wide text-[#111111] sm:text-sm">
                   {ROUND2_SUBMISSION_DEADLINE}

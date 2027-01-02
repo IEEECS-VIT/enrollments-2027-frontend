@@ -107,7 +107,7 @@ export function Round2Hub() {
               <div className="flex flex-col items-start gap-2 sm:items-end">
                 {showDeadline && (
                   <p className="inline-flex border-2 border-[#111111] bg-[#F7DE55] px-3 py-1 font-display text-xs font-bold uppercase tracking-wide text-[#111111] shadow-[3px_3px_0_#111111] sm:text-sm">
-                    Last date of submission: {ROUND2_SUBMISSION_DEADLINE}
+                    Round 2 deadline: {ROUND2_SUBMISSION_DEADLINE}
                   </p>
                 )}
                 <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
