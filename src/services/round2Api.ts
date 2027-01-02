@@ -32,6 +32,15 @@ export function enrolledBays(applications: readonly DashboardApplication[], cycl
   })).filter(bay => bay.matching.length > 0);
 }
 
+/**
+ * Round 2 briefs are only for applicants who cleared Round 1. Round 2's own state is not enough:
+ * once the round closes, the backend reports it as awaiting_result for every applicant.
+ */
+export function canViewRound2Task(app: DashboardApplication): boolean {
+  const state = (number: number) => app.rounds.find(round => round.number === number)?.state;
+  return state(1) === "qualified" && (state(2) ?? "locked") !== "locked";
+}
+
 export { subdomainCodeToTrackId } from "@/lib/subdomains";
 
 export function extractUrlsFromText(

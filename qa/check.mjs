@@ -7,7 +7,7 @@ const b = await chromium.launch({
   args: ["--use-fake-device-for-media-stream"],
 });
 try {
-  for (const suite of ["routes", "links", "login", "rounds", "management-gd", "tech-cc", "design-video"]) {
+  for (const suite of ["routes", "links", "login", "rounds", "management-gd", "tech-cc", "design-video", "round2-locked"]) {
     console.log("Checking", suite);
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const url = "http://127.0.0.1:3210";
@@ -53,6 +53,36 @@ try {
         assert.equal(await booking.getAttribute("href"), href);
         assert.equal(await p.getByText("for both PnM and Events applicants", { exact: true }).count(), 0);
       }
+    } else if (suite === "round2-locked") {
+      await go("/");
+      await scenario("Round 1 not cleared");
+      const brief = p.getByRole("region", { name: /Round 2 task$/ });
+      const locked = p.getByRole("heading", { name: "Clear Round 1 To Unlock", exact: true });
+      for (const path of ["design", "management"]) {
+        await go("/round-2/" + path);
+        await locked.waitFor();
+        assert.equal(await brief.count(), 0);
+        assert.equal(await p.getByText(/Calendly/).count(), 0);
+      }
+      // Tech opens on the one application that cleared Round 1.
+      await go("/round-2/tech");
+      await brief.waitFor();
+      assert.equal(await locked.count(), 0);
+      for (const track of ["WEB", "AIML", "CC"]) {
+        await p.getByRole("button", { name: "TECH / " + track, exact: true }).click();
+        await locked.waitFor();
+        assert.equal(await brief.count(), 0);
+        assert.equal(await p.getByRole("link", { name: /HACKERRANK/ }).count(), 0);
+      }
+      const webId = await p.evaluate(() =>
+        JSON.parse(sessionStorage.getItem("lab.apps")).find(app => app.subdomain_code === "WEB").id,
+      );
+      await go("/round-2/tech?applicationId=" + webId);
+      await locked.waitFor();
+      assert.equal(await brief.count(), 0);
+      await p.getByRole("button", { name: "TECH / APP", exact: true }).click();
+      await click("OPEN DRIVE & VIEW TASK");
+      await see("Your assigned task");
     } else if (suite === "design-video") {
       await go("/");
       await scenario("All tracks");
