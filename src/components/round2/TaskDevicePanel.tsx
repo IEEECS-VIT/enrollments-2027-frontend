@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { MarkerDoodle } from "@/components/domains/MarkerDoodles";
 import type { Attempt } from "@/lib/portal";
-import type { Round2DomainConfig } from "@/lib/round2Config";
+import { ROUND2_SUBMISSION_DEADLINE, type Round2DomainConfig } from "@/lib/round2Config";
 import { extractUrlsFromText } from "@/services/round2Api";
 import { getDriveSound } from "@/utils/driveSound";
 import styles from "./round2.module.css";
@@ -179,6 +179,14 @@ export function TaskDevicePanel({
                   </dd>
                 </div>
               )}
+              <div className="col-span-2 border-t border-dashed border-[#111111]/25 pt-2.5">
+                <dt className="font-display text-xs font-bold tracking-wide text-[#111111]/60">
+                  {config.id === "management" ? "BOOK YOUR SLOT BY" : "LAST DATE OF SUBMISSION"}
+                </dt>
+                <dd className="mt-1 inline-flex items-center border-2 border-[#111111] bg-[#F7DE55] px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-wide text-[#111111] sm:text-sm">
+                  {ROUND2_SUBMISSION_DEADLINE}
+                </dd>
+              </div>
             </dl>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">

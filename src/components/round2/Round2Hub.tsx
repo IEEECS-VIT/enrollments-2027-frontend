@@ -8,9 +8,9 @@ import {
   UsbDriveFallback,
 } from "@/components/round2/models/DeviceFallbacks";
 import { Round2AccessNotice } from "./Round2GateCard";
-import type { Round2DomainId } from "@/lib/round2Config";
+import { ROUND2_SUBMISSION_DEADLINE, type Round2DomainId } from "@/lib/round2Config";
 import { useConfig } from "@/lib/usePortal";
-import { enrolledBays, type DashboardApplication } from "@/services/round2Api";
+import { canViewRound2Task, enrolledBays, type DashboardApplication } from "@/services/round2Api";
 import styles from "./round2.module.css";
 
 const BAY_COPY: Record<Round2DomainId, { requirement: string; cta: string; tilt: string }> = {
@@ -46,6 +46,7 @@ export function Round2Hub() {
   const bays = apps.current && config && !apps.error && !configError
     ? enrolledBays(apps.current.dashboard.applications, config.current_cycle)
     : [];
+  const showDeadline = bays.some(({ matching }) => matching.some(canViewRound2Task));
 
   function badgeForBay(matching: DashboardApplication[]): string {
     const states = matching
@@ -103,9 +104,16 @@ export function Round2Hub() {
               </svg>
             </h1>
             {bays.length > 0 && (
-              <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
-                {bays.length > 1 && "Pick your domain. "}Open the device to read your brief.
-              </p>
+              <div className="flex flex-col items-start gap-2 sm:items-end">
+                {showDeadline && (
+                  <p className="inline-flex border-2 border-[#111111] bg-[#F7DE55] px-3 py-1 font-display text-xs font-bold uppercase tracking-wide text-[#111111] shadow-[3px_3px_0_#111111] sm:text-sm">
+                    Round 2 deadline: {ROUND2_SUBMISSION_DEADLINE}
+                  </p>
+                )}
+                <p className="max-w-[38ch] font-marker text-lg text-[#111111]/85">
+                  {bays.length > 1 && "Pick your domain. "}Open the device to read your brief.
+                </p>
+              </div>
             )}
           </div>
         </header>

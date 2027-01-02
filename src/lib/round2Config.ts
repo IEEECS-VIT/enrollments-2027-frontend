@@ -1,6 +1,7 @@
 // Round 2 domain configuration (no placeholder dates, rooms, or dummy links).
 // The backend supplies deadlines and attempt data. Design briefs are published here.
 export const CC_CONTEST_URL = "https://www.hackerrank.com/ieee-cs-competitive-programming-round-2";
+export const ROUND2_SUBMISSION_DEADLINE = "7 January 2027, 11:59 PM";
 // Set NEXT_PUBLIC_MANAGEMENT_CALENDLY_URL in deployment env to activate the Calendly booking button.
 
 export type Round2DomainId = "tech" | "design" | "management";
